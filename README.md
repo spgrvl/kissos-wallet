@@ -1,3 +1,7 @@
+<p align="right"><b>English</b> · <a href="README.el.md">Ελληνικά</a></p>
+
+![Kissos: see where your money goes, made for everyday life in Greece](fastlane/metadata/android/en-US/images/featureGraphic.png)
+
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 
 # Kissos
@@ -9,11 +13,23 @@ Kissos (κισσός, Greek for *ivy*) is a personal money manager forked from [
 > [!NOTE]
 > Kissos is in early development.
 
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01_overview.png" width="180" alt="All your expenses at a glance">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02_receipt_scan.png" width="180" alt="Scan the receipt, skip the typing">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03_bank_notifications.png" width="180" alt="Paid by card? Add it in one tap">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04_spending.png" width="180" alt="See where your money goes">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/05_budgets.png" width="180" alt="Always know what's left to spend">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/06_planned_payments.png" width="180" alt="Never miss a bill again">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/07_accounts.png" width="180" alt="Cards, cash, savings, all in one place">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/08_privacy_dark.png" width="180" alt="Your data stays on your phone">
+</p>
+
 ## Made for Greece
 
-- **Scan Greek receipts.** Add an expense by scanning the QR code on a cash-register (ΦΗΜ) receipt, from the add-expense screen, the quick-add menu, or by opening the receipt's link from your camera app. The amount is read offline, and the merchant, date and VAT are filled in from AADE. Receipts scanned offline, or not yet sent to AADE, are checked again in the background.
-- **E-invoicing receipts too.** Receipts sent to myDATA are read from AADE when their QR code links there, and from the provider for Epsilon Digital, EntersoftOne and Fiscal Sign receipts. These need a connection when scanning, since their code holds no amount.
+- **Scan Greek receipts.** Add an expense by scanning the QR code on a cash-register (ΦΗΜ) receipt, from the add-expense screen, the quick-add menu, a home-screen widget, or by opening the receipt's link from your camera app. The amount is read offline, and the merchant, date and VAT are filled in from AADE. Receipts scanned offline, or not yet sent to AADE, are checked again in the background.
+- **E-invoicing receipts too.** Receipts sent to myDATA are read from AADE when their QR code links there, and otherwise from the provider: Epsilon Digital, Impact, EntersoftOne, Fiscal Sign, Invoice Portal, SimplyCloud, Eskap and ILYDA. These need a connection when scanning, since their code holds no amount.
 - **Merchant memory.** Remembers your name, category and account for each shop (by ΑΦΜ), so repeat scans take one tap. Manage them under *Settings → Merchants*.
+- **Bank notifications.** Optional: when you pay by card, Kissos reads your bank app's notification and offers to add the payment, or adds it automatically with an Undo button. It works with Revolut, Magenta Pay and Eurobank, reads only the apps you pick, and never counts the same payment twice.
 - **In Greek.** The whole app is translated to Greek.
 
 ## Planned
@@ -23,7 +39,7 @@ Kissos (κισσός, Greek for *ivy*) is a personal money manager forked from [
 
 ## Privacy
 
-Your data stays on your device. Kissos has no accounts, analytics or tracking. Its only network calls are for exchange rates, the receipt lookups on AADE's site, and the in-app release notes from GitHub.
+Your data stays on your device. Kissos has no accounts, ads or tracking of its own. Its only network calls are for exchange rates, the receipt lookups on AADE or the receipt's provider, and the in-app release notes from GitHub. The QR scanner is provided by Google (Google Play services), which receives diagnostic data from it. See the [privacy policy](PRIVACY.md) for the details.
 
 ## Moving from Ivy Wallet
 
@@ -35,6 +51,8 @@ Kissos installs alongside Ivy Wallet. To bring your data over, export a backup f
 - Gradle JDK 21 (*Settings → Build, Execution, Deployment → Build Tools → Gradle → Gradle JDK*). JDK 24 or newer doesn't work with the project's Gradle version.
 
 Open the project in Android Studio and run the `app` configuration. See the [developer guidelines](docs/Guidelines.md) for the architecture and conventions.
+
+The Play Store listing (texts, screenshots and feature graphic, in Greek and English) lives in [`fastlane/metadata/android`](fastlane/metadata/android).
 
 ## Tech stack
 

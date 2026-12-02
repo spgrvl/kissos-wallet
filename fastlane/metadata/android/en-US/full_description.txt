@@ -1,0 +1,43 @@
+Kissos is a simple app for your everyday spending, made for life in Greece. Scan the QR code on a receipt or pay by card, and the expense is added almost by itself. See where your money goes and always know what's left for the month. No ads, no sign-up, and your data stays on your phone.
+
+RECEIPTS
+• Scan the QR code on a receipt and the expense fills itself in: amount, shop, date and VAT, from AADE (the Greek tax authority).
+• The amount is read even offline. If a receipt hasn't reached AADE yet, Kissos checks it again later on its own.
+• E-invoicing (myDATA) receipts work too, through AADE or the provider: Epsilon Digital, Impact, EntersoftOne, Fiscal Sign, SimplyCloud, Eskap, ILYDA and others.
+• Remembers each shop by its tax number (ΑΦΜ), along with the category and account you chose. Next time it takes one tap.
+• You can also scan with your phone's camera app or from the widget: the receipt opens straight in Kissos.
+• A receipt Kissos can't read? Send it to us with one tap so it can be supported.
+
+BANK NOTIFICATIONS
+• Paid by card? Kissos sees your bank app's notification and asks if you want to add the payment. One tap and it's in.
+• If you prefer, it can add them automatically, per app, with an Undo button.
+• Learns the name and category you pick for each shop, so next time they're already filled in.
+• Never counts the same payment twice, even when your bank sends a second notification days later.
+• Currently works with Revolut, Magenta Pay and Eurobank. More will follow.
+• Off until you turn it on. It only reads notifications from the apps you choose, and nothing leaves your phone.
+
+ACCOUNTS AND CATEGORIES
+• Accounts for cards, cash and savings, with your total balance.
+• Income, expenses and transfers, in categories with your own colors and icons.
+• A chart per category shows where your money goes each month.
+• Reports with filters, and CSV export.
+• Search across all your transactions.
+
+BUDGETS AND BILLS
+• Budgets per category or across several, so you know how much you have left.
+• Planned payments for rent, bills and subscriptions, so you know what's coming.
+• Loans: what you owe and what you're owed.
+
+ALSO
+• Home-screen widgets for quick adding, scanning a receipt and your balance. They work with the app locked too, with the amounts hidden.
+• App lock with your fingerprint or your phone's screen lock.
+• Light and dark theme.
+• Multiple currencies with automatic exchange rates.
+• Backups to a file, and moving your data over from Ivy Wallet.
+• In English and Greek.
+
+PRIVACY
+No ads, no sign-up and no tracking by Kissos. Your data is stored only on your device. The app goes online only for exchange rates, for looking up receipts on AADE or the receipt's provider, and to show what's new in each version. The QR scanner is provided by Google (Google Play services), which receives diagnostic data from it.
+
+OPEN SOURCE
+Kissos (Greek for ivy) is open-source software under the GPLv3, built on Ivy Wallet. The code is on GitHub: github.com/spgrvl/kissos-wallet
