@@ -157,8 +157,9 @@ private fun HeaderStickyRow(
                     fontWeight = FontWeight.ExtraBold,
                     color = UI.colors.pureInverse,
                 ),
+                // A long name or month label wraps the greeting onto a second line instead of cutting it
                 overflow = TextOverflow.Ellipsis,
-                maxLines = 1,
+                maxLines = 2,
             )
 
             // Balance mini row
