@@ -6,11 +6,15 @@
 
 Kissos is an open-source expense tracker for Android, developed by SG Software. This policy explains what happens to your data when you use the app.
 
-Kissos has no accounts, ads, analytics or tracking, and we run no servers. We never receive your financial data.
+Kissos has no accounts, ads, analytics or tracking of its own, and we run no servers. We never receive your financial data. The code scanner it uses is provided by Google, which collects diagnostic data from it (see below).
 
 ## Data on your device
 
 Your accounts, transactions, budgets, categories, merchants and receipt details are stored only on your device. They are left out of Android's cloud backup. If you export a backup or a CSV file, you choose where it goes and are responsible for keeping it safe.
+
+### Bank notifications
+
+This feature is off until you turn it on and give Kissos notification access in Android's settings. Android then shows Kissos every notification, but Kissos reads only those from the apps you pick and ignores the rest. From a payment notification it keeps the amount, currency, payee, time and the app it came from; after you add or dismiss the payment, that record is deleted after 30 days, so the same notification isn't imported twice. If you also turn on keeping unrecognised notifications, the text of those from your picked apps is kept for 7 days, so you can send us the format. None of this leaves your device unless you send it yourself.
 
 ## Data that leaves your device
 
@@ -22,7 +26,7 @@ Kissos connects to these services only for the reasons below. Each of them can s
 | Epsilon Digital, EntersoftOne (`e-invoicing.gr`), Impact, Fiscal Sign, Invoice Portal, SimplyCloud, Eskap, ILYDA (`vs.gr`) | You scan or open a receipt issued through that provider, or the app rechecks one in the background | The receipt's link. Epsilon Digital, EntersoftOne and Impact pages load in a hidden browser view, which may use cookies and run the site's own scripts |
 | `currency-api.pages.dev` and `cdn.jsdelivr.net` | The app updates exchange rates | Nothing about you; the app downloads a public list of rates |
 | GitHub | You open the release notes | Nothing about you; the app downloads the public release list |
-| Google Play services | You scan a code, or the app shows a review prompt | Google provides the scanner and the review prompt. The scanner gives Kissos only the text of the code, and Kissos does not have camera permission |
+| Google Play services | You scan a code, or the app shows a review prompt | Google provides the scanner and the review prompt. The scanner gives Kissos only the text of the code, and Kissos does not have camera permission. Google collects diagnostic data from the scanner, such as the device model, Android and app version, a per-installation identifier and performance figures, under [Google's privacy policy](https://policies.google.com/privacy) |
 
 The details that come back from a receipt lookup, such as the amount, date and shop's tax number, are stored only on your device.
 
@@ -50,11 +54,15 @@ Kissos is not affiliated with AADE, the Greek government or any e-invoicing prov
 
 Το Kissos είναι μια εφαρμογή ανοιχτού κώδικα για Android για την καταγραφή εξόδων, από την SG Software. Αυτή η πολιτική εξηγεί τι συμβαίνει με τα δεδομένα σας όταν χρησιμοποιείτε την εφαρμογή.
 
-Το Kissos δεν έχει λογαριασμούς χρηστών, διαφημίσεις, αναλυτικά στοιχεία ή παρακολούθηση, και δεν διατηρούμε διακομιστές. Δεν λαμβάνουμε ποτέ τα οικονομικά σας δεδομένα.
+Το Kissos δεν έχει λογαριασμούς χρηστών, διαφημίσεις, δικά του αναλυτικά στοιχεία ή παρακολούθηση, και δεν διατηρούμε διακομιστές. Δεν λαμβάνουμε ποτέ τα οικονομικά σας δεδομένα. Τον σαρωτή κωδικών που χρησιμοποιεί τον παρέχει η Google, η οποία συλλέγει από αυτόν διαγνωστικά στοιχεία (δείτε παρακάτω).
 
 ## Δεδομένα στη συσκευή σας
 
 Οι λογαριασμοί, οι συναλλαγές, οι προϋπολογισμοί, οι κατηγορίες, τα καταστήματα και τα στοιχεία των αποδείξεών σας αποθηκεύονται μόνο στη συσκευή σας. Δεν συμπεριλαμβάνονται στο αντίγραφο ασφαλείας του Android στο cloud. Αν εξαγάγετε αντίγραφο ασφαλείας ή αρχείο CSV, εσείς επιλέγετε πού θα αποθηκευτεί και είστε υπεύθυνοι για την ασφάλειά του.
+
+### Ειδοποιήσεις τράπεζας
+
+Η λειτουργία είναι απενεργοποιημένη μέχρι να την ενεργοποιήσετε και να δώσετε στο Kissos πρόσβαση στις ειδοποιήσεις από τις ρυθμίσεις του Android. Τότε το Android δείχνει στο Kissos όλες τις ειδοποιήσεις, αλλά το Kissos διαβάζει μόνο όσες προέρχονται από τις εφαρμογές που επιλέγετε και αγνοεί τις υπόλοιπες. Από μια ειδοποίηση πληρωμής κρατά το ποσό, το νόμισμα, τον δικαιούχο, την ώρα και την εφαρμογή από την οποία ήρθε· αφού προσθέσετε ή απορρίψετε την πληρωμή, η εγγραφή διαγράφεται μετά από 30 ημέρες, ώστε η ίδια ειδοποίηση να μην καταχωρηθεί δύο φορές. Αν ενεργοποιήσετε και τη διατήρηση ειδοποιήσεων που δεν αναγνωρίστηκαν, το κείμενο όσων προέρχονται από τις εφαρμογές που επιλέξατε κρατιέται για 7 ημέρες, ώστε να μπορείτε να μας στείλετε τη μορφή τους. Τίποτα από αυτά δεν φεύγει από τη συσκευή σας, εκτός αν το στείλετε εσείς.
 
 ## Δεδομένα που φεύγουν από τη συσκευή σας
 
@@ -66,7 +74,7 @@ Kissos is not affiliated with AADE, the Greek government or any e-invoicing prov
 | Epsilon Digital, EntersoftOne (`e-invoicing.gr`), Impact, Fiscal Sign, Invoice Portal, SimplyCloud, Eskap, ILYDA (`vs.gr`) | Όταν σαρώνετε ή ανοίγετε μια απόδειξη αυτού του παρόχου, ή όταν η εφαρμογή την ελέγχει ξανά στο παρασκήνιο | Ο σύνδεσμος της απόδειξης. Οι σελίδες των Epsilon Digital, EntersoftOne και Impact φορτώνονται σε κρυφή προβολή προγράμματος περιήγησης, η οποία μπορεί να χρησιμοποιεί cookies και να εκτελεί τον κώδικα της ίδιας της σελίδας |
 | `currency-api.pages.dev` και `cdn.jsdelivr.net` | Όταν η εφαρμογή ενημερώνει τις ισοτιμίες | Τίποτα που να σας αφορά· η εφαρμογή κατεβάζει μια δημόσια λίστα ισοτιμιών |
 | GitHub | Όταν ανοίγετε τις σημειώσεις έκδοσης | Τίποτα που να σας αφορά· η εφαρμογή κατεβάζει τη δημόσια λίστα εκδόσεων |
-| Υπηρεσίες Google Play | Όταν σαρώνετε έναν κωδικό, ή όταν η εφαρμογή εμφανίζει αίτημα αξιολόγησης | Η Google παρέχει τον σαρωτή και το αίτημα αξιολόγησης. Ο σαρωτής δίνει στο Kissos μόνο το κείμενο του κωδικού, και το Kissos δεν έχει άδεια χρήσης της κάμερας |
+| Υπηρεσίες Google Play | Όταν σαρώνετε έναν κωδικό, ή όταν η εφαρμογή εμφανίζει αίτημα αξιολόγησης | Η Google παρέχει τον σαρωτή και το αίτημα αξιολόγησης. Ο σαρωτής δίνει στο Kissos μόνο το κείμενο του κωδικού, και το Kissos δεν έχει άδεια χρήσης της κάμερας. Η Google συλλέγει από τον σαρωτή διαγνωστικά στοιχεία, όπως το μοντέλο της συσκευής, την έκδοση του Android και της εφαρμογής, ένα αναγνωριστικό εγκατάστασης και στοιχεία απόδοσης, σύμφωνα με την [πολιτική απορρήτου της Google](https://policies.google.com/privacy?hl=el) |
 
 Τα στοιχεία που επιστρέφονται από την αναζήτηση μιας απόδειξης, όπως το ποσό, η ημερομηνία και το ΑΦΜ του καταστήματος, αποθηκεύονται μόνο στη συσκευή σας.
 
