@@ -1,6 +1,6 @@
 # Kissos Privacy Policy
 
-*Last updated: October 31, 2026*
+*Last updated: December 2, 2026*
 
 [Ελληνικά](#πολιτική-απορρήτου-του-kissos)
 
@@ -19,7 +19,7 @@ Kissos connects to these services only for the reasons below. Each of them can s
 | Service | When | What is sent |
 |---|---|---|
 | AADE (Independent Authority for Public Revenue), `aade.gr` | You scan or open a receipt, or the app rechecks a pending one in the background for up to 3 days | The receipt's code |
-| Epsilon Digital, EntersoftOne (`e-invoicing.gr`), Fiscal Sign | You scan or open a receipt issued through that provider, or the app rechecks one in the background | The receipt's link. Epsilon Digital and EntersoftOne pages load in a hidden browser view, which may use cookies and pass the site's bot checks |
+| Epsilon Digital, EntersoftOne (`e-invoicing.gr`), Impact, Fiscal Sign, Invoice Portal, SimplyCloud, Eskap, ILYDA (`vs.gr`) | You scan or open a receipt issued through that provider, or the app rechecks one in the background | The receipt's link. Epsilon Digital, EntersoftOne and Impact pages load in a hidden browser view, which may use cookies and run the site's own scripts |
 | `currency-api.pages.dev` and `cdn.jsdelivr.net` | The app updates exchange rates | Nothing about you; the app downloads a public list of rates |
 | GitHub | You open the release notes | Nothing about you; the app downloads the public release list |
 | Google Play services | You scan a code, or the app shows a review prompt | Google provides the scanner and the review prompt. The scanner gives Kissos only the text of the code, and Kissos does not have camera permission |
@@ -46,7 +46,7 @@ Kissos is not affiliated with AADE, the Greek government or any e-invoicing prov
 
 # Πολιτική Απορρήτου του Kissos
 
-*Τελευταία ενημέρωση: 31 Οκτωβρίου 2026*
+*Τελευταία ενημέρωση: 2 Δεκεμβρίου 2026*
 
 Το Kissos είναι μια εφαρμογή ανοιχτού κώδικα για Android για την καταγραφή εξόδων, από την SG Software. Αυτή η πολιτική εξηγεί τι συμβαίνει με τα δεδομένα σας όταν χρησιμοποιείτε την εφαρμογή.
 
@@ -63,7 +63,7 @@ Kissos is not affiliated with AADE, the Greek government or any e-invoicing prov
 | Υπηρεσία | Πότε | Τι αποστέλλεται |
 |---|---|---|
 | ΑΑΔΕ (Ανεξάρτητη Αρχή Δημοσίων Εσόδων), `aade.gr` | Όταν σαρώνετε ή ανοίγετε μια απόδειξη, ή όταν η εφαρμογή ελέγχει ξανά στο παρασκήνιο μια εκκρεμή απόδειξη, για έως 3 ημέρες | Ο κωδικός της απόδειξης |
-| Epsilon Digital, EntersoftOne (`e-invoicing.gr`), Fiscal Sign | Όταν σαρώνετε ή ανοίγετε μια απόδειξη αυτού του παρόχου, ή όταν η εφαρμογή την ελέγχει ξανά στο παρασκήνιο | Ο σύνδεσμος της απόδειξης. Οι σελίδες των Epsilon Digital και EntersoftOne φορτώνονται σε κρυφή προβολή προγράμματος περιήγησης, η οποία μπορεί να χρησιμοποιεί cookies και να περνά τους ελέγχους bot της σελίδας |
+| Epsilon Digital, EntersoftOne (`e-invoicing.gr`), Impact, Fiscal Sign, Invoice Portal, SimplyCloud, Eskap, ILYDA (`vs.gr`) | Όταν σαρώνετε ή ανοίγετε μια απόδειξη αυτού του παρόχου, ή όταν η εφαρμογή την ελέγχει ξανά στο παρασκήνιο | Ο σύνδεσμος της απόδειξης. Οι σελίδες των Epsilon Digital, EntersoftOne και Impact φορτώνονται σε κρυφή προβολή προγράμματος περιήγησης, η οποία μπορεί να χρησιμοποιεί cookies και να εκτελεί τον κώδικα της ίδιας της σελίδας |
 | `currency-api.pages.dev` και `cdn.jsdelivr.net` | Όταν η εφαρμογή ενημερώνει τις ισοτιμίες | Τίποτα που να σας αφορά· η εφαρμογή κατεβάζει μια δημόσια λίστα ισοτιμιών |
 | GitHub | Όταν ανοίγετε τις σημειώσεις έκδοσης | Τίποτα που να σας αφορά· η εφαρμογή κατεβάζει τη δημόσια λίστα εκδόσεων |
 | Υπηρεσίες Google Play | Όταν σαρώνετε έναν κωδικό, ή όταν η εφαρμογή εμφανίζει αίτημα αξιολόγησης | Η Google παρέχει τον σαρωτή και το αίτημα αξιολόγησης. Ο σαρωτής δίνει στο Kissos μόνο το κείμενο του κωδικού, και το Kissos δεν έχει άδεια χρήσης της κάμερας |
