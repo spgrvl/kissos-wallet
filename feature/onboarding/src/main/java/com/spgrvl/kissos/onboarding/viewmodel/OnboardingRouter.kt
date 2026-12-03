@@ -8,8 +8,10 @@ import com.spgrvl.kissos.data.db.dao.read.AccountDao
 import com.spgrvl.kissos.data.model.Category
 import com.spgrvl.kissos.data.model.primitive.AssetCode
 import com.spgrvl.kissos.data.repository.CategoryRepository
+import com.spgrvl.kissos.data.repository.LegalRepository
 import com.spgrvl.kissos.legacy.data.model.AccountBalance
 import com.spgrvl.kissos.legacy.utils.ioThread
+import com.spgrvl.kissos.navigation.DisclaimerScreen
 import com.spgrvl.kissos.navigation.ImportScreen
 import com.spgrvl.kissos.navigation.MainScreen
 import com.spgrvl.kissos.navigation.Navigation
@@ -38,6 +40,7 @@ class OnboardingRouter(
     private val preloadDataLogic: PreloadDataLogic,
     private val categoryRepository: CategoryRepository,
     private val syncExchangeRatesUseCase: SyncExchangeRatesUseCase,
+    private val legalRepo: LegalRepository,
 ) {
 
     fun initBackHandling(
@@ -94,14 +97,28 @@ class OnboardingRouter(
     // ------------------------------------- Step 0 ----------------------------------------
 
     // ------------------------------------- Step 1 - Language --------------------------------------
-    fun selectLanguage(language: AppLanguage) {
+    /** Applies [language], then shows the terms (in that language) unless already accepted. */
+    suspend fun languageNext(language: AppLanguage) {
+        if (legalRepo.isDisclaimerAccepted()) {
+            state.value = OnboardingState.CHOOSE_PATH
+        } else {
+            nav.navigateTo(DisclaimerScreen)
+        }
+        // Recreates the app's screens in the chosen language
         AppLanguage.apply(language)
     }
 
-    fun languageNext(language: AppLanguage) {
-        state.value = OnboardingState.CHOOSE_PATH
-        // Recreates the screen in the chosen language if it differs from what is shown
-        AppLanguage.apply(language)
+    /**
+     * Starts after the terms when the language is chosen and they are accepted. Opening the
+     * terms clears this ViewModel, so coming back from them starts it afresh.
+     */
+    suspend fun skipCompletedSteps() {
+        if (state.value == OnboardingState.SPLASH &&
+            AppLanguage.current() != AppLanguage.SYSTEM &&
+            legalRepo.isDisclaimerAccepted()
+        ) {
+            state.value = OnboardingState.CHOOSE_PATH
+        }
     }
     // ------------------------------------- Step 1 -------------------------------------------------
 

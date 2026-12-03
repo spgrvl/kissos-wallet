@@ -46,8 +46,11 @@ enum class AppLanguage(val tag: String?) {
          * [context] in the app's language, for text handed to the home screen: a widget's layout
          * strings are drawn by the launcher, in the phone's language.
          */
-        fun localized(context: Context): Context {
-            val tag = current(context).tag ?: return context
+        fun localized(context: Context): Context = localized(context, current(context))
+
+        /** [context] in [language], e.g. to preview a language before it is applied. */
+        fun localized(context: Context, language: AppLanguage): Context {
+            val tag = language.tag ?: return context
             val config = Configuration(context.resources.configuration)
             config.setLocale(Locale.forLanguageTag(tag))
             return context.createConfigurationContext(config)

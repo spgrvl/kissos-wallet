@@ -41,8 +41,9 @@ import com.spgrvl.kissos.wallet.ui.theme.White
 import com.spgrvl.kissos.wallet.ui.theme.components.OnboardingButton
 
 /**
- * First onboarding step: the app language. Picking one applies it at once, so the
- * screen switches language and the user sees what they chose.
+ * First onboarding step, before the terms: the app language. The screen's own text follows
+ * the selected language at once; the language is applied on Next, so the terms and the rest
+ * of the app appear in it.
  */
 @Composable
 fun OnboardingLanguage(
@@ -57,6 +58,8 @@ fun OnboardingLanguage(
     val shown = selected ?: remember {
         AppLanguage.current(context).takeIf { it != AppLanguage.SYSTEM } ?: AppLanguage.suggested(context)
     }
+    // Not applied yet, so the screen draws its text in the selected language itself
+    val strings = remember(shown) { AppLanguage.localized(context, shown).resources }
 
     Column(
         modifier = modifier
@@ -69,7 +72,7 @@ fun OnboardingLanguage(
 
         Text(
             modifier = Modifier.padding(horizontal = 32.dp),
-            text = stringResource(R.string.choose_language),
+            text = strings.getString(R.string.choose_language),
             style = UI.typo.h2.style(fontWeight = FontWeight.Black)
         )
 
@@ -77,7 +80,7 @@ fun OnboardingLanguage(
 
         Text(
             modifier = Modifier.padding(horizontal = 32.dp),
-            text = stringResource(R.string.choose_language_hint),
+            text = strings.getString(R.string.choose_language_hint),
             style = UI.typo.nB2.style(fontWeight = FontWeight.Bold, color = Gray)
         )
 
@@ -104,7 +107,7 @@ fun OnboardingLanguage(
             modifier = Modifier
                 .padding(horizontal = 24.dp)
                 .fillMaxWidth(),
-            text = stringResource(R.string.next),
+            text = strings.getString(R.string.next),
             textColor = White,
             backgroundGradient = GradientKissos,
             hasNext = true,
