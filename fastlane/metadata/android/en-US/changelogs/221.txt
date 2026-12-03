@@ -1,0 +1,5 @@
+Kissos is now on Google Play!
+• Scan a receipt's QR code and the expense fills itself in, with shop, date and VAT from AADE or the provider
+• Paid by card? Add the expense in one tap from your bank's notification (support for Revolut, Magenta Pay & Eurobank, with more to be added soon)
+• Budgets, bills, accounts and reports
+• No ads, no sign-up; your data stays on your phone
