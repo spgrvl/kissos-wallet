@@ -22,11 +22,7 @@ jobs:
       - name: Gradle cache
         uses: gradle/actions/setup-gradle@v6
 
+      # Checks that the minified build compiles. The APK isn't uploaded: it would be an unofficial
+      # public build, and it replaces a local debug install (same package and key).
       - name: Build Demo APK
         run: ./gradlew assembleDemo
-
-      - name: Upload APK to Github Actions
-        uses: actions/upload-artifact@v7
-        with:
-          name: Kissos-Demo.apk
-          path: app/build/outputs/apk/demo/kissos-*-demo.apk

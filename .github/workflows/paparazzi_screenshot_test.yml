@@ -24,3 +24,12 @@ jobs:
 
       - name: Run Paparazzi screenshot tests
         run: ./gradlew verifyPaparazziDebug
+
+      - name: Upload screenshot differences to GitHub
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: paparazzi-failures
+          path: '**/build/paparazzi/failures/'
+          retention-days: 14
+
