@@ -602,6 +602,8 @@
     <string name="bank_notifications_access_manage">Πάτησε για να τη διαχειριστείς στις ρυθμίσεις συστήματος</string>
     <string name="bank_notifications_access_off">Το Kissos δεν έχει ακόμα πρόσβαση στις ειδοποιήσεις</string>
     <string name="bank_notifications_access_grant">Πάτησε για να την επιτρέψεις στις ρυθμίσεις συστήματος</string>
+    <string name="bank_notifications_restricted">Το Android δεν σε αφήνει να την ενεργοποιήσεις;</string>
+    <string name="bank_notifications_restricted_steps">Το Kissos δεν εγκαταστάθηκε από το Google Play, γι\' αυτό το Android το μπλοκάρει μέχρι να το επιτρέψεις. Αφού δοκιμάσεις μία φορά τον διακόπτη, πάτησε εδώ για τις Πληροφορίες εφαρμογής, μετά ⋮ → Επιτρέπονται περιορισμένες ρυθμίσεις, και γύρνα εδώ να επιτρέψεις την πρόσβαση.</string>
     <string name="bank_notifications_apps">Εφαρμογές</string>
     <string name="bank_notifications_add_app">Προσθήκη εφαρμογής</string>
     <string name="bank_notifications_supported">Υποστηρίζεται</string>
