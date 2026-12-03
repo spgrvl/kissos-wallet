@@ -10,8 +10,7 @@
 
 Το Kissos (κισσός) είναι μια εφαρμογή διαχείρισης προσωπικών οικονομικών, βασισμένη στο [Ivy Wallet](https://github.com/Ivy-Apps/ivy-wallet). Κρατά ό,τι κάνει καλά το Ivy Wallet (λογαριασμούς, κατηγορίες, προϋπολογισμούς, προγραμματισμένες πληρωμές, δάνεια, αναφορές) και προσθέτει λειτουργίες για την ελληνική καθημερινότητα.
 
-> [!NOTE]
-> Το Kissos βρίσκεται σε πρώιμο στάδιο ανάπτυξης.
+<a href="https://play.google.com/store/apps/details?id=com.spgrvl.kissos&hl=el"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/el_badge_web_generic.png" alt="Διαθέσιμο στο Google Play" height="80"></a>
 
 <p align="center">
   <img src="fastlane/metadata/android/el-GR/images/phoneScreenshots/01_overview.png" width="180" alt="Όλα τα έξοδά σου με μια ματιά">
