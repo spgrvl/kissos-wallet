@@ -67,6 +67,7 @@ class LogoutLogic @Inject constructor(
         bankNotificationDao.deleteAllPayees()
         bankNotificationDao.deleteAllCategoryHints()
         bankNotificationDao.deleteAllUnparsed()
+        bankNotificationDao.deleteAllOrigins()
         accountRepository.deleteAll()
         transactionRepository.deleteAll()
         categoryRepository.deleteAll()

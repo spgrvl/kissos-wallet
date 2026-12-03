@@ -39,6 +39,8 @@ data class EditTransactionViewState(
     val tags: ImmutableList<Tag>,
     val transactionAssociatedTags: ImmutableList<TagId>,
     val receiptCaption: ReceiptCaption?,
+    /** E.g. "Bank notification · Eurobank", for an expense added from a bank app's notification. */
+    val originCaption: String?,
     val receiptProgress: ReceiptProgress?,
     val receiptDialog: ReceiptDialog?,
 )
@@ -72,6 +74,9 @@ sealed interface EditTransactionViewEvent {
         data object OnScannerDownloading : ReceiptEvent
         data object DismissDialog : ReceiptEvent
         data class OpenDuplicate(val transaction: TransactionId) : ReceiptEvent
+
+        /** Saves the scanned receipt with this expense, added before, instead of adding a new one. */
+        data class AttachToExisting(val transaction: TransactionId) : ReceiptEvent
 
         /** [displayName] is null when the user chose not to remember the shop. */
         data class AnswerRememberMerchant(

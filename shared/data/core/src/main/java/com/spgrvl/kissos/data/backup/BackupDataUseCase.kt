@@ -122,6 +122,7 @@ class BackupDataUseCase @Inject constructor(
             val merchants = async { merchantReader.findAll() }
             val payeeMemory = async { bankNotificationDao.findAllPayees() }
             val categoryHintMemory = async { bankNotificationDao.findAllCategoryHints() }
+            val transactionOrigins = async { bankNotificationDao.findAllOrigins() }
 
             val completeData = KissosWalletCompleteData(
                 accounts = accounts.await(),
@@ -139,6 +140,7 @@ class BackupDataUseCase @Inject constructor(
                 merchants = merchants.await(),
                 payeeMemory = payeeMemory.await(),
                 categoryHintMemory = categoryHintMemory.await(),
+                transactionOrigins = transactionOrigins.await(),
             )
 
             json.encodeToString(completeData)
@@ -344,6 +346,7 @@ class BackupDataUseCase @Inject constructor(
             merchantWriter.saveMany(completeData.merchants)
             bankNotificationDao.savePayees(completeData.payeeMemory)
             bankNotificationDao.saveCategoryHints(completeData.categoryHintMemory)
+            bankNotificationDao.saveOrigins(completeData.transactionOrigins)
 
             onProgress(0.9)
         }

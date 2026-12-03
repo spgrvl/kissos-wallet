@@ -72,6 +72,9 @@ sealed interface ReceiptDialog {
 
     data class Duplicate(val transaction: TransactionId) : ReceiptDialog
 
+    /** An expense of the same amount around then may be the same purchase, e.g. added from the bank's notification. */
+    data class PossibleDuplicate(val transaction: TransactionId, val summary: String) : ReceiptDialog
+
     /** Asked the first time an expense from this shop is saved. */
     data class RememberMerchant(
         val merchantName: String,
@@ -263,6 +266,21 @@ fun BoxWithConstraintsScope.ReceiptDialogs(
     ) {
         ModalPositiveButton(text = stringResource(R.string.open_it), iconStart = R.drawable.ic_edit) {
             duplicate?.let { onEvent(EditTransactionViewEvent.ReceiptEvent.OpenDuplicate(it.transaction)) }
+        }
+    }
+
+    val possibleDuplicate = dialog as? ReceiptDialog.PossibleDuplicate
+    MessageModal(
+        visible = possibleDuplicate != null,
+        title = stringResource(R.string.possible_duplicate_title),
+        description = stringResource(R.string.possible_duplicate_description, possibleDuplicate?.summary.orEmpty()),
+        dismiss = dismiss,
+        secondaryActions = {
+            ModalSkip(text = stringResource(R.string.add_as_new), onClick = dismiss)
+        },
+    ) {
+        ModalPositiveButton(text = stringResource(R.string.attach_receipt), iconStart = R.drawable.ic_check) {
+            possibleDuplicate?.let { onEvent(EditTransactionViewEvent.ReceiptEvent.AttachToExisting(it.transaction)) }
         }
     }
 
