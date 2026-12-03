@@ -2,6 +2,7 @@ package com.spgrvl.kissos.transaction
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.text.format.DateUtils
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -25,6 +26,7 @@ import com.spgrvl.kissos.data.model.AccountId
 import com.spgrvl.kissos.data.model.Afm
 import com.spgrvl.kissos.data.model.Category
 import com.spgrvl.kissos.data.model.CategoryId
+import com.spgrvl.kissos.data.model.Expense
 import com.spgrvl.kissos.data.model.Merchant
 import com.spgrvl.kissos.data.model.Receipt
 import com.spgrvl.kissos.data.model.ReceiptStatus
@@ -47,6 +49,7 @@ import com.spgrvl.kissos.data.repository.mapper.TagMapper
 import com.spgrvl.kissos.data.repository.mapper.TransactionMapper
 import com.spgrvl.kissos.domain.banknotification.DetectedPaymentNotifications
 import com.spgrvl.kissos.domain.banknotification.DetectedPayments
+import com.spgrvl.kissos.domain.banknotification.SupportedBankApps
 import com.spgrvl.kissos.domain.features.Features
 import com.spgrvl.kissos.domain.receipt.ReceiptLookupScheduler
 import com.spgrvl.kissos.legacy.data.EditTransactionDisplayLoan
@@ -93,9 +96,11 @@ import java.math.BigDecimal
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.util.Currency
 import java.util.UUID
 import javax.inject.Inject
+import kotlin.math.abs
 
 @Suppress("LargeClass")
 @Stable
@@ -152,6 +157,9 @@ class EditTransactionViewModel @Inject constructor(
 
     /** The bank notification's payment this expense comes from, until it's saved. */
     private var detectedPayment: DetectedPaymentEntity? = null
+
+    /** The name of the bank app whose notification this expense comes from, if it does. */
+    private var origin by mutableStateOf<String?>(null)
     private var amount by mutableDoubleStateOf(0.0)
     private var hasChanges by mutableStateOf(false)
     private var displayLoanHelper by mutableStateOf(EditTransactionDisplayLoan())
@@ -186,6 +194,9 @@ class EditTransactionViewModel @Inject constructor(
     private var receiptDialog by mutableStateOf<ReceiptDialog?>(null)
     private var receiptLookupJob: Job? = null
     private var pendingScanText: String? = null
+
+    /** Whether the scanned receipt was checked against the expenses already added, e.g. from a bank notification. */
+    private var duplicateChecked = false
 
     // Fields the user set themselves, which AADE's details mustn't overwrite
     private val editedFields = mutableSetOf<EditedField>()
@@ -250,6 +261,7 @@ class EditTransactionViewModel @Inject constructor(
 
             if (editMode) {
                 receipt = receiptRepository.findByTransactionId(TransactionId(loadedTransaction().id))
+                origin = detectedPayments.origin(loadedTransaction().id)?.let { SupportedBankApps.label(context, it) }
             }
             (pendingScanText ?: screen.receiptQrText)?.let {
                 pendingScanText = null
@@ -263,6 +275,7 @@ class EditTransactionViewModel @Inject constructor(
     private suspend fun fillFromDetectedPayment(id: UUID) {
         val payment = detectedPayments.find(id)?.takeIf { it.status == DetectedPaymentStatus.NEW } ?: return
         detectedPayment = payment
+        origin = SupportedBankApps.label(context, payment.sourcePackage)
         val draft = detectedPayments.draft(payment)
         onSetTransactionType(TransactionType.EXPENSE)
         onAmountChanged(payment.amount)
@@ -299,6 +312,7 @@ class EditTransactionViewModel @Inject constructor(
             tags = getTags(),
             transactionAssociatedTags = getTransactionAssociatedTags(),
             receiptCaption = getReceiptCaption(),
+            originCaption = getOriginCaption(),
             receiptProgress = getReceiptProgress(),
             receiptDialog = getReceiptDialog(),
         )
@@ -308,6 +322,9 @@ class EditTransactionViewModel @Inject constructor(
     private fun getReceiptCaption(): ReceiptCaption? {
         return receiptCaption()
     }
+
+    @Composable
+    private fun getOriginCaption(): String? = origin?.let { context.getString(R.string.bank_notification_origin, it) }
 
     @Composable
     private fun getReceiptProgress(): ReceiptProgress? {
@@ -478,6 +495,10 @@ class EditTransactionViewModel @Inject constructor(
                         type = TransactionType.EXPENSE
                     )
                 )
+            }
+
+            is EditTransactionViewEvent.ReceiptEvent.AttachToExisting -> viewModelScope.launch {
+                attachReceipt(event.transaction)
             }
 
             is EditTransactionViewEvent.ReceiptEvent.AnswerRememberMerchant -> {
@@ -992,6 +1013,8 @@ class EditTransactionViewModel @Inject constructor(
         editedFields.clear()
         merchantPromptAnswered = false
         merchantDisplayName = null
+        duplicateChecked = false
+        origin = null
 
         initialTitle = null
         description = null
@@ -1246,7 +1269,66 @@ class EditTransactionViewModel @Inject constructor(
                     ReceiptLookupState.DONE
                 }
             )
+            checkPossibleDuplicate()
         }
+    }
+
+    /**
+     * Before a new expense is added for the receipt, looks for one already added for the same purchase: of the same
+     * amount, around the receipt's time and without a receipt, e.g. added from the bank's notification of the card
+     * payment. The user can attach the receipt to it instead.
+     */
+    private suspend fun checkPossibleDuplicate() {
+        val scanned = receipt?.takeIf { shouldCheckDuplicate() }
+        val total = scanned?.total?.toDouble()
+        val issuedAt = scanned?.issuedAt
+        if (total == null || issuedAt == null) return
+        duplicateChecked = true
+        val zone = ZoneId.systemDefault()
+        val window = receiptSearchWindow(issuedAt, zone)
+        val expenses = transactionRepo.findAllBetween(window.start, window.endInclusive)
+            .filterIsInstance<Expense>()
+            .filter {
+                it.id.value != loadedTransaction().id && it.value.asset.code == EUR &&
+                    abs(it.value.amount.value - total) < HALF_CENT &&
+                    receiptRepository.findByTransactionId(it.id) == null
+            }
+        val match = likelySameExpense(
+            candidates = expenses.map { SimilarExpense(it.id, it.time, detectedPayments.origin(it.id.value) != null) },
+            issuedAt = issuedAt,
+            zone = zone,
+        )
+        if (match != null) {
+            val expense = expenses.first { it.id == match.transaction }
+            receiptDialog = ReceiptDialog.PossibleDuplicate(match.transaction, describe(expense))
+        }
+    }
+
+    /** Only for a new expense, not one from a bank notification, once, and not over another question. */
+    private fun shouldCheckDuplicate(): Boolean =
+        !editMode && detectedPayment == null && !duplicateChecked && receiptDialog == null
+
+    /** E.g. "Praktiker · 15,40 € · Bank · 2 Dec, 20:28". */
+    private suspend fun describe(expense: Expense): String = listOfNotNull(
+        expense.title?.value ?: expense.category?.let { categoryRepository.findById(it) }?.name?.value,
+        formatEuros(BigDecimal.valueOf(expense.value.amount.value)),
+        accounts.find { it.id == expense.account.value }?.name,
+        DateUtils.formatDateTime(
+            context,
+            expense.time.toEpochMilli(),
+            DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_SHOW_TIME,
+        ),
+    ).joinToString(" · ")
+
+    /** Saves the scanned receipt with an expense added before, e.g. from the bank's notification, and opens it. */
+    private suspend fun attachReceipt(target: TransactionId) {
+        val scanned = receipt ?: return
+        receiptRepository.save(scanned.copy(transactionId = target))
+        if (scanned.status == ReceiptStatus.PENDING) receiptLookupScheduler.schedule()
+        receipt = null
+        receiptDialog = null
+        nav.back()
+        nav.navigateTo(EditTransactionScreen(initialTransactionId = target.value, type = TransactionType.EXPENSE))
     }
 
     /** Shows these steps with the first one running, or hides them when there are none. */
@@ -1397,7 +1479,12 @@ class EditTransactionViewModel @Inject constructor(
     }
 
     private fun formatEuros(value: BigDecimal): String =
-        NumberFormat.getCurrencyInstance().apply { currency = Currency.getInstance("EUR") }.format(value)
+        NumberFormat.getCurrencyInstance().apply { currency = Currency.getInstance(EUR) }.format(value)
+
+    private companion object {
+        const val EUR = "EUR"
+        const val HALF_CENT = 0.005
+    }
 
     private enum class EditedField { TITLE, CATEGORY, ACCOUNT, DATE }
 

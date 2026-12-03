@@ -15,6 +15,7 @@ import com.spgrvl.kissos.data.db.entity.SettingsEntity
 import com.spgrvl.kissos.data.db.entity.TagAssociationEntity
 import com.spgrvl.kissos.data.db.entity.TagEntity
 import com.spgrvl.kissos.data.db.entity.TransactionEntity
+import com.spgrvl.kissos.data.db.entity.TransactionOriginEntity
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -54,4 +55,7 @@ data class KissosWalletCompleteData(
     val payeeMemory: List<PayeeMemoryEntity> = emptyList(),
     @SerialName("categoryHintMemory")
     val categoryHintMemory: List<CategoryHintMemoryEntity> = emptyList(),
+    // Which bank app each expense added from a notification came from
+    @SerialName("transactionOrigins")
+    val transactionOrigins: List<TransactionOriginEntity> = emptyList(),
 )

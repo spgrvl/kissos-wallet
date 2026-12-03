@@ -56,7 +56,7 @@ class DetectedPaymentsTest {
         coEvery { findById(account.id) } returns account
     }
     private val transactionRepository = mockk<TransactionRepository>(relaxed = true) {
-        coEvery { findAllByAccountAndBetween(any(), any(), any()) } returns emptyList()
+        coEvery { findAllBetween(any(), any()) } returns emptyList()
     }
     private val timeProvider = mockk<TimeProvider> { every { utcNow() } returns now }
     private val payments = DetectedPayments(dao, prefs, accountRepository, transactionRepository, timeProvider)
@@ -114,8 +114,8 @@ class DetectedPaymentsTest {
     }
 
     @Test
-    fun `a payment the account may already have needs the user`() = runTest {
-        // given: e.g. a scanned receipt
+    fun `a payment that may already be in, in any account, needs the user`() = runTest {
+        // given: e.g. a scanned receipt, saved as cash
         val receiptExpense = Expense(
             id = TransactionId(UUID.randomUUID()),
             title = null,
@@ -126,10 +126,9 @@ class DetectedPaymentsTest {
             metadata = TransactionMetadata(recurringRuleId = null, paidForDateTime = null, loanRecordId = null),
             tags = emptyList(),
             value = PositiveValue(PositiveDouble.from(3.20).getOrNull()!!, account.asset),
-            account = account.id,
+            account = AccountId(UUID.randomUUID()),
         )
-        coEvery { transactionRepository.findAllByAccountAndBetween(account.id, any(), any()) } returns
-            listOf(receiptExpense)
+        coEvery { transactionRepository.findAllBetween(any(), any()) } returns listOf(receiptExpense)
 
         // when
         val draft = payments.draft(payment())
@@ -252,7 +251,22 @@ class DetectedPaymentsTest {
         saved.captured.time shouldBe now
         dao.findPayment(payment.id)?.status shouldBe DetectedPaymentStatus.ADDED
         dao.findPayment(payment.id)?.transactionId shouldBe saved.captured.id.value
+        payments.origin(saved.captured.id.value) shouldBe payment.sourcePackage
         coVerify(exactly = 1) { transactionRepository.save(any()) }
+    }
+
+    @Test
+    fun `saving it from the expense screen remembers which app it came from`() = runTest {
+        // given
+        val payment = payment()
+        dao.insertPayment(payment)
+        val transactionId = UUID.randomUUID()
+
+        // when
+        payments.markAdded(payment.id, transactionId)
+
+        // then
+        payments.origin(transactionId) shouldBe payment.sourcePackage
     }
 
     @Test
@@ -270,5 +284,6 @@ class DetectedPaymentsTest {
         coVerify { transactionRepository.deleteById(TransactionId(transactionId)) }
         dao.findPayment(payment.id).shouldBeInstanceOf<DetectedPaymentEntity>().status shouldBe
             DetectedPaymentStatus.NEW
+        payments.origin(transactionId) shouldBe null
     }
 }

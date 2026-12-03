@@ -7,6 +7,7 @@ import com.spgrvl.kissos.data.db.entity.DetectedPaymentEntity
 import com.spgrvl.kissos.data.db.entity.DetectedPaymentKind
 import com.spgrvl.kissos.data.db.entity.DetectedPaymentStatus
 import com.spgrvl.kissos.data.db.entity.PayeeMemoryEntity
+import com.spgrvl.kissos.data.db.entity.TransactionOriginEntity
 import com.spgrvl.kissos.data.model.Account
 import com.spgrvl.kissos.data.model.AccountId
 import com.spgrvl.kissos.data.model.CategoryId
@@ -34,7 +35,8 @@ data class PaymentDraft(
     /** The account the app's payments go to; null if the user hasn't picked one. */
     val account: Account?,
     /**
-     * The account already has an expense of the same amount around then, e.g. from a scanned receipt; or, for an
+     * There's already an expense of the same amount around then, in any account, e.g. from a scanned receipt
+     * that was saved as cash; or, for an
      * account debit, the bank announced a payment to the same payee shortly before (e.g. a fuel pre-authorisation
      * booked for another amount).
      */
@@ -65,6 +67,9 @@ class DetectedPayments @Inject constructor(
     suspend fun findByTransaction(transactionId: UUID): DetectedPaymentEntity? =
         dao.findPaymentByTransaction(transactionId)
 
+    /** The package of the bank app whose notification an expense was added from, if it was. */
+    suspend fun origin(transactionId: UUID): String? = dao.findOrigin(transactionId)?.sourcePackage
+
     suspend fun draft(payment: DetectedPaymentEntity): PaymentDraft {
         val app = prefs.apps.first().find { it.packageName == payment.sourcePackage }
         val account = app?.account?.let { accountRepository.findById(AccountId(it)) }
@@ -77,8 +82,7 @@ class DetectedPayments @Inject constructor(
             title = payee?.title ?: payment.payee,
             categoryId = (payee?.categoryId ?: hintCategory)?.let(::CategoryId),
             account = account,
-            possibleDuplicate = (account != null && hasSimilarExpense(account.id, payment)) ||
-                hasPaymentToSamePayee(payment),
+            possibleDuplicate = hasSimilarExpense(payment) || hasPaymentToSamePayee(payment),
         )
     }
 
@@ -124,12 +128,15 @@ class DetectedPayments @Inject constructor(
             )
         )
         dao.setStatus(id, DetectedPaymentStatus.ADDED, transactionId.value)
+        dao.saveOrigin(TransactionOriginEntity(transactionId.value, payment.sourcePackage))
         return true
     }
 
     /** The user saved it themselves, e.g. after changing it in the expense screen. */
     suspend fun markAdded(id: UUID, transactionId: UUID) {
+        val payment = dao.findPayment(id) ?: return
         dao.setStatus(id, DetectedPaymentStatus.ADDED, transactionId)
+        dao.saveOrigin(TransactionOriginEntity(transactionId, payment.sourcePackage))
     }
 
     suspend fun dismiss(id: UUID) {
@@ -143,7 +150,10 @@ class DetectedPayments @Inject constructor(
             dao.unmatch(id)
             return
         }
-        payment.transactionId?.let { transactionRepository.deleteById(TransactionId(it)) }
+        payment.transactionId?.let {
+            transactionRepository.deleteById(TransactionId(it))
+            dao.deleteOrigin(it)
+        }
         dao.setStatus(id, DetectedPaymentStatus.NEW, null)
     }
 
@@ -164,12 +174,14 @@ class DetectedPayments @Inject constructor(
         }
     }
 
-    private suspend fun hasSimilarExpense(account: AccountId, payment: DetectedPaymentEntity): Boolean =
-        transactionRepository.findAllByAccountAndBetween(
-            accountId = account,
+    private suspend fun hasSimilarExpense(payment: DetectedPaymentEntity): Boolean =
+        transactionRepository.findAllBetween(
             startDate = payment.postedAt - DUPLICATE_WINDOW,
             endDate = payment.postedAt + DUPLICATE_WINDOW,
-        ).any { it is Expense && abs(it.value.amount.value - payment.amount) < CENT / 2 }
+        ).any {
+            it is Expense && it.value.asset.code == payment.currency &&
+                abs(it.value.amount.value - payment.amount) < CENT / 2
+        }
 
     /** An unmatched account debit with the same payee as a payment shortly before it, whatever the amount. */
     private suspend fun hasPaymentToSamePayee(debit: DetectedPaymentEntity): Boolean {

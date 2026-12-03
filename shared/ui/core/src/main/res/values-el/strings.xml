@@ -448,6 +448,11 @@
     <string name="duplicate_receipt_title">Έχει ήδη σαρωθεί</string>
     <string name="duplicate_receipt_description">Έχεις ήδη προσθέσει έξοδο για αυτή την απόδειξη.</string>
     <string name="open_it">Άνοιγμα</string>
+    <string name="possible_duplicate_title">Μήπως το έχεις ήδη;</string>
+    <string name="possible_duplicate_description">Έχεις ήδη έξοδο με το ίδιο ποσό εκείνη την ώρα:\n\n%1$s\n\nΘες να του επισυνάψεις την απόδειξη αντί να προσθέσεις νέο;</string>
+    <string name="attach_receipt">Επισύναψη</string>
+    <string name="add_as_new">Πρόσθεσε νέο</string>
+    <string name="bank_notification_origin">Ειδοποίηση τράπεζας · %1$s</string>
     <string name="remember_merchant_title">Αποθήκευση καταστήματος;</string>
     <string name="remember_merchant_description">Την επόμενη φορά που θα σαρώσεις απόδειξη από %1$s, το Kissos θα συμπληρώσει αυτό το όνομα, την κατηγορία και τον λογαριασμό.</string>
     <string name="shop_name">Όνομα καταστήματος</string>

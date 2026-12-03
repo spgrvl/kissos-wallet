@@ -9,6 +9,7 @@ import com.spgrvl.kissos.data.db.entity.CategoryHintMemoryEntity
 import com.spgrvl.kissos.data.db.entity.DetectedPaymentEntity
 import com.spgrvl.kissos.data.db.entity.DetectedPaymentStatus
 import com.spgrvl.kissos.data.db.entity.PayeeMemoryEntity
+import com.spgrvl.kissos.data.db.entity.TransactionOriginEntity
 import com.spgrvl.kissos.data.db.entity.UnparsedNotificationEntity
 import kotlinx.coroutines.flow.Flow
 import java.time.Instant
@@ -125,4 +126,26 @@ interface BankNotificationDao {
 
     @Query("DELETE FROM unparsed_notifications")
     suspend fun deleteAllUnparsed()
+
+    @Upsert
+    suspend fun saveOrigin(value: TransactionOriginEntity)
+
+    @Upsert
+    suspend fun saveOrigins(values: List<TransactionOriginEntity>)
+
+    @Query("SELECT * FROM transaction_origins WHERE transactionId = :transactionId")
+    suspend fun findOrigin(transactionId: UUID): TransactionOriginEntity?
+
+    @Query("SELECT * FROM transaction_origins")
+    suspend fun findAllOrigins(): List<TransactionOriginEntity>
+
+    @Query("DELETE FROM transaction_origins WHERE transactionId = :transactionId")
+    suspend fun deleteOrigin(transactionId: UUID)
+
+    /** Those of expenses that were deleted since. */
+    @Query("DELETE FROM transaction_origins WHERE transactionId NOT IN (SELECT id FROM transactions)")
+    suspend fun deleteOrphanOrigins()
+
+    @Query("DELETE FROM transaction_origins")
+    suspend fun deleteAllOrigins()
 }

@@ -6,6 +6,7 @@ import com.spgrvl.kissos.data.db.entity.DetectedPaymentEntity
 import com.spgrvl.kissos.data.db.entity.DetectedPaymentKind
 import com.spgrvl.kissos.data.db.entity.DetectedPaymentStatus
 import com.spgrvl.kissos.data.db.entity.PayeeMemoryEntity
+import com.spgrvl.kissos.data.db.entity.TransactionOriginEntity
 import com.spgrvl.kissos.data.db.entity.UnparsedNotificationEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +23,7 @@ class FakeBankNotificationDao : BankNotificationDao {
     private val payees = mutableMapOf<String, PayeeMemoryEntity>()
     private val hints = mutableMapOf<Pair<String, String>, CategoryHintMemoryEntity>()
     private val unparsed = MutableStateFlow<List<UnparsedNotificationEntity>>(emptyList())
+    private val origins = mutableMapOf<UUID, TransactionOriginEntity>()
 
     override suspend fun insertPayment(value: DetectedPaymentEntity): Long =
         if (payments.value.values.any { it.dedupKey == value.dedupKey }) {
@@ -145,5 +147,29 @@ class FakeBankNotificationDao : BankNotificationDao {
 
     override suspend fun deleteAllUnparsed() {
         unparsed.value = emptyList()
+    }
+
+    override suspend fun saveOrigin(value: TransactionOriginEntity) {
+        origins[value.transactionId] = value
+    }
+
+    override suspend fun saveOrigins(values: List<TransactionOriginEntity>) {
+        values.forEach { saveOrigin(it) }
+    }
+
+    override suspend fun findOrigin(transactionId: UUID): TransactionOriginEntity? = origins[transactionId]
+
+    override suspend fun findAllOrigins(): List<TransactionOriginEntity> = origins.values.toList()
+
+    override suspend fun deleteOrigin(transactionId: UUID) {
+        origins.remove(transactionId)
+    }
+
+    override suspend fun deleteOrphanOrigins() {
+        // There are no transactions here to check against
+    }
+
+    override suspend fun deleteAllOrigins() {
+        origins.clear()
     }
 }

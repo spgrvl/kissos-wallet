@@ -189,6 +189,7 @@ fun BoxWithConstraintsScope.EditTransactionScreen(screen: EditTransactionScreen)
             viewModel.onEvent(it)
         },
         receiptCaption = uiState.receiptCaption,
+        originCaption = uiState.originCaption,
         receiptProgress = uiState.receiptProgress,
         receiptDialog = uiState.receiptDialog,
         onReceiptEvent = {
@@ -246,6 +247,7 @@ private fun BoxWithConstraintsScope.UI(
     backgroundProcessing: Boolean = false,
     hasChanges: Boolean = false,
     receiptCaption: ReceiptCaption? = null,
+    originCaption: String? = null,
     receiptProgress: ReceiptProgress? = null,
     receiptDialog: ReceiptDialog? = null,
     onReceiptEvent: (EditTransactionViewEvent.ReceiptEvent) -> Unit = {},
@@ -374,6 +376,11 @@ private fun BoxWithConstraintsScope.UI(
         } else if (receiptCaption != null) {
             Spacer(modifier = Modifier.height(8.dp))
             ReceiptCaptionText(caption = receiptCaption)
+        }
+
+        if (originCaption != null) {
+            Spacer(modifier = Modifier.height(if (receiptCaption != null || receiptProgress != null) 4.dp else 8.dp))
+            ReceiptCaptionText(caption = ReceiptCaption(originCaption, isWarning = false))
         }
 
         Spacer(Modifier.height(32.dp))

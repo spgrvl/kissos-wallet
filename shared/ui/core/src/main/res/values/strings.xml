@@ -448,6 +448,11 @@
     <string name="duplicate_receipt_title">Already scanned</string>
     <string name="duplicate_receipt_description">You’ve already added an expense for this receipt.</string>
     <string name="open_it">Open it</string>
+    <string name="possible_duplicate_title">Already added?</string>
+    <string name="possible_duplicate_description">You already have an expense of the same amount around then:\n\n%1$s\n\nAttach the receipt to it instead of adding a new one?</string>
+    <string name="attach_receipt">Attach</string>
+    <string name="add_as_new">Add as new</string>
+    <string name="bank_notification_origin">Bank notification · %1$s</string>
     <string name="remember_merchant_title">Remember this shop?</string>
     <string name="remember_merchant_description">Next time you scan a receipt from %1$s, Kissos fills in this name, category and account.</string>
     <string name="shop_name">Shop name</string>

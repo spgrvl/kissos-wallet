@@ -46,12 +46,14 @@ import com.spgrvl.kissos.data.db.entity.SettingsEntity
 import com.spgrvl.kissos.data.db.entity.TagAssociationEntity
 import com.spgrvl.kissos.data.db.entity.TagEntity
 import com.spgrvl.kissos.data.db.entity.TransactionEntity
+import com.spgrvl.kissos.data.db.entity.TransactionOriginEntity
 import com.spgrvl.kissos.data.db.entity.UnparsedNotificationEntity
 import com.spgrvl.kissos.data.db.entity.UserEntity
 import com.spgrvl.kissos.data.db.migration.Migration130to131_Receipts
 import com.spgrvl.kissos.data.db.migration.Migration131to132_MyDataReceipts
 import com.spgrvl.kissos.data.db.migration.Migration132to133_BankNotifications
 import com.spgrvl.kissos.data.db.migration.Migration133to134_DetectedPaymentKind
+import com.spgrvl.kissos.data.db.migration.Migration134to135_TransactionOrigins
 import com.spgrvl.kissos.domain.db.RoomTypeConverters
 
 @Database(
@@ -62,8 +64,9 @@ import com.spgrvl.kissos.domain.db.RoomTypeConverters
         LoanEntity::class, LoanRecordEntity::class, TagEntity::class, TagAssociationEntity::class,
         ReceiptEntity::class, MerchantEntity::class, DetectedPaymentEntity::class,
         PayeeMemoryEntity::class, CategoryHintMemoryEntity::class, UnparsedNotificationEntity::class,
+        TransactionOriginEntity::class,
     ],
-    version = 134,
+    version = 135,
     exportSchema = true
 )
 @TypeConverters(RoomTypeConverters::class)
@@ -106,6 +109,7 @@ abstract class KissosRoomDatabase : RoomDatabase() {
             Migration131to132_MyDataReceipts(),
             Migration132to133_BankNotifications(),
             Migration133to134_DetectedPaymentKind(),
+            Migration134to135_TransactionOrigins(),
         )
 
         @Suppress("SpreadOperator")

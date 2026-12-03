@@ -9,6 +9,7 @@ import com.spgrvl.kissos.data.db.migration.Migration130to131_Receipts
 import com.spgrvl.kissos.data.db.migration.Migration131to132_MyDataReceipts
 import com.spgrvl.kissos.data.db.migration.Migration132to133_BankNotifications
 import com.spgrvl.kissos.data.db.migration.Migration133to134_DetectedPaymentKind
+import com.spgrvl.kissos.data.db.migration.Migration134to135_TransactionOrigins
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
@@ -25,6 +26,43 @@ class KissosRoomDatabaseMigrationTest {
         emptyList(),
         FrameworkSQLiteOpenHelperFactory()
     )
+
+    @Test
+    fun migrate134to135_TransactionOrigins() {
+        // given: a payment added as an expense before the update, and one still waiting
+        val transactionId = UUID.randomUUID()
+        helper.createDatabase(TestDb, 134).apply {
+            execSQL(
+                "INSERT INTO detected_payments (id, dedupKey, sourcePackage, postedAt, amount, currency, " +
+                    "direction, status, transactionId, createdAt, kind) VALUES ('${UUID.randomUUID()}', 'a', " +
+                    "'com.EurobankEFG', 1, 15.4, 'EUR', 'OUT', 'ADDED', '$transactionId', 1, 'PAYMENT')"
+            )
+            execSQL(
+                "INSERT INTO detected_payments (id, dedupKey, sourcePackage, postedAt, amount, currency, " +
+                    "direction, status, createdAt, kind) VALUES ('${UUID.randomUUID()}', 'b', 'gr.payzy', 1, 8.8, " +
+                    "'EUR', 'OUT', 'NEW', 1, 'PAYMENT')"
+            )
+            close()
+        }
+
+        // when
+        val newDb = helper.runMigrationsAndValidate(
+            TestDb,
+            135,
+            true,
+            Migration134to135_TransactionOrigins()
+        )
+
+        // then: the added one's expense knows its bank app
+        newDb.query("SELECT transactionId, sourcePackage FROM transaction_origins").apply {
+            count shouldBe 1
+            moveToFirst()
+            getString(0) shouldBe transactionId.toString()
+            getString(1) shouldBe "com.EurobankEFG"
+            close()
+        }
+        newDb.close()
+    }
 
     @Test
     fun migrate133to134_DetectedPaymentKind() {
