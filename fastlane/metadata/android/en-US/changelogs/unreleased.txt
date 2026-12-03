@@ -1,0 +1,3 @@
+• After each update, Kissos shows you what's new
+• Settings → Releases shows which version you have installed
+• Installed Kissos from an APK file? The Bank notifications screen explains how to allow notification access

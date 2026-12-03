@@ -1,5 +1,6 @@
 package com.spgrvl.kissos.releases
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -8,7 +9,9 @@ import androidx.lifecycle.viewModelScope
 import com.spgrvl.kissos.base.resource.ResourceProvider
 import com.spgrvl.kissos.ui.ComposeViewModel
 import com.spgrvl.kissos.ui.R
+import com.spgrvl.kissos.ui.kissosVersion
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -16,6 +19,8 @@ import javax.inject.Inject
 @Stable
 @HiltViewModel
 class ReleasesViewModel @Inject constructor(
+    @ApplicationContext
+    private val context: Context,
     private val releasesDataSource: ReleasesDataSource,
     private val releasesContentParser: ReleasesContentParser,
     private val resourceProvider: ResourceProvider,
@@ -61,7 +66,9 @@ class ReleasesViewModel @Inject constructor(
                 releaseName = it.releaseName,
                 releaseUrl = it.releaseUrl,
                 releaseDate = releasesContentParser.toReleaseDate(it.releaseDate),
-                releaseCommits = releasesContentParser.toCommitsList(it.commits)
+                releaseCommits = releasesContentParser.toCommitsList(it.commits),
+                // Releases are tagged with the version name, e.g. 2026.12.02.1
+                installed = it.releaseName == context.kissosVersion,
             )
         }.toImmutableList()
 

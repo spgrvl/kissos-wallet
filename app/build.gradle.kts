@@ -120,6 +120,43 @@ android {
 // APKs and bundles are named kissos-<version>-<build type>, e.g. kissos-2026.10.22-release.apk
 base.archivesName = "kissos-${libs.versions.version.name.get()}"
 
+/**
+ * Copies the Play Store release notes (fastlane/metadata/android/<locale>/changelogs/<version code>.txt) into the
+ * app as assets whatsnew/<language>/<version code>.txt, so that Kissos can show them after an update, offline.
+ * Notes not yet released (changelogs/unreleased.txt) aren't copied.
+ */
+abstract class WhatsNewAssetsTask : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val metadataDir: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val out = outputDir.get().asFile
+        out.deleteRecursively()
+        metadataDir.get().asFile.listFiles().orEmpty().forEach { locale ->
+            val language = locale.name.substringBefore('-')
+            val released = locale.resolve("changelogs").listFiles().orEmpty()
+                .filter { it.extension == "txt" && it.nameWithoutExtension.all(Char::isDigit) }
+            released.forEach { notes -> notes.copyTo(out.resolve("whatsnew/$language/${notes.name}")) }
+        }
+    }
+}
+
+val whatsNewAssets = tasks.register<WhatsNewAssetsTask>("whatsNewAssets") {
+    metadataDir = rootProject.layout.projectDirectory.dir("fastlane/metadata/android")
+    outputDir = layout.buildDirectory.dir("generated/whatsnew")
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(whatsNewAssets, WhatsNewAssetsTask::outputDir)
+    }
+}
+
 dependencies {
     implementation(projects.feature.attributions)
     implementation(projects.feature.balance)

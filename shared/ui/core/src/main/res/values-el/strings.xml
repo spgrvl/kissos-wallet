@@ -405,6 +405,10 @@
     <string name="you_can_see_a_piechart">Πάτησε την αντίστοιχη κάρτα παραπάνω για να δεις γράφημα πίτας των εσόδων και εξόδων σου!</string>
     <string name="please_type_category_name">Πληκτρολόγησε «%1$s» για να διαγράψεις την κατηγορία.</string>
     <string name="releases">Εκδόσεις</string>
+    <string name="releases_installed">Εγκατεστημένη</string>
+    <string name="whats_new_title">Τι νέο υπάρχει</string>
+    <string name="whats_new_ok">Εντάξει</string>
+    <string name="whats_new_all_releases">Δες όλες τις εκδόσεις</string>
     <string name="you_owe">Χρωστάς: %1$s</string>
     <string name="you_are_owed">Σου χρωστούν %1$s</string>
     <string name="manual_csv_import">Χειροκίνητη εισαγωγή CSV</string>

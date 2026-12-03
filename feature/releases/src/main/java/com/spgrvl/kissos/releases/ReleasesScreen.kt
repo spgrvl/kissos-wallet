@@ -1,5 +1,6 @@
 package com.spgrvl.kissos.releases
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,9 +8,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.ElevatedButton
@@ -176,6 +179,10 @@ private fun ReleaseInfoRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         ReleaseName(info = releaseInfo.releaseName)
+        if (releaseInfo.installed) {
+            Spacer(modifier = Modifier.width(8.dp))
+            InstalledLabel()
+        }
         Spacer(modifier = Modifier.weight(1f))
         ReleaseDate(info = releaseInfo.releaseDate)
     }
@@ -192,6 +199,19 @@ private fun ReleaseName(
         style = MaterialTheme.typography.bodyLarge,
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.primary
+    )
+}
+
+@Composable
+private fun InstalledLabel() {
+    Text(
+        modifier = Modifier
+            .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(8.dp))
+            .padding(horizontal = 8.dp, vertical = 2.dp),
+        text = stringResource(R.string.releases_installed),
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onPrimaryContainer,
     )
 }
 
