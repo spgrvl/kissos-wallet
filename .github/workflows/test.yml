@@ -25,6 +25,14 @@ jobs:
       - name: Run unit tests
         run: ./gradlew testDebugUnitTest
 
+      - name: Upload test reports to GitHub
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-test-reports
+          path: '**/build/reports/tests/testDebugUnitTest/'
+          retention-days: 14
+
 #  code_coverage:
 #    needs: test
 #    runs-on: ubuntu-latest
