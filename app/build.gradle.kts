@@ -123,6 +123,7 @@ base.archivesName = "kissos-${libs.versions.version.name.get()}"
 /**
  * Copies the Play Store release notes (fastlane/metadata/android/<locale>/changelogs/<version code>.txt) into the
  * app as assets whatsnew/<language>/<version code>.txt, so that Kissos can show them after an update, offline.
+ * Notes not yet released (changelogs/unreleased.txt) aren't copied.
  */
 abstract class WhatsNewAssetsTask : DefaultTask() {
     @get:InputDirectory
@@ -138,9 +139,9 @@ abstract class WhatsNewAssetsTask : DefaultTask() {
         out.deleteRecursively()
         metadataDir.get().asFile.listFiles().orEmpty().forEach { locale ->
             val language = locale.name.substringBefore('-')
-            locale.resolve("changelogs").listFiles { file -> file.extension == "txt" }.orEmpty().forEach { notes ->
-                notes.copyTo(out.resolve("whatsnew/$language/${notes.name}"))
-            }
+            val released = locale.resolve("changelogs").listFiles().orEmpty()
+                .filter { it.extension == "txt" && it.nameWithoutExtension.all(Char::isDigit) }
+            released.forEach { notes -> notes.copyTo(out.resolve("whatsnew/$language/${notes.name}")) }
         }
     }
 }
