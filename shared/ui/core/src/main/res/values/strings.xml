@@ -602,6 +602,8 @@
     <string name="bank_notifications_access_manage">Tap to manage it in the system settings</string>
     <string name="bank_notifications_access_off">Kissos doesn\'t have notification access yet</string>
     <string name="bank_notifications_access_grant">Tap to allow it in the system settings</string>
+    <string name="bank_notifications_restricted">Android won\'t let you turn it on?</string>
+    <string name="bank_notifications_restricted_steps">Kissos wasn\'t installed from Google Play, so Android blocks this until you allow it. After you\'ve tried the switch once, tap here to open App info, then ⋮ → Allow restricted settings, and come back to allow access.</string>
     <string name="bank_notifications_apps">Apps</string>
     <string name="bank_notifications_add_app">Add an app</string>
     <string name="bank_notifications_supported">Supported</string>

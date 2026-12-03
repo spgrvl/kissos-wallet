@@ -40,6 +40,8 @@ data class BankNotificationsState(
     val enabled: Boolean,
     /** Whether the system lets Kissos read notifications; checked again whenever the screen resumes. */
     val accessGranted: Boolean,
+    /** Whether Kissos was installed from an APK file, so Android may first ask to allow restricted settings. */
+    val mayBeRestricted: Boolean,
     val apps: ImmutableList<BankAppUi>,
     /** Apps the user can add: the supported ones first. */
     val installedApps: ImmutableList<InstalledApp>,
@@ -89,6 +91,7 @@ class BankNotificationsViewModel @Inject constructor(
     private val timeProvider: TimeProvider,
 ) : ComposeViewModel<BankNotificationsState, BankNotificationsEvent>() {
     private var accessGranted by mutableStateOf(false)
+    private val mayBeRestricted = ListenerAccess.mayBeRestricted(context)
     private var accounts by mutableStateOf<List<Account>>(emptyList())
     private var installedApps by mutableStateOf<List<InstalledApp>>(emptyList())
     private var foundApps by mutableStateOf<List<String>>(emptyList())
@@ -111,6 +114,7 @@ class BankNotificationsViewModel @Inject constructor(
         return BankNotificationsState(
             enabled = enabled,
             accessGranted = accessGranted,
+            mayBeRestricted = mayBeRestricted,
             apps = apps.map(::toUi).toImmutableList(),
             installedApps = installedApps.filter { app -> apps.none { it.packageName == app.packageName } }
                 .toImmutableList(),
@@ -219,6 +223,7 @@ class BankNotificationsViewModel @Inject constructor(
 internal val previewState = BankNotificationsState(
     enabled = true,
     accessGranted = true,
+    mayBeRestricted = false,
     apps = persistentListOf(
         BankAppUi("com.revolut.revolut", "Revolut", true, null, "Revolut", true),
         BankAppUi("gr.payzy", "Magenta Pay", true, null, null, false),

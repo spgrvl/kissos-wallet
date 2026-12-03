@@ -3,7 +3,9 @@ package com.spgrvl.kissos.banknotifications
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
@@ -36,6 +38,26 @@ object ListenerAccess {
     fun rebind(context: Context) {
         if (isGranted(context)) NotificationListenerService.requestRebind(component(context))
     }
+
+    /**
+     * Whether Android may block notification access until the user allows restricted settings in App info. Since
+     * Android 13 it does that for apps installed from an APK file, not for those from Google Play or adb.
+     */
+    fun mayBeRestricted(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
+        val source = try {
+            context.packageManager.getInstallSourceInfo(context.packageName).packageSource
+        } catch (e: PackageManager.NameNotFoundException) {
+            PackageInstaller.PACKAGE_SOURCE_UNSPECIFIED
+        }
+        return source == PackageInstaller.PACKAGE_SOURCE_LOCAL_FILE ||
+            source == PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE
+    }
+
+    /** Kissos's App info page, whose menu has "Allow restricted settings". */
+    fun appInfoIntent(context: Context): Intent =
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     /** The system page to grant or revoke Kissos's notification access. */
     fun settingsIntent(context: Context): Intent =

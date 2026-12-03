@@ -125,6 +125,14 @@ private fun BoxWithConstraintsScope.UI(
                         ) { openAccessSettings(context) }
                     }
                 }
+                if (!state.accessGranted && state.mayBeRestricted) {
+                    item {
+                        Box(
+                            title = stringResource(R.string.bank_notifications_restricted),
+                            subtitle = stringResource(R.string.bank_notifications_restricted_steps),
+                        ) { context.startActivity(ListenerAccess.appInfoIntent(context)) }
+                    }
+                }
             }
 
             item {
