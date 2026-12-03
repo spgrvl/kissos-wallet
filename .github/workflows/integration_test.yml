@@ -71,17 +71,28 @@ jobs:
       - name: Summarise test results
         if: always()
         run: |
-          echo "### androidTest results" >> "$GITHUB_STEP_SUMMARY"
-          for module in shared/data/core shared/domain; do
-            for f in "$module"/build/outputs/androidTest-results/connected/debug/TEST-*.xml; do
-              if [ ! -f "$f" ]; then
-                echo "- $module: no results" >> "$GITHUB_STEP_SUMMARY"
-                continue
-              fi
-              counts=$(grep -o '<testsuite [^>]*' "$f" | head -1 | grep -oE '(tests|failures|errors|skipped)="[0-9]+"' | tr '\n' ' ')
-              echo "- $module: $counts" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "### androidTest results"
+            echo "| Module | Tests | Failed | Skipped | |"
+            echo "|---|--:|--:|--:|---|"
+            failed_tests=$(mktemp)
+            for module in shared/data/core shared/domain; do
+              f=$(ls "$module"/build/outputs/androidTest-results/connected/debug/TEST-*.xml 2>/dev/null | head -1)
+              if [ -z "$f" ]; then echo "| $module | – | – | – | ⚠️ no results |"; continue; fi
+              # Adds up the module's test classes
+              total() { grep -o '<testsuite [^>]*' "$f" | grep -oE " $1=\"[0-9]+\"" | grep -oE '[0-9]+' | awk '{ s += $1 } END { print s + 0 }'; }
+              failed=$(( $(total failures) + $(total errors) ))
+              [ "$failed" -eq 0 ] && icon="✅" || icon="❌"
+              echo "| $module | $(total tests) | $failed | $(total skipped) | $icon |"
+              # Each failed test, as "Class › test"
+              awk '
+                /<testcase / { match($0, / name="[^"]*"/); test = substr($0, RSTART + 7, RLENGTH - 8)
+                               match($0, /classname="[^"]*"/); class = substr($0, RSTART + 11, RLENGTH - 12); sub(/.*\./, "", class) }
+                /<(failure|error)[ >]/ { print "- `" class " › " test "`" }
+              ' "$f" >> "$failed_tests"
             done
-          done
+            if [ -s "$failed_tests" ]; then printf '\n**Failed:**\n'; cat "$failed_tests"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload test results to GitHub
         if: failure()
