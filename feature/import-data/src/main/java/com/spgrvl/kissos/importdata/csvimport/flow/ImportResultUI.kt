@@ -272,39 +272,44 @@ private fun FailedSectionUI(
 
 /** Restored bank apps aren't read until bank notifications are turned on, with access, on this phone. */
 @Composable
-private fun BankNotificationsOffNote(launchedFromOnboarding: Boolean) {
+private fun BankNotificationsOffNote(
+    launchedFromOnboarding: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val nav = navigation()
-    Spacer(modifier = Modifier.height(16.dp))
-    Text(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 32.dp),
-        text = stringResource(
-            if (launchedFromOnboarding) {
-                R.string.import_bank_notifications_off_onboarding
-            } else {
-                R.string.import_bank_notifications_off
-            }
-        ),
-        color = UI.colors.pureInverse,
-    )
-    // During onboarding the Home card and Settings lead there; leaving onboarding halfway would be confusing
-    if (!launchedFromOnboarding) {
-        Spacer(modifier = Modifier.height(8.dp))
-        Button(
+    Column(modifier = modifier.fillMaxWidth()) {
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(52.dp)
-                .padding(horizontal = 16.dp),
-            onClick = { nav.navigateTo(BankNotificationsScreen) }
-        ) {
-            Text(
-                text = stringResource(R.string.turn_on_bank_notifications),
-                style = UI.typo.b2.style(
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
+                .padding(horizontal = 32.dp),
+            text = stringResource(
+                if (launchedFromOnboarding) {
+                    R.string.import_bank_notifications_off_onboarding
+                } else {
+                    R.string.import_bank_notifications_off
+                }
+            ),
+            color = UI.colors.pureInverse,
+        )
+        // During onboarding the Home card and Settings lead there; leaving onboarding halfway would be confusing
+        if (!launchedFromOnboarding) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Button(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+                    .padding(horizontal = 16.dp),
+                onClick = { nav.navigateTo(BankNotificationsScreen) }
+            ) {
+                Text(
+                    text = stringResource(R.string.turn_on_bank_notifications),
+                    style = UI.typo.b2.style(
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
                 )
-            )
+            }
         }
     }
 }
