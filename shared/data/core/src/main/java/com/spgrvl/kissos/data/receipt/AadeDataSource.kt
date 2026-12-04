@@ -56,6 +56,9 @@ class AadeDataSource @Inject constructor(
                 is ReceiptCode.Primer -> postJson(code.lookupUrl, PrimerDocument.request(code.id))
                     .map(PrimerDocument::parse)
                 is ReceiptCode.Sbz -> text(code.lookupUrl).map(SbzPage::parse)
+                is ReceiptCode.DocViewer -> text(code.lookupUrl).map { xml ->
+                    MyDataXml.parse(xml).withIssuer(ublSupplier(code.ublUrl))
+                }
             }
         }) { e ->
             Either.Left(e.message ?: "Couldn't reach AADE")

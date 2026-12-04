@@ -44,7 +44,7 @@ object MyDataXml {
     private fun found(invoice: String): AadeLookup {
         val header = invoice.element("invoiceHeader").orEmpty()
         val afm = invoice.element("issuer")?.value("vatNumber")
-        val total = invoice.element("invoiceSummary")?.value("totalGrossValue")?.let(AadePage::money)
+        val total = invoice.element("invoiceSummary")?.value("totalGrossValue")?.let(AadePage::money)?.toReceiptMoney()
         val issuedOn = header.value("issueDate")?.let(::date)
         if (afm == null || total == null || issuedOn == null) {
             val missing = listOfNotNull(
@@ -88,7 +88,8 @@ object MyDataXml {
 
     private fun String.value(name: String): String? = element(name)?.let(AadePage::text)?.ifEmpty { null }
 
-    private fun String.amount(name: String): BigDecimal = value(name)?.let(AadePage::money) ?: BigDecimal.ZERO
+    private fun String.amount(name: String): BigDecimal =
+        value(name)?.let(AadePage::money)?.toReceiptMoney() ?: BigDecimal.ZERO
 
     private fun date(value: String): LocalDate? = try {
         LocalDate.parse(value)

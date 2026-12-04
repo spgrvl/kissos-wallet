@@ -36,6 +36,7 @@ fun ReceiptCode.Fetchable.toPendingReceipt(transactionId: TransactionId, scanned
         is ReceiptCode.LinkingPage,
         is ReceiptCode.Primer,
         is ReceiptCode.Sbz,
+        is ReceiptCode.DocViewer,
         -> Receipt(
             transactionId = transactionId,
             sig = key,

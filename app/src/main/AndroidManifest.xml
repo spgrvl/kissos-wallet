@@ -185,6 +185,17 @@
                     android:pathAdvancedPattern="/[0-9A-Fa-f]+"
                     tools:targetApi="31" />
             </intent-filter>
+            <!-- See ReceiptCode.Parochos -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="*.parochos.gr" />
+                <data android:pathPrefix="/fd/" />
+                <data android:pathPrefix="/DocViewer/" />
+            </intent-filter>
             <!-- See ReceiptCode.Sbz -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

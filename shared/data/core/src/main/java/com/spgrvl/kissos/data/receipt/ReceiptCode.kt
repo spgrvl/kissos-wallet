@@ -94,6 +94,20 @@ sealed interface ReceiptCode {
     }
 
     /**
+     * A page of the document viewer that Parochos and Epsilon Digital share, e.g.
+     * `https://srv2.parochos.gr/fd/<id>:2` or `https://epsilondigital6.epsilonnet.gr/fd/<id>:118`,
+     * which the browser builds live. Like [InvoicePortal], it offers the document as sent to myDATA,
+     * as XML at [lookupUrl], which leaves out the issuer's name, and often as UBL at [ublUrl], which has it.
+     * [documentId] is the page's id as a UUID.
+     */
+    @Suppress("DataClassTypedIDs")
+    data class DocViewer(val url: String, val host: String, val documentId: String) : Fetchable {
+        override val key: String get() = url
+        override val lookupUrl: String get() = "https://$host/filedocument/getfile?fileType=3&documentId=$documentId"
+        val ublUrl: String get() = "https://$host/filedocument/getfile?fileType=4&documentId=$documentId"
+    }
+
+    /**
      * An SBZ page, e.g. `https://api.sbz.gr/sign/doc.php/<token>`, which shows the whole document.
      * Its link to myDATA is often left empty.
      */
@@ -128,19 +142,23 @@ sealed interface ReceiptCode {
         private val PRIMER_PATH = Regex("^(?:/mydatasearch)?/([0-9a-f]{20,})/?$", RegexOption.IGNORE_CASE)
         private const val SBZ_PATH = "/sign/doc.php/"
 
+        /** `/fd/<id>:<n>`, which redirects to `/DocViewer/<id as a UUID>`. */
+        private val DOC_VIEWER_PATH =
+            Regex("^/(?:fd/([0-9a-f]{32})(?::\\d+)?|DocViewer/([0-9a-f-]{36}))/?$", RegexOption.IGNORE_CASE)
+        private val UUID_PARTS = Regex("^(.{8})(.{4})(.{4})(.{4})(.{12})$")
+
         /** Primer's API for a document, asked with its id as `{"identifier": "<id>"}`. */
         const val PRIMER_API = "https://mydata-backend.primer.gr/api/public/mydatasearch"
 
         /** Hosts, and where their documents are, of the e-invoicing providers whose pages link to myDATA. */
         private val PROVIDER_PAGES = listOf(
-            // Epsilon Digital, e.g. https://epsilondigital6.epsilonnet.gr/fd/<id>
+            // Epsilon Digital's other pages; its documents, at /fd/<id>, are a DocViewer
             "epsilonnet.gr" to "/",
             // EntersoftOne, e.g. https://e-invoicing.gr/edocuments/ViewInvoice/-1/<id>
             "e-invoicing.gr" to "/",
-            // Impact, e.g. https://einvoice.impact.gr/p/EL<ΑΦΜ>/<id>/<id>
-            // or https://einvoice.impact.gr/v/EL<ΑΦΜ>-<number>-<id>-<id>
+            // Impact, e.g. https://einvoice.impact.gr/p/EL<ΑΦΜ>/<id>/<id>, which doesn't name the issuer.
+            // Its view pages, /v/, are a LinkingPage.
             "einvoice.impact.gr" to "/p/",
-            "einvoice.impact.gr" to "/v/",
         )
 
         /** @return null for anything that isn't a supported receipt code. */
@@ -202,15 +220,22 @@ sealed interface ReceiptCode {
 
             host.isDomain("sbz.gr") && path.startsWith(SBZ_PATH) && path.length > SBZ_PATH.length -> Sbz(secureUrl)
 
+            host.isDomain("parochos.gr") || host.isDomain("epsilonnet.gr") -> DOC_VIEWER_PATH.find(path)?.let { match ->
+                val (hex, uuid) = match.destructured
+                val id = uuid.ifEmpty { hex.replace(UUID_PARTS, "\$1-\$2-\$3-\$4-\$5") }
+                DocViewer(secureUrl, host, id.lowercase())
+            }
+
             else -> null
         }
 
         /**
-         * The providers whose pages plain HTTP can read and that link to myDATA: SoftOne's e-invoicing
-         * (einvoice.s1ecos.gr, einvoice-portal.s1ecos.gr), Prosvasis' (go-einvoicing.prosvasis.com) and iView.
+         * The providers whose pages plain HTTP can read and that link to myDATA: the e-invoicing of SoftOne
+         * (einvoice.s1ecos.gr, einvoice-portal.s1ecos.gr), Prosvasis (go-einvoicing.prosvasis.com) and Impact
+         * (einvoice.impact.gr), which share one layout, and iView.
          */
         private fun String.isLinkingPage(path: String): Boolean = when {
-            isDomain("s1ecos.gr") || isDomain("prosvasis.com") ->
+            isDomain("s1ecos.gr") || isDomain("prosvasis.com") || isDomain("einvoice.impact.gr") ->
                 path.startsWith(LINKING_PAGE_PATH) && path.length > LINKING_PAGE_PATH.length
             isDomain("iview.gr") -> IVIEW_PATH.matches(path)
             else -> false

@@ -52,16 +52,26 @@ class ReceiptCodeTest {
     }
 
     @Test
-    fun `an Epsilon Digital page is a provider page`() {
+    fun `an Epsilon Digital document is downloaded like a Parochos one`() {
         // given
-        val url = "https://epsilondigital6.epsilonnet.gr/fd/65f112109ef14dde635b08df32d26fd5:118"
+        val url = "https://epsilondigital6.epsilonnet.gr/fd/0123456789abcdef0123456789abcdef:118"
 
         // when
         val code = ReceiptCode.parse(url)
 
         // then
-        code shouldBe ReceiptCode.Provider(url)
-        ReceiptCode.fromKey(url) shouldBe null
+        val id = "01234567-89ab-cdef-0123-456789abcdef"
+        code shouldBe ReceiptCode.DocViewer(url, "epsilondigital6.epsilonnet.gr", id)
+        ReceiptCode.fromKey(url) shouldBe code
+    }
+
+    @Test
+    fun `Epsilon Digital's other pages are provider pages`() {
+        // given
+        val url = "https://epsilondigital6.epsilonnet.gr/documents/0123456789abcdef"
+
+        // then
+        ReceiptCode.parse(url) shouldBe ReceiptCode.Provider(url)
     }
 
     @Test
@@ -88,13 +98,13 @@ class ReceiptCodeTest {
     }
 
     @Test
-    fun `an Impact view page is a provider page too`() {
+    fun `an Impact view page is read directly`() {
         // given
         val impact = "https://einvoice.impact.gr/v/EL999000044-10000044-0123456789ABCDEF0123456789ABCDEF01234567-" +
             "0123456789ABCDEF0123456789ABCDEF"
 
         // then
-        ReceiptCode.parse(impact) shouldBe ReceiptCode.Provider(impact)
+        ReceiptCode.parse(impact) shouldBe ReceiptCode.LinkingPage(impact)
     }
 
     @Test
@@ -178,7 +188,28 @@ class ReceiptCodeTest {
     }
 
     @Test
+    fun `a Parochos document is downloaded as myDATA XML and UBL`() {
+        // given
+        val page = "https://srv2.parochos.gr/fd/0123456789abcdef0123456789ABCDEF:2"
+        val viewer = "https://srv2.parochos.gr/DocViewer/01234567-89ab-cdef-0123-456789abcdef"
+        val files = "https://srv2.parochos.gr/filedocument/getfile"
+        val id = "01234567-89ab-cdef-0123-456789abcdef"
+
+        // when
+        val code = ReceiptCode.parse(page)
+
+        // then
+        code shouldBe ReceiptCode.DocViewer(page, "srv2.parochos.gr", id)
+        code.shouldBeInstanceOf<ReceiptCode.DocViewer>().lookupUrl shouldBe "$files?fileType=3&documentId=$id"
+        code.ublUrl shouldBe "$files?fileType=4&documentId=$id"
+        ReceiptCode.fromKey(page) shouldBe code
+        ReceiptCode.parse(viewer) shouldBe ReceiptCode.DocViewer(viewer, "srv2.parochos.gr", id)
+    }
+
+    @Test
     fun `only a provider's document pages count`() {
+        ReceiptCode.parse("https://srv2.parochos.gr/") shouldBe null
+        ReceiptCode.parse("https://srv2.parochos.gr/fd/0123") shouldBe null
         ReceiptCode.parse("https://www.eskap.gr/") shouldBe null
         ReceiptCode.parse("https://www.eskap.gr/invoice/") shouldBe null
         ReceiptCode.parse("https://einvoice.impact.gr/login") shouldBe null
@@ -250,7 +281,7 @@ class ReceiptCodeTest {
     @Test
     fun `provider and Fiscal Sign links over http use https`() {
         // given
-        val provider = "epsilondigital6.epsilonnet.gr/fd/65f112109ef14dde635b08df32d26fd5:118"
+        val provider = "e-invoicing.gr/edocuments/ViewInvoice/-1/00000000-0000-0000-0000-000000000000_abcd1234"
         val fiscalSign = "fiscalsign.gr/api/PrintInvoice/download/3f431961-dc73-4878-bf1d-ef17c2c1dbd6"
 
         // then
