@@ -3,6 +3,10 @@ package com.spgrvl.kissos.data.backup
 import android.content.Context
 import android.net.Uri
 import androidx.core.net.toUri
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
 import com.spgrvl.kissos.base.legacy.SharedPrefs
 import com.spgrvl.kissos.base.legacy.unzip
 import com.spgrvl.kissos.base.legacy.zip
@@ -12,6 +16,7 @@ import com.spgrvl.kissos.data.DataWriteEvent
 import com.spgrvl.kissos.data.db.dao.read.AccountDao
 import com.spgrvl.kissos.data.db.dao.read.BudgetDao
 import com.spgrvl.kissos.data.db.dao.read.CategoryDao
+import com.spgrvl.kissos.data.db.dao.read.ExchangeRatesDao
 import com.spgrvl.kissos.data.db.dao.read.LoanDao
 import com.spgrvl.kissos.data.db.dao.read.LoanRecordDao
 import com.spgrvl.kissos.data.db.dao.read.MerchantDao
@@ -24,6 +29,7 @@ import com.spgrvl.kissos.data.db.dao.read.TransactionDao
 import com.spgrvl.kissos.data.db.dao.write.BankNotificationDao
 import com.spgrvl.kissos.data.db.dao.write.WriteBudgetDao
 import com.spgrvl.kissos.data.db.dao.write.WriteCategoryDao
+import com.spgrvl.kissos.data.db.dao.write.WriteExchangeRatesDao
 import com.spgrvl.kissos.data.db.dao.write.WriteLoanDao
 import com.spgrvl.kissos.data.db.dao.write.WriteLoanRecordDao
 import com.spgrvl.kissos.data.db.dao.write.WriteMerchantDao
@@ -39,6 +45,7 @@ import com.spgrvl.kissos.data.repository.mapper.AccountMapper
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -83,6 +90,9 @@ class BackupDataUseCase @Inject constructor(
     private val merchantReader: MerchantDao,
     private val merchantWriter: WriteMerchantDao,
     private val bankNotificationDao: BankNotificationDao,
+    private val exchangeRatesDao: ExchangeRatesDao,
+    private val exchangeRatesWriter: WriteExchangeRatesDao,
+    private val dataStore: DataStore<Preferences>,
 ) {
     suspend fun exportToFile(
         zipFileUri: Uri
@@ -123,6 +133,8 @@ class BackupDataUseCase @Inject constructor(
             val payeeMemory = async { bankNotificationDao.findAllPayees() }
             val categoryHintMemory = async { bankNotificationDao.findAllCategoryHints() }
             val transactionOrigins = async { bankNotificationDao.findAllOrigins() }
+            // Only the rates the user set; the others are downloaded again
+            val exchangeRates = async { exchangeRatesDao.findAllManuallyOverridden() }
 
             val completeData = KissosWalletCompleteData(
                 accounts = accounts.await(),
@@ -141,13 +153,14 @@ class BackupDataUseCase @Inject constructor(
                 payeeMemory = payeeMemory.await(),
                 categoryHintMemory = categoryHintMemory.await(),
                 transactionOrigins = transactionOrigins.await(),
+                exchangeRates = exchangeRates.await(),
             )
 
             json.encodeToString(completeData)
         }
     }
 
-    private fun getSharedPrefsData(): HashMap<String, String> {
+    private suspend fun getSharedPrefsData(): HashMap<String, String> {
         val hashmap = HashMap<String, String>()
         hashmap[SharedPrefs.SHOW_NOTIFICATIONS] =
             sharedPrefs.getBoolean(SharedPrefs.SHOW_NOTIFICATIONS, true).toString()
@@ -163,6 +176,19 @@ class BackupDataUseCase @Inject constructor(
 
         hashmap[SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE] =
             sharedPrefs.getBoolean(SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE, false).toString()
+
+        // Added later, so only written when set and only restored when present
+        for (key in listOf(SharedPrefs.START_DATE_OF_MONTH, SharedPrefs.CATEGORY_SORT_ORDER)) {
+            if (sharedPrefs.has(key)) hashmap[key] = sharedPrefs.getInt(key, 0).toString()
+        }
+        if (sharedPrefs.has(SharedPrefs.HIDE_INCOME)) {
+            hashmap[SharedPrefs.HIDE_INCOME] = sharedPrefs.getBoolean(SharedPrefs.HIDE_INCOME, false).toString()
+        }
+
+        // The switches in Settings → Features, stored as "feature_<key>"
+        dataStore.data.first().asMap().forEach { (key, value) ->
+            if (key.name.startsWith(FEATURE_PREFIX) && value is Boolean) hashmap[key.name] = value.toString()
+        }
 
         return hashmap
     }
@@ -336,6 +362,9 @@ class BackupDataUseCase @Inject constructor(
                         ).toBoolean()
             )
 
+            restoreLaterSettings(completeData.sharedPrefs)
+            exchangeRatesWriter.saveMany(completeData.exchangeRates)
+
             plannedPayments.await()
             settings.await()
             tags.await()
@@ -404,6 +433,22 @@ class BackupDataUseCase @Inject constructor(
         }
     }
 
+    private suspend fun restoreLaterSettings(prefs: Map<String, String>) {
+        for (key in listOf(SharedPrefs.START_DATE_OF_MONTH, SharedPrefs.CATEGORY_SORT_ORDER)) {
+            prefs[key]?.toIntOrNull()?.let { sharedPrefs.putInt(key, it) }
+        }
+        prefs[SharedPrefs.HIDE_INCOME]?.toBooleanStrictOrNull()?.let {
+            sharedPrefs.putBoolean(SharedPrefs.HIDE_INCOME, it)
+        }
+        val features = prefs.filterKeys { it.startsWith(FEATURE_PREFIX) }
+            .mapNotNull { (key, value) -> value.toBooleanStrictOrNull()?.let { key to it } }
+        if (features.isNotEmpty()) {
+            dataStore.edit { stored ->
+                features.forEach { (key, value) -> stored[booleanPreferencesKey(key)] = value }
+            }
+        }
+    }
+
     private fun hasJsonExtension(file: File): Boolean {
         val name = file.name
         val lastIndexOf = name.lastIndexOf(".")
@@ -416,5 +461,9 @@ class BackupDataUseCase @Inject constructor(
 
     private fun clearCacheDir() {
         context.cacheDir.deleteRecursively()
+    }
+
+    private companion object {
+        const val FEATURE_PREFIX = "feature_"
     }
 }

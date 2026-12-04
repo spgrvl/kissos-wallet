@@ -3,6 +3,8 @@ package com.spgrvl.kissos.data.backup
 import android.content.Context
 import android.net.Uri
 import androidx.core.net.toUri
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -25,6 +27,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class BackupDataUseCaseAndroidTest {
@@ -82,6 +85,11 @@ class BackupDataUseCaseAndroidTest {
             merchantReader = db.merchantDao,
             merchantWriter = db.writeMerchantDao,
             bankNotificationDao = db.bankNotificationDao,
+            exchangeRatesDao = db.exchangeRatesDao,
+            exchangeRatesWriter = db.writeExchangeRatesDao,
+            dataStore = PreferenceDataStoreFactory.create {
+                context.preferencesDataStoreFile("backup_test_${UUID.randomUUID()}")
+            },
         )
     }
 
