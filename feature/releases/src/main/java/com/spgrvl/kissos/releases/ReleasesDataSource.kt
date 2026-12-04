@@ -16,6 +16,7 @@ class ReleasesDataSource @Inject constructor(
 
     @Keep
     @Serializable
+    @Suppress("DataClassDefaultValues")
     data class ReleaseDto(
         @SerialName("tag_name")
         val releaseName: String,
@@ -24,7 +25,10 @@ class ReleasesDataSource @Inject constructor(
         @SerialName("published_at")
         val releaseDate: String,
         @SerialName("body")
-        val commits: String?
+        val commits: String?,
+        /** E.g. "2026.12.04.1 (226)": the version name and code */
+        @SerialName("name")
+        val title: String? = null,
     )
 
     suspend fun fetchReleaseInfo(): List<ReleaseDto>? {

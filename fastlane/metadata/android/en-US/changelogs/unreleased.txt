@@ -1,3 +1,4 @@
 • Bank notifications now also work with N26, Viva, Curve and Next
 • Kissos's notifications show the Kissos leaf in the status bar
 • Backups now also keep your start day of the month, hidden income, category order, advanced features and the exchange rates you set by hand
+• Settings → Releases shows each version's changes in your language
