@@ -178,6 +178,70 @@ class BankNotificationParsersTest {
     }
 
     @Test
+    fun `reads N26 payments but not its 3-D Secure requests`() {
+        BankNotificationParsers.parse(
+            SupportedBankApps.N26,
+            NotificationText(
+                title = null,
+                text = "Your payment of €12.50 to TEST BAKERY has been successfully processed.",
+                bigText = null,
+            ),
+        ) shouldBe spent("12.50", "TEST BAKERY")
+        BankNotificationParsers.parse(
+            SupportedBankApps.N26,
+            NotificationText(
+                title = null,
+                text = "Confirm your Mastercard SecureCode payment of 12.50 EUR to TEST BAKERY",
+                bigText = null,
+            ),
+        ).shouldBeNull()
+    }
+
+    @Test
+    fun `reads Viva payments from the title without the shop city`() {
+        BankNotificationParsers.parse(
+            SupportedBankApps.VIVA,
+            NotificationText(
+                title = "Personal - 💳 Paid €1,234.50 at TEST BAKERY, Springfield Greece",
+                text = "Tap to attach receipt",
+                bigText = null,
+            ),
+        ) shouldBe spent("1234.50", "TEST BAKERY")
+    }
+
+    @Test
+    fun `reads Curve payments but not its 3-D Secure requests`() {
+        BankNotificationParsers.parse(
+            SupportedBankApps.CURVE,
+            NotificationText(
+                title = "Curve",
+                text = "12.50€ - www.testshop.gr     springfield     grc",
+                bigText = "12.50€ - www.testshop.gr     springfield     grc\n💳 Test Card",
+            ),
+        ) shouldBe spent("12.50", "www.testshop.gr")
+        BankNotificationParsers.parse(
+            SupportedBankApps.CURVE,
+            NotificationText(
+                title = "Curve",
+                text = "✅ Tap to Accept or Reject your 12.50€ transaction at WWW.TESTSHOP.GR",
+                bigText = null,
+            ),
+        ).shouldBeNull()
+    }
+
+    @Test
+    fun `reads Next payments without the card number`() {
+        BankNotificationParsers.parse(
+            SupportedBankApps.NEXT,
+            NotificationText(
+                title = "Επιτυχημένη συναλλαγή 😊",
+                text = "Πληρώσατε €5,00 από την κάρτα *1234 σε TEST BAKERY",
+                bigText = null,
+            ),
+        ) shouldBe spent("5.00", "TEST BAKERY")
+    }
+
+    @Test
     fun `apps without a parser have no payments`() {
         BankNotificationParsers.parse("com.example.chat", text("Πλήρωσες 8,80€ σε Pizza Test.")).shouldBeNull()
     }

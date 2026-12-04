@@ -11,10 +11,22 @@ object SupportedBankApps {
     const val REVOLUT = "com.revolut.revolut"
     const val MAGENTA_PAY = "gr.payzy"
     const val EUROBANK = "com.EurobankEFG"
+    const val N26 = "de.number26.android"
+    const val VIVA = "com.vivawallet.business"
+    const val CURVE = "com.imaginecurve.curve.prd"
+    const val NEXT = "gr.nbg.socialpay"
 
-    val packages: Set<String> = setOf(REVOLUT, MAGENTA_PAY, EUROBANK)
+    val packages: Set<String> = setOf(REVOLUT, MAGENTA_PAY, EUROBANK, N26, VIVA, CURVE, NEXT)
 
-    private val names = mapOf(REVOLUT to "Revolut", MAGENTA_PAY to "Magenta Pay", EUROBANK to "Eurobank")
+    private val names = mapOf(
+        REVOLUT to "Revolut",
+        MAGENTA_PAY to "Magenta Pay",
+        EUROBANK to "Eurobank",
+        N26 to "N26",
+        VIVA to "Viva",
+        CURVE to "Curve",
+        NEXT to "Next",
+    )
 
     /** The app's name as the phone shows it; once it's uninstalled, its known name or else its package. */
     fun label(context: Context, packageName: String): String = try {
