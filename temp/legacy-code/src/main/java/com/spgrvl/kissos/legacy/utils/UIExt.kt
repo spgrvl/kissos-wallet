@@ -8,7 +8,6 @@ import android.os.Build
 import android.util.DisplayMetrics
 import android.view.View
 import android.view.ViewTreeObserver
-import android.view.Window
 import android.view.WindowInsetsController
 import android.view.inputmethod.InputMethodManager
 import androidx.annotation.FloatRange
@@ -23,6 +22,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnLayout
 import kotlin.math.roundToInt
@@ -114,7 +114,7 @@ fun setStatusBarDarkTextCompat(view: View, darkText: Boolean) {
         view.windowInsetsController?.setStatusBarDarkText(darkText)
     } else {
         val window = (view.context as Activity).window
-        setStatusBarDarkTextOld(window, darkText)
+        WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = darkText
     }
 }
 
@@ -125,16 +125,6 @@ fun WindowInsetsController.setStatusBarDarkText(darkText: Boolean) {
         if (darkText) WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS else 0,
         WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS,
     )
-}
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-@Suppress("DEPRECATION")
-fun setStatusBarDarkTextOld(window: Window, darkText: Boolean) {
-    window.decorView.systemUiVisibility = if (darkText) {
-        window.decorView.systemUiVisibility or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR // set status bar dark text
-    } else {
-        window.decorView.systemUiVisibility and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv() // reset status bar dark text
-    }
 }
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
