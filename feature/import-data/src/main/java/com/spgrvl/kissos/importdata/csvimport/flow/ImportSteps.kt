@@ -18,7 +18,8 @@ fun ImportType.ImportSteps(
     onUploadClick: () -> Unit
 ) {
     when (this) {
-        ImportType.IVY -> {
+        // Same steps: Kissos kept Ivy Wallet's Settings → Backup data
+        ImportType.KISSOS, ImportType.IVY -> {
             IvyWalletSteps(
                 onUploadClick = onUploadClick
             )

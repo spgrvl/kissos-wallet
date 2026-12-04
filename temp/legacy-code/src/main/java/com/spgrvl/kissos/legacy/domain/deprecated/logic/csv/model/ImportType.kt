@@ -16,6 +16,8 @@ import com.spgrvl.kissos.ui.R
 
 @Immutable
 enum class ImportType {
+    // Kissos and Ivy Wallet share a backup format for now, but Kissos's is drifting from Ivy's
+    KISSOS,
     IVY,
     MONEY_MANAGER,
     WALLET_BY_BUDGET_BAKERS,
@@ -28,6 +30,7 @@ enum class ImportType {
     FINANCISTO;
 
     fun color(): Color = when (this) {
+        KISSOS -> Kissos
         IVY -> Kissos
         MONEY_MANAGER -> Red
         WALLET_BY_BUDGET_BAKERS -> Green
@@ -41,6 +44,7 @@ enum class ImportType {
     }
 
     fun appId(): String = when (this) {
+        KISSOS -> "com.spgrvl.kissos"
         IVY -> "com.ivy.wallet"
         MONEY_MANAGER -> "com.realbyteapps.moneymanagerfree"
         WALLET_BY_BUDGET_BAKERS -> "com.droid4you.application.wallet"
@@ -55,6 +59,7 @@ enum class ImportType {
 
     @DrawableRes
     fun logo(): Int = when (this) {
+        KISSOS -> R.drawable.kissos_logo
         IVY -> R.drawable.ivywallet_logo
         MONEY_MANAGER -> R.drawable.moneymanager_logo
         WALLET_BY_BUDGET_BAKERS -> R.drawable.wallet_by_budgetbakers_logo
@@ -68,7 +73,8 @@ enum class ImportType {
     }
 
     fun listName(): String = when (this) {
-        IVY -> "Ivy Wallet / Kissos"
+        KISSOS -> "Kissos"
+        IVY -> "Ivy Wallet"
         MONEY_MANAGER -> "Money Manager"
         WALLET_BY_BUDGET_BAKERS -> "Wallet by BudgetBakers"
         SPENDEE -> "Spendee"
@@ -80,8 +86,5 @@ enum class ImportType {
         FINANCISTO -> "Financisto"
     }
 
-    fun appName(): String = when (this) {
-        IVY -> "Ivy Wallet / Kissos"
-        else -> listName()
-    }
+    fun appName(): String = listName()
 }
