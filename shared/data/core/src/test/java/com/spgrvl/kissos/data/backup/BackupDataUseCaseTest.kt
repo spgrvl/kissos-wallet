@@ -1,6 +1,15 @@
 package com.spgrvl.kissos.data.backup
 
+import android.content.Context
+import android.content.pm.PackageManager
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.stringPreferencesKey
 import com.spgrvl.kissos.base.TestDispatchersProvider
+import com.spgrvl.kissos.base.legacy.SharedPrefs
 import com.spgrvl.kissos.base.di.KotlinxSerializationModule
 import com.spgrvl.kissos.data.DataObserver
 import com.spgrvl.kissos.data.db.dao.fake.FakeAccountDao
@@ -16,10 +25,13 @@ import com.spgrvl.kissos.data.db.dao.fake.FakeSettingsDao
 import com.spgrvl.kissos.data.db.dao.fake.FakeTagAssociationDao
 import com.spgrvl.kissos.data.db.dao.fake.FakeTagDao
 import com.spgrvl.kissos.data.db.dao.fake.FakeTransactionDao
+import com.spgrvl.kissos.data.db.dao.read.ExchangeRatesDao
+import com.spgrvl.kissos.data.db.dao.write.WriteExchangeRatesDao
 import com.spgrvl.kissos.data.db.entity.CategoryHintMemoryEntity
 import com.spgrvl.kissos.data.db.entity.DetectedPaymentEntity
 import com.spgrvl.kissos.data.db.entity.DetectedPaymentKind
 import com.spgrvl.kissos.data.db.entity.DetectedPaymentStatus
+import com.spgrvl.kissos.data.db.entity.ExchangeRateEntity
 import com.spgrvl.kissos.data.db.entity.MerchantEntity
 import com.spgrvl.kissos.data.db.entity.PayeeMemoryEntity
 import com.spgrvl.kissos.data.db.entity.ReceiptEntity
@@ -31,8 +43,15 @@ import com.spgrvl.kissos.data.repository.mapper.AccountMapper
 import com.spgrvl.kissos.data.testResource
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.longs.shouldBeGreaterThanOrEqual
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
+import kotlinx.collections.immutable.persistentListOf
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -54,6 +73,10 @@ class BackupDataUseCaseTest {
         receiptDao: FakeReceiptDao = FakeReceiptDao(),
         merchantDao: FakeMerchantDao = FakeMerchantDao(),
         bankNotificationDao: FakeBankNotificationDao = FakeBankNotificationDao(),
+        exchangeRatesDao: FakeExchangeRatesDao = FakeExchangeRatesDao(),
+        dataStore: DataStore<Preferences> = InMemoryDataStore(),
+        sharedPrefs: SharedPrefs = mockk(relaxed = true),
+        context: Context = mockk(relaxed = true),
     ): BackupDataUseCase {
         val accountMapper = AccountMapper(
             CurrencyRepository(
@@ -86,8 +109,8 @@ class BackupDataUseCaseTest {
             loanRecordWriter = loanRecordDao,
             plannedPaymentRuleWriter = plannedPaymentDao,
 
-            context = mockk(relaxed = true),
-            sharedPrefs = mockk(relaxed = true),
+            context = context,
+            sharedPrefs = sharedPrefs,
             json = KotlinxSerializationModule.provideJson(),
             dispatchersProvider = TestDispatchersProvider,
             fileSystem = mockk(relaxed = true),
@@ -101,6 +124,9 @@ class BackupDataUseCaseTest {
             merchantReader = merchantDao,
             merchantWriter = merchantDao,
             bankNotificationDao = bankNotificationDao,
+            exchangeRatesDao = exchangeRatesDao,
+            exchangeRatesWriter = exchangeRatesDao,
+            dataStore = dataStore,
         )
     }
 
@@ -136,6 +162,88 @@ class BackupDataUseCaseTest {
     @Test
     fun `backup compatibility with 450 (150)`() = runTest {
         backupTestCase("450-150")
+    }
+
+    @Test
+    fun `settings, feature switches and hand-set exchange rates survive a backup`() = runTest {
+        // given
+        val dataStore = InMemoryDataStore()
+        dataStore.edit {
+            it[booleanPreferencesKey("feature_compact_accounts_mode")] = true
+            it[booleanPreferencesKey("bank_notifications_enabled")] = true
+        }
+        val prefs = mockk<SharedPrefs>(relaxed = true)
+        every { prefs.has(SharedPrefs.START_DATE_OF_MONTH) } returns true
+        every { prefs.getInt(SharedPrefs.START_DATE_OF_MONTH, any()) } returns 25
+        val rates = FakeExchangeRatesDao()
+        val manual = ExchangeRateEntity("EUR", "USD", rate = 1.1, manualOverride = true)
+        rates.saveMany(listOf(manual, ExchangeRateEntity("EUR", "GBP", rate = 0.85)))
+        val backup = newBackupDataUseCase(exchangeRatesDao = rates, dataStore = dataStore, sharedPrefs = prefs)
+            .generateJsonBackup()
+
+        // when
+        val freshDataStore = InMemoryDataStore()
+        val freshPrefs = mockk<SharedPrefs>(relaxed = true)
+        val freshRates = FakeExchangeRatesDao()
+        newBackupDataUseCase(exchangeRatesDao = freshRates, dataStore = freshDataStore, sharedPrefs = freshPrefs)
+            .importJson(backup)
+
+        // then: the downloaded rate and bank notifications' on/off stay on the old phone
+        freshRates.findAllManuallyOverridden() shouldBe listOf(manual)
+        freshRates.rates.size shouldBe 1
+        val restored = freshDataStore.data.first()
+        restored[booleanPreferencesKey("feature_compact_accounts_mode")] shouldBe true
+        restored[booleanPreferencesKey("bank_notifications_enabled")] shouldBe null
+        verify { freshPrefs.putInt(SharedPrefs.START_DATE_OF_MONTH, 25) }
+        verify(exactly = 0) { freshPrefs.putInt(SharedPrefs.CATEGORY_SORT_ORDER, any()) }
+    }
+
+    @Test
+    fun `picked bank apps survive a backup, only if installed and not picked already`() = runTest {
+        // given: Revolut and an app missing on the new phone, both with an account
+        val apps = stringPreferencesKey("bank_notifications_apps")
+        val account = "11111111-1111-1111-1111-111111111111"
+        val oldPhone = InMemoryDataStore()
+        oldPhone.edit {
+            it[apps] = "[" +
+                "{\"packageName\":\"com.revolut.revolut\",\"accountId\":\"$account\",\"autoAdd\":true,\"addedAt\":5}," +
+                "{\"packageName\":\"com.example.missing\",\"accountId\":\"$account\",\"addedAt\":5}]"
+            it[booleanPreferencesKey("bank_notifications_enabled")] = true
+        }
+        val backup = newBackupDataUseCase(dataStore = oldPhone).generateJsonBackup()
+
+        // and a new phone where Eurobank is already picked and the other app isn't installed
+        val newPhone = InMemoryDataStore()
+        newPhone.edit { it[apps] = "[{\"packageName\":\"com.EurobankEFG\",\"addedAt\":7}]" }
+        val packageManager = mockk<PackageManager>(relaxed = true)
+        every { packageManager.getApplicationInfo("com.example.missing", 0) } throws
+            mockk<PackageManager.NameNotFoundException>()
+        val context = mockk<Context>(relaxed = true)
+        every { context.packageManager } returns packageManager
+        val before = System.currentTimeMillis()
+
+        // when
+        val result = newBackupDataUseCase(dataStore = newPhone, context = context).importJson(backup)
+
+        // then: Revolut is added with its account, as if picked now; bank notifications stay off
+        result.bankAppsRestored shouldBe 1
+        val restored = KotlinxSerializationModule.provideJson()
+            .parseToJsonElement(newPhone.data.first()[apps]!!).toString()
+        restored shouldContain "\"packageName\":\"com.EurobankEFG\",\"addedAt\":7"
+        restored shouldContain "\"packageName\":\"com.revolut.revolut\",\"accountId\":\"$account\",\"autoAdd\":true"
+        restored shouldNotContain "com.example.missing"
+        restored shouldNotContain "\"addedAt\":5"
+        val addedAt = Regex(""""addedAt":(\d+)""").findAll(restored).map { it.groupValues[1].toLong() }
+        addedAt.max() shouldBeGreaterThanOrEqual before
+        newPhone.data.first()[booleanPreferencesKey("bank_notifications_enabled")] shouldBe null
+    }
+
+    @Test
+    fun `a backup without transactions that brings accounts is a success, an empty one isn't`() {
+        ImportResult(0, 0, 1, 10, persistentListOf()).succeeded shouldBe true
+        ImportResult(0, 0, 0, 0, persistentListOf()).succeeded shouldBe false
+        ImportResult(10, 3, 1, 1, persistentListOf()).succeeded shouldBe false
+        ImportResult(10, 9, 0, 0, persistentListOf()).succeeded shouldBe true
     }
 
     @Test
@@ -237,5 +345,43 @@ class BackupDataUseCaseTest {
         fresh.findAllCategoryHints() shouldBe listOf(hint)
         fresh.observePayments(DetectedPaymentStatus.NEW).first() shouldBe emptyList()
         exportedJson shouldNotContain "46.65"
+    }
+}
+
+private class InMemoryDataStore : DataStore<Preferences> {
+    private val state = MutableStateFlow(emptyPreferences())
+    override val data: Flow<Preferences> = state
+
+    override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
+        transform(state.value).also { state.value = it }
+}
+
+class FakeExchangeRatesDao : ExchangeRatesDao, WriteExchangeRatesDao {
+    val rates = mutableMapOf<Pair<String, String>, ExchangeRateEntity>()
+    private val flow = MutableStateFlow<List<ExchangeRateEntity>>(emptyList())
+
+    override fun findAll(): Flow<List<ExchangeRateEntity>> = flow
+
+    override suspend fun findAllManuallyOverridden(): List<ExchangeRateEntity> =
+        rates.values.filter { it.manualOverride }
+
+    override suspend fun findByBaseCurrencyAndCurrency(baseCurrency: String, currency: String): ExchangeRateEntity? =
+        rates[baseCurrency to currency]
+
+    override suspend fun save(value: ExchangeRateEntity): Unit = saveMany(listOf(value))
+
+    override suspend fun saveMany(value: List<ExchangeRateEntity>) {
+        value.forEach { rates[it.baseCurrency to it.currency] = it }
+        flow.value = rates.values.toList()
+    }
+
+    override suspend fun deleteByBaseCurrencyAndCurrency(baseCurrency: String, currency: String) {
+        rates.remove(baseCurrency to currency)
+        flow.value = rates.values.toList()
+    }
+
+    override suspend fun deleteAll() {
+        rates.clear()
+        flow.value = emptyList()
     }
 }

@@ -6,10 +6,14 @@ import arrow.core.raise.catch
 import com.spgrvl.kissos.base.threading.DispatchersProvider
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.client.statement.readBytes
+import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.TextContent
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
@@ -41,6 +45,20 @@ class AadeDataSource @Inject constructor(
                         text(document.myData.lookupUrl).map { MyDataPage.parse(it).withIssuer(document.issuer) }
                     }
                 }
+                is ReceiptCode.LinkingPage -> text(code.lookupUrl).flatMap { page ->
+                    val document = LinkingPages.parse(page)
+                    if (document == null) {
+                        Either.Right(AadeLookup.Unrecognized("Provider page has no myDATA link"))
+                    } else {
+                        text(document.myData.lookupUrl).map { MyDataPage.parse(it).withIssuer(document.issuer) }
+                    }
+                }
+                is ReceiptCode.Primer -> postJson(code.lookupUrl, PrimerDocument.request(code.id))
+                    .map(PrimerDocument::parse)
+                is ReceiptCode.Sbz -> text(code.lookupUrl).map(SbzPage::parse)
+                is ReceiptCode.DocViewer -> text(code.lookupUrl).map { xml ->
+                    MyDataXml.parse(xml).withIssuer(ublSupplier(code.ublUrl))
+                }
             }
         }) { e ->
             Either.Left(e.message ?: "Couldn't reach AADE")
@@ -57,6 +75,15 @@ class AadeDataSource @Inject constructor(
     }
 
     private suspend fun text(url: String): Either<String, String> = get(url).map { it.bodyAsText(Charsets.UTF_8) }
+
+    private suspend fun postJson(url: String, json: String): Either<String, String> {
+        val response = ktorClient.get().post(url) { setBody(TextContent(json, ContentType.Application.Json)) }
+        return if (response.status == HttpStatusCode.OK) {
+            Either.Right(response.bodyAsText(Charsets.UTF_8))
+        } else {
+            Either.Left("HTTP ${response.status.value}")
+        }
+    }
 
     /** The name is only a nicety: the document is still found without it. */
     private suspend fun ublSupplier(url: String): Issuer? = catch({

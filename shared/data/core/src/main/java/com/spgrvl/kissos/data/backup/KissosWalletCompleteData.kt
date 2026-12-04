@@ -5,6 +5,7 @@ import com.spgrvl.kissos.data.db.entity.AccountEntity
 import com.spgrvl.kissos.data.db.entity.BudgetEntity
 import com.spgrvl.kissos.data.db.entity.CategoryEntity
 import com.spgrvl.kissos.data.db.entity.CategoryHintMemoryEntity
+import com.spgrvl.kissos.data.db.entity.ExchangeRateEntity
 import com.spgrvl.kissos.data.db.entity.LoanEntity
 import com.spgrvl.kissos.data.db.entity.LoanRecordEntity
 import com.spgrvl.kissos.data.db.entity.MerchantEntity
@@ -58,4 +59,7 @@ data class KissosWalletCompleteData(
     // Which bank app each expense added from a notification came from
     @SerialName("transactionOrigins")
     val transactionOrigins: List<TransactionOriginEntity> = emptyList(),
+    // Exchange rates the user set by hand
+    @SerialName("exchangeRates")
+    val exchangeRates: List<ExchangeRateEntity> = emptyList(),
 )

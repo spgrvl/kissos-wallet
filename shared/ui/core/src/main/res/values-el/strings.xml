@@ -662,4 +662,7 @@
     <string name="choose_language">Διάλεξε γλώσσα</string>
     <string name="choose_language_hint">Μπορείς να την αλλάξεις όποτε θέλεις από τις Ρυθμίσεις.</string>
     <string name="language_system">Γλώσσα κινητού</string>
+    <string name="import_bank_notifications_off">Οι ειδοποιήσεις τράπεζας είναι απενεργοποιημένες σε αυτό το κινητό. Ενεργοποίησέ τες για να προσθέτεις ξανά πληρωμές με κάρτα από τις εφαρμογές της τράπεζάς σου.</string>
+    <string name="import_bank_notifications_off_onboarding">Οι ειδοποιήσεις τράπεζας είναι απενεργοποιημένες σε αυτό το κινητό. Για να προσθέτεις ξανά πληρωμές με κάρτα από τις εφαρμογές της τράπεζάς σου, ενεργοποίησέ τες από την κάρτα στην Αρχική ή από τις Ρυθμίσεις → Ειδοποιήσεις τραπεζών.</string>
+    <string name="turn_on_bank_notifications">Ενεργοποίηση ειδοποιήσεων τράπεζας</string>
 </resources>

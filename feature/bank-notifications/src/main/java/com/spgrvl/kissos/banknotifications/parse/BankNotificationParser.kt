@@ -52,7 +52,15 @@ interface BankNotificationParser {
 }
 
 object BankNotificationParsers {
-    val all: List<BankNotificationParser> = listOf(RevolutParser, MagentaPayParser, EurobankParser)
+    val all: List<BankNotificationParser> = listOf(
+        RevolutParser,
+        MagentaPayParser,
+        EurobankParser,
+        N26Parser,
+        VivaParser,
+        CurveParser,
+        NextParser,
+    )
 
     val supportedPackages: Set<String> = all.flatMap { it.packages }.toSet()
 

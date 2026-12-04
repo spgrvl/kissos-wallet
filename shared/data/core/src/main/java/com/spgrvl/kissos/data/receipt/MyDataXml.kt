@@ -21,13 +21,13 @@ import java.time.format.DateTimeParseException
  */
 object MyDataXml {
     /** myDATA's payment method for POS and e-POS, i.e. by card. */
-    private const val PAYMENT_BY_CARD = "7"
+    internal const val PAYMENT_BY_CARD = "7"
 
     /** myDATA's VAT categories that match a cash register's. The others are island rates or no VAT. */
-    private val VAT_CATEGORY_BY_CODE = mapOf("1" to 'Γ', "2" to 'Β', "3" to 'Α', "7" to 'Ε')
+    internal val VAT_CATEGORY_BY_CODE = mapOf("1" to 'Γ', "2" to 'Β', "3" to 'Α', "7" to 'Ε')
 
     /** myDATA's document types, named as AADE's page for the document names them. */
-    private val DOCUMENT_TYPES = mapOf(
+    internal val DOCUMENT_TYPES = mapOf(
         "1.1" to "Τιμολόγιο Πώλησης",
         "2.1" to "Τιμολόγιο Παροχής Υπηρεσιών",
         "8.6" to "Δελτίο Παραγγελίας Εστίασης",
@@ -44,7 +44,7 @@ object MyDataXml {
     private fun found(invoice: String): AadeLookup {
         val header = invoice.element("invoiceHeader").orEmpty()
         val afm = invoice.element("issuer")?.value("vatNumber")
-        val total = invoice.element("invoiceSummary")?.value("totalGrossValue")?.let(AadePage::money)
+        val total = invoice.element("invoiceSummary")?.value("totalGrossValue")?.let(AadePage::money)?.toReceiptMoney()
         val issuedOn = header.value("issueDate")?.let(::date)
         if (afm == null || total == null || issuedOn == null) {
             val missing = listOfNotNull(
@@ -88,7 +88,8 @@ object MyDataXml {
 
     private fun String.value(name: String): String? = element(name)?.let(AadePage::text)?.ifEmpty { null }
 
-    private fun String.amount(name: String): BigDecimal = value(name)?.let(AadePage::money) ?: BigDecimal.ZERO
+    private fun String.amount(name: String): BigDecimal =
+        value(name)?.let(AadePage::money)?.toReceiptMoney() ?: BigDecimal.ZERO
 
     private fun date(value: String): LocalDate? = try {
         LocalDate.parse(value)

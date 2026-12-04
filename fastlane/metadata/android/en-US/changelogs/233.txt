@@ -1,0 +1,4 @@
+• Receipt QR scanning now supports many more invoicing providers: Primer, SBZ, Parochos, SoftOne, Prosvasis and iView, and reads more details from Epsilon Digital and Impact
+• Bank notifications now also work with N26, Viva, Curve and Next
+• Backups now also keep your settings, the exchange rates you set by hand and the bank apps you picked
+• Smaller improvements and fixes

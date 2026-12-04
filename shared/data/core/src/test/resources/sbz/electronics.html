@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Document</title>
+    <script>
+        function handleDropdownChange() {
+            var dropdown = document.getElementById('dropdown-beautify');
+            switch (dropdown.value) {
+                case 'qr':
+                    window.open('https://mydatapi.aade.gr/mydata/TimologioQR/QRInfo?q=', '_blank');
+                    break;
+            }
+        }
+    </script>
+    <style>.invoice-box { max-width: 800px; }</style>
+</head>
+<body>
+<div class="invoice-box">
+    <div class="d-flex justify-content-between align-items-start header-container">
+        <select id="dropdown-beautify" onchange="handleDropdownChange()">
+            <option selected disabled>Επιλογή</option>
+            <option value="qr">ΑΑΔΕ</option>
+            <option value="download">Λήψη</option>
+            <option value="print">Εκτύπωση</option>
+            <option value="analyze">XML</option>
+        </select>
+    </div>
+    <div id="canvas_div_pdf">
+        <h1>Document</h1>
+        <div class="issuer">
+            <div class="issuer-name"><b>ΔΟΚΙΜΑΣΤΙΚΟ ΗΛΕΚΤΡΟΝΙΚΟ ΚΑΤΑΣΤΗΜΑ</b></div>
+            <div>ΑΦΜ: 999000099</div>
+            <div>GR</div>
+        </div>
+        <table class="document">
+            <tr><th colspan="2">ΣΤΟΙΧΕΙΑ ΠΑΡΑΣΤΑΤΙΚΟΥ</th></tr>
+            <tr><td colspan="2"><b>ΑΠΟΔΕΙΞΗ ΛΙΑΝΙΚΗΣ ΠΩΛ.</b></td></tr>
+            <tr><td>Σειρά:</td><td>ΑΠ</td></tr>
+            <tr><td>Αριθμός:</td><td>10099</td></tr>
+            <tr><td>Ημερομηνία / Ώρα:</td><td>14/11/2026 18:05</td></tr>
+        </table>
+        <table class="customer">
+            <tr><th colspan="2">ΣΤΟΙΧΕΙΑ ΠΕΛΑΤΗ</th></tr>
+            <tr><td>Κωδικός:</td><td>AC000099</td></tr>
+            <tr><td>Επωνυμία:</td><td>ΔΟΚΙΜΑΣΤΙΚΟΣ ΠΕΛΑΤΗΣ</td></tr>
+            <tr><td>Επάγγελμα:</td><td></td></tr>
+            <tr><td>Οδός / Αριθ.:</td><td>ΟΔΟΣ ΠΕΛΑΤΗ 9</td></tr>
+            <tr><td>Πόλη / Τ.Κ.:</td><td>ΑΘΗΝΑ 10000</td></tr>
+            <tr><td>Τηλέφωνο:</td><td>6900000000</td></tr>
+            <tr><td>ΑΦΜ / ΔΟΥ:</td><td></td></tr>
+        </table>
+        <table class="delivery">
+            <tr><th colspan="2">ΣΤΟΙΧΕΙΑ ΠΑΡΑΔΟΣΗΣ</th></tr>
+            <tr><td>Σκοπός διακίνησης:</td><td></td></tr>
+            <tr><td>Τόπος φόρτωσης:</td><td>ΕΔΡΑ ΜΑΣ</td></tr>
+            <tr><td>Τόπος προορισμού:</td><td>ΕΔΡΑ ΤΟΥΣ</td></tr>
+            <tr><td>Τρόπος αποστολής:</td><td>COURIER</td></tr>
+            <tr><td>Τρόπος πληρωμής:</td><td>ΚΑΡΤΑ</td></tr>
+            <tr><td>Αρ. Οχήματος:</td><td></td></tr>
+            <tr><td>Σχετικά παραστατικά:</td><td></td></tr>
+        </table>
+        <table class="items">
+            <tr><th colspan="9">ΑΝΑΛΥΣΗ ΕΙΔΩΝ</th></tr>
+            <tr><th>Κωδικός</th><th>Περιγραφή</th><th>Ποσ.</th><th>Μ.Μ.</th><th>Τιμή Μον.</th><th>Εκπτ. %</th><th>Αξία</th><th>ΦΠΑ %</th><th>Σύνολο με ΦΠΑ</th></tr>
+            <tr><td>100001</td><td>ΔΟΚΙΜΑΣΤΙΚΟ ΚΑΛΩΔΙΟ USB-C 1M</td><td>2,00</td><td>ΤΕΜΑΧΙΑ</td><td>5,00</td><td>0,00</td><td>10,00</td><td>24</td><td>12,40</td></tr>
+            <tr><td>100002</td><td>ΔΟΚΙΜΑΣΤΙΚΟΣ ΦΟΡΤΙΣΤΗΣ 20W</td><td>1,00</td><td>ΤΕΜΑΧΙΑ</td><td>10,00</td><td>0,00</td><td>10,00</td><td>24</td><td>12,40</td></tr>
+            <tr><td>100003</td><td>ΔΟΚΙΜΑΣΤΙΚΟ ΒΙΒΛΙΟ</td><td>1,00</td><td>ΤΕΜΑΧΙΑ</td><td>5,00</td><td>0,00</td><td>5,00</td><td>6</td><td>5,30</td></tr>
+        </table>
+        <div>Συν. Ποσότητας: <span>4,00</span></div>
+        <div>Ημερ. / Ώρα Παρ.:</div>
+        <div>Σχόλιο:</div>
+        <div>αρ. παραγγελίας : 000000-0000099 :</div>
+        <table class="vat">
+            <tr><th colspan="4">ΑΝΑΛΥΣΗ ΦΠΑ</th></tr>
+            <tr><th>Καθαρή Αξία</th><th>ΦΠΑ %</th><th>Αξία ΦΠΑ</th><th>Σύνολο</th></tr>
+            <tr><td>20,00</td><td>24%</td><td>4,80</td><td>24,80</td></tr>
+            <tr><td>5,00</td><td>6%</td><td>0,30</td><td>5,30</td></tr>
+        </table>
+        <table class="totals">
+            <tr><th colspan="2">Ανάλυση Συνόλου</th></tr>
+            <tr><td>Σύνολο</td><td>25,00</td></tr>
+            <tr><td>Έκπτωση</td><td>0,00</td></tr>
+            <tr><td>Κρατήσεις, τέλη</td><td>0,00</td></tr>
+            <tr><td>Καθαρή Αξία</td><td>25,00</td></tr>
+            <tr><td>Αξία ΦΠΑ</td><td>5,10</td></tr>
+            <tr><td><b>Τελική Αξία</b></td><td><b>30,10</b></td></tr>
+        </table>
+        <div class="footer">
+            <div>Μ.Αρ.Κ.: 400000000000099</div>
+            <div>Υπογραφή: 0000000000000000000000000000000000000099</div>
+            <div>Αναγνωριστικό: 0000000000000000000000000000000000000098</div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

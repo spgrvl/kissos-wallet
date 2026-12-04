@@ -1254,6 +1254,10 @@ class EditTransactionViewModel @Inject constructor(
             is ReceiptCode.SimplyCloud,
             is ReceiptCode.Eskap,
             is ReceiptCode.Ilyda,
+            is ReceiptCode.LinkingPage,
+            is ReceiptCode.Primer,
+            is ReceiptCode.Sbz,
+            is ReceiptCode.DocViewer,
             -> ReceiptStep.DOWNLOAD_RECEIPT
         }
         // After a provider's page, this is its last step

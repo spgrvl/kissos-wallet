@@ -1,6 +1,7 @@
 package com.spgrvl.kissos.data.receipt
 
 import java.math.BigDecimal
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
@@ -21,11 +22,12 @@ import java.time.format.DateTimeParseException
  * Είδος Παραστατικού
  * Αριθμός
  * Ημερομηνία Έκδοσης
- * ΑΠΥ                                 (type, then series - number, then date)
+ * ΑΠΥ                                 (type, then series - number, then date and time)
  * ΑΠΥΜΒ
  * -
  * 1066
  * 14/11/2026 09:41
+ * …
  * …
  * Ανάλυση Φ.Π.Α.
  * Φ.Π.Α. %
@@ -47,9 +49,13 @@ object IlydaPage {
     private val AFM = Regex("^(?:EL)?(\\d{9})$")
     private val NUMBER = Regex("\\d+")
     private val DATE_TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
+    private val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
-    /** The type, series and number come between the header and the date, in a few lines. */
-    private const val DOCUMENT_LINES = 6
+    /**
+     * The type, series and number come between the header and the date, in a few lines.
+     * A delivery note's type takes two more: "ΑΛΠ", "- Δελτίο Αποστολής", "Διακίνηση Αγαθών", "0", "-", "2326".
+     */
+    private const val DOCUMENT_LINES = 8
     private const val VAT_ROW = 3
 
     fun parse(html: String): AadeLookup = parse(SimplyCloudPage.lines(html))
@@ -80,7 +86,7 @@ object IlydaPage {
                 total = total,
                 cardAmount = null,
                 issuedAt = document.issuedAt,
-                issuedOn = document.issuedAt.toLocalDate(),
+                issuedOn = document.issuedOn,
                 merchantAfm = afm,
                 merchantName = indexOf("ΑΦΜ")?.let { lines.getOrNull(it - 1) },
                 address = listOfNotNull(street, city).joinToString(" ").ifEmpty { null },
@@ -91,20 +97,31 @@ object IlydaPage {
         )
     }
 
-    private class Document(val type: String?, val series: String?, val number: Long?, val issuedAt: LocalDateTime)
+    private class Document(
+        val type: String?,
+        val series: String?,
+        val number: Long?,
+        val issuedAt: LocalDateTime?,
+        val issuedOn: LocalDate,
+    )
 
-    /** E.g. "ΑΠΥ", "ΑΠΥΜΒ", "-", "1066", "14/11/2026 09:41" after the header. */
+    /** E.g. "ΑΠΥ", "ΑΠΥΜΒ", "-", "1066", "14/11/2026 09:41" after the header; delivery notes have no time. */
+    @Suppress("ReturnCount")
     private fun document(lines: List<String>): Document? {
         val values = lines.dropWhile { it != "Ημερομηνία Έκδοσης" }.drop(1).take(DOCUMENT_LINES)
-        val (dateIndex, issuedAt) = values.withIndex()
-            .firstNotNullOfOrNull { (i, line) -> dateTime(line)?.let { i to it } } ?: return null
+        val dateIndex = values.indexOfFirst { dateTime(it) != null || date(it) != null }.takeIf { it >= 0 }
+            ?: return null
+        val issuedAt = dateTime(values[dateIndex])
+        val issuedOn = issuedAt?.toLocalDate() ?: date(values[dateIndex]) ?: return null
         val fields = values.take(dateIndex).filter { it != "-" }
         val number = fields.lastOrNull()?.takeIf(NUMBER::matches)
         return Document(
             type = fields.firstOrNull()?.takeIf { it != number },
-            series = fields.drop(1).dropLast(1).joinToString(" ").ifEmpty { null },
+            // The series comes right before the number, after the type and any words describing it
+            series = fields.dropLast(1).drop(1).lastOrNull(),
             number = number?.toLongOrNull(),
             issuedAt = issuedAt,
+            issuedOn = issuedOn,
         )
     }
 
@@ -124,6 +141,12 @@ object IlydaPage {
 
     private fun dateTime(value: String): LocalDateTime? = try {
         LocalDateTime.parse(value, DATE_TIME_FORMAT)
+    } catch (e: DateTimeParseException) {
+        null
+    }
+
+    private fun date(value: String): LocalDate? = try {
+        LocalDate.parse(value, DATE_FORMAT)
     } catch (e: DateTimeParseException) {
         null
     }
