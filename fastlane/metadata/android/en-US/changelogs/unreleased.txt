@@ -1,6 +1,0 @@
-• Bank notifications now also work with N26, Viva, Curve and Next
-• Kissos's notifications show the Kissos leaf in the status bar
-• Backups now also keep your start day of the month, hidden income, category order, advanced features, the exchange rates you set by hand and the bank apps you picked
-• Settings → Releases shows each version's changes in your language
-• Receipt QR scanning now supports many more invoicing providers: Primer, SBZ, Parochos, SoftOne, Prosvasis and iView, plus ILYDA delivery notes
-• Epsilon Digital receipts open faster and now include the VAT breakdown, and Impact receipts include the shop's name
