@@ -13,7 +13,7 @@ BANK NOTIFICATIONS
 • If you prefer, it can add them automatically, per app, with an Undo button.
 • Learns the name and category you pick for each shop, so next time they're already filled in.
 • Never counts the same payment twice, even when your bank sends a second notification days later.
-• Currently works with Revolut, Magenta Pay and Eurobank. More will follow.
+• Currently works with Revolut, Magenta Pay, Eurobank, N26, Viva, Curve and Next. More will follow.
 • Off until you turn it on. It only reads notifications from the apps you choose, and nothing leaves your phone.
 
 ACCOUNTS AND CATEGORIES
