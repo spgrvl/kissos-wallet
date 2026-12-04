@@ -10,8 +10,7 @@
 
 Kissos (κισσός, Greek for *ivy*) is a personal money manager forked from [Ivy Wallet](https://github.com/Ivy-Apps/ivy-wallet). It keeps everything Ivy Wallet does well (accounts, categories, budgets, planned payments, loans, reports) and adds features for everyday life in Greece.
 
-> [!NOTE]
-> Kissos is in early development.
+<a href="https://play.google.com/store/apps/details?id=com.spgrvl.kissos"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="80"></a>
 
 <p align="center">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01_overview.png" width="180" alt="All your expenses at a glance">

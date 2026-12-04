@@ -36,6 +36,7 @@ import com.spgrvl.kissos.frp.then2
 import com.spgrvl.kissos.home.Constants.SWIPE_HORIZONTAL_THRESHOLD
 import com.spgrvl.kissos.home.customerjourney.CustomerJourney
 import com.spgrvl.kissos.home.customerjourney.CustomerJourneyCardModel
+import com.spgrvl.kissos.home.whatsnew.WhatsNew
 import com.spgrvl.kissos.legacy.KissosWalletPreview
 import com.spgrvl.kissos.legacy.data.AppBaseData
 import com.spgrvl.kissos.legacy.data.BufferInfo
@@ -73,6 +74,7 @@ fun BoxWithConstraintsScope.HomeTab() {
     val uiState = viewModel.uiState()
 
     HomeUi(uiState, viewModel::onEvent)
+    WhatsNew()
 }
 
 @Suppress("LongMethod")

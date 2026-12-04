@@ -99,8 +99,8 @@ class RootActivity : AppCompatActivity(), RootScreen {
             val viewModel: RootViewModel = viewModel()
             val isSystemInDarkTheme = isSystemInDarkTheme()
 
-            LaunchedEffect(isSystemInDarkTheme) {
-                viewModel.start(isSystemInDarkTheme, intent)
+            LaunchedEffect(Unit) {
+                viewModel.start(intent, recreated = savedInstanceState != null)
             }
 
             val appLocked by viewModel.appLocked.collectAsState()

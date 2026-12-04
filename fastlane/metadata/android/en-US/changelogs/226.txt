@@ -1,0 +1,5 @@
+• Scanned a receipt for a card payment you'd already added? Kissos now offers to attach the receipt to that expense instead of adding it twice
+• Expenses added from a bank notification show which bank they came from
+• After each update, Kissos shows you what's new
+• Settings → Releases shows which version you have installed
+• Installed Kissos from an APK file? The Bank notifications screen explains how to allow notification access

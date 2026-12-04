@@ -71,11 +71,15 @@ class BankNotificationProcessor @Inject constructor(
         }
     }
 
-    /** Old handled payments and samples go; the payments still waiting stay until the user decides. */
+    /**
+     * Old handled payments and samples go; the payments still waiting stay until the user decides. So do the
+     * origins of expenses that were deleted.
+     */
     suspend fun purge() {
         val now = timeProvider.utcNow()
         dao.deleteHandledBefore(now - KEEP_HANDLED)
         dao.deleteUnparsedBefore(now - KEEP_UNPARSED)
+        dao.deleteOrphanOrigins()
     }
 
     private suspend fun keepIfAsked(packageName: String, postedAt: Instant, text: NotificationText) {
