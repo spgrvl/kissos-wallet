@@ -17,6 +17,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -73,38 +75,51 @@ class ReleasesViewModel @Inject constructor(
 
         val releaseInfo = withContext(Dispatchers.IO) {
             response.map {
-                ReleaseInfo(
-                    releaseName = it.releaseName,
-                    releaseUrl = it.releaseUrl,
-                    releaseDate = releasesContentParser.toReleaseDate(it.releaseDate),
-                    releaseCommits = bundledNotes(it.title) ?: releasesContentParser.toCommitsList(it.commits),
-                    // Releases are tagged with the version name, e.g. 2026.12.02.1
-                    installed = it.releaseName == context.kissosVersion,
-                )
-            }.toImmutableList()
+                async {
+                    ReleaseInfo(
+                        releaseName = it.releaseName,
+                        releaseUrl = it.releaseUrl,
+                        releaseDate = releasesContentParser.toReleaseDate(it.releaseDate),
+                        releaseCommits = notes(it),
+                        // Releases are tagged with the version name, e.g. 2026.12.02.1
+                        installed = it.releaseName == context.kissosVersion,
+                    )
+                }
+            }.awaitAll().toImmutableList()
         }
 
         releaseState.value = ReleasesState.Success(releasesInfo = releaseInfo)
     }
 
     /**
-     * The release's notes in the app's language, as bundled for "What's new", found by the version code in
-     * the release's title, e.g. "2026.12.04.1 (226)". Null for releases without bundled notes, such as one
-     * newer than this app, whose English notes from GitHub are shown instead.
+     * The release's notes in the app's language, found by the version code in the release's title, e.g.
+     * "2026.12.04.1 (226)": those bundled for "What's new", else (for a version newer than this app) those
+     * published in the repo for the Play Store, else GitHub's English notes.
      */
-    private fun bundledNotes(title: String?): ImmutableList<String>? {
-        val code = title?.let { VersionCode.find(it) }?.groupValues?.get(1) ?: return null
+    private suspend fun notes(release: ReleasesDataSource.ReleaseDto): ImmutableList<String> {
+        val code = release.title?.let { VersionCode.find(it) }?.groupValues?.get(1)
+        val text = code?.let {
+            bundledNotes(it) ?: releasesDataSource.fetchNotes(if (language == "el") "el-GR" else "en-US", it)
+        }
+        return text?.let(::toLines) ?: releasesContentParser.toCommitsList(release.commits)
+    }
+
+    private fun bundledNotes(code: String): String? {
         val folder = if (language == "el") "whatsnew/el" else "whatsnew/en"
         return try {
-            context.assets.open("$folder/$code.txt").bufferedReader().use { it.readLines() }
-                .map { it.trim().removePrefix("•").trim() }
-                .filter { it.isNotEmpty() }
-                .toImmutableList()
-                .takeIf { it.isNotEmpty() }
+            context.assets.open("$folder/$code.txt").bufferedReader().use { it.readText() }
         } catch (e: IOException) {
             null
         }
     }
+
+    /** Notes written as "• " lines, without the bullets; null if there are none. */
+    private fun toLines(text: String): ImmutableList<String>? =
+        text.lines()
+            .map { it.trim().removePrefix("•").trim() }
+            .filter { it.isNotEmpty() }
+            .toImmutableList()
+            .takeIf { it.isNotEmpty() }
 
     private companion object {
         val VersionCode = Regex("""\((\d+)\)\s*$""")
