@@ -15,6 +15,7 @@ import com.spgrvl.kissos.ui.ComposeViewModel
 import com.spgrvl.kissos.domain.usecase.exchange.SyncExchangeRatesUseCase
 import com.spgrvl.kissos.data.model.Category
 import com.spgrvl.kissos.data.repository.CategoryRepository
+import com.spgrvl.kissos.data.repository.LegalRepository
 import com.spgrvl.kissos.legacy.data.model.AccountBalance
 import com.spgrvl.kissos.legacy.datamodel.Account
 import com.spgrvl.kissos.legacy.datamodel.Settings
@@ -53,6 +54,7 @@ class OnboardingViewModel @Inject constructor(
     private val accountsAct: AccountsAct,
     private val syncExchangeRatesUseCase: SyncExchangeRatesUseCase,
     private val settingsWriter: WriteSettingsDao,
+    legalRepo: LegalRepository,
 
     // Only OnboardingRouter stuff
     sharedPrefs: SharedPrefs,
@@ -97,19 +99,22 @@ class OnboardingViewModel @Inject constructor(
         preloadDataLogic = preloadDataLogic,
         transactionReminderLogic = transactionReminderLogic,
         syncExchangeRatesUseCase = syncExchangeRatesUseCase,
+        legalRepo = legalRepo,
     )
 
-    fun start(screen: OnboardingScreen, isSystemDarkMode: Boolean) {
+    fun start(screen: OnboardingScreen) {
         viewModelScope.launch {
-            initiateSettings(isSystemDarkMode)
+            initiateSettings()
 
             router.initBackHandling(screen = screen)
+
+            router.skipCompletedSteps()
 
             router.splashNext()
         }
     }
 
-    private suspend fun initiateSettings(isSystemDarkMode: Boolean) {
+    private suspend fun initiateSettings() {
         val defaultCurrency = KissosCurrency.getDefault()
         _currency.value = defaultCurrency
 
@@ -117,7 +122,8 @@ class OnboardingViewModel @Inject constructor(
             if (settingsDao.findAll().isEmpty()) {
                 settingsWriter.save(
                     Settings(
-                        theme = if (isSystemDarkMode) Theme.DARK else Theme.LIGHT,
+                        // Follows the phone's dark mode until the user picks a theme
+                        theme = Theme.AUTO,
                         name = "",
                         baseCurrency = defaultCurrency.code,
                         bufferAmount = 1000.0.toBigDecimal()
@@ -143,7 +149,6 @@ class OnboardingViewModel @Inject constructor(
                 is OnboardingEvent.SetBaseCurrency -> setBaseCurrency(event.baseCurrency)
                 is OnboardingEvent.SelectLanguage -> {
                     _language.value = event.language
-                    router.selectLanguage(event.language)
                 }
                 is OnboardingEvent.LanguageNext -> {
                     _language.value = event.language

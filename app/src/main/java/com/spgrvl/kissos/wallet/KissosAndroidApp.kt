@@ -1,7 +1,6 @@
 package com.spgrvl.kissos.wallet
 
 import com.spgrvl.kissos.ui.AppLanguage
-import com.spgrvl.kissos.base.legacy.SharedPrefs
 import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
@@ -19,9 +18,6 @@ class KissosAndroidApp : Application(), Configuration.Provider {
     @Inject
     lateinit var workerFactory: HiltWorkerFactory
 
-    @Inject
-    lateinit var sharedPrefs: SharedPrefs
-
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
             .setWorkerFactory(workerFactory)
@@ -35,21 +31,7 @@ class KissosAndroidApp : Application(), Configuration.Provider {
             Timber.plant(DebugTree())
         }
 
+        // A new install starts in the phone's language; onboarding's first step sets the app's
         AppLanguage.restore(this)
-        suggestLanguageOnFirstLaunch()
-    }
-
-    /**
-     * On a new install, starts in the suggested language (Greek for a Greek phone, SIM or
-     * network) so even the first screen is in it; onboarding then lets the user change it.
-     * Runs once, and never for users who already finished onboarding.
-     */
-    private fun suggestLanguageOnFirstLaunch() {
-        if (sharedPrefs.getBoolean(SharedPrefs.ONBOARDING_COMPLETED, false)) return
-        if (sharedPrefs.getBoolean(SharedPrefs.LANGUAGE_SUGGESTED, false)) return
-        sharedPrefs.putBoolean(SharedPrefs.LANGUAGE_SUGGESTED, true)
-        if (AppLanguage.current(this) == AppLanguage.SYSTEM) {
-            AppLanguage.apply(AppLanguage.suggested(this), this)
-        }
     }
 }

@@ -62,13 +62,13 @@ class RootViewModel @Inject constructor(
 
     private var navigationStarted = false
 
-    fun start(systemDarkMode: Boolean, intent: Intent) {
+    fun start(intent: Intent, recreated: Boolean) {
         viewModelScope.launch {
             TestIdlingResource.increment()
 
             ioThread {
-                val theme = settingsDao.findAll().firstOrNull()?.theme
-                    ?: if (systemDarkMode) Theme.DARK else Theme.LIGHT
+                // Before onboarding saves the settings, follow the phone
+                val theme = settingsDao.findAll().firstOrNull()?.theme ?: Theme.AUTO
                 kissosContext.switchTheme(theme)
 
                 kissosContext.initStartDayOfMonthInMemory(sharedPrefs = sharedPrefs)
@@ -89,13 +89,18 @@ class RootViewModel @Inject constructor(
                 // initial app locked state
                 _appLocked.value = isAppLockEnabled()
 
+                // Opening some screens clears this ViewModel, so a recreated activity can get a
+                // new one: the navigation, which outlives it, says whether the user is in already
+                if (recreated && nav.currentScreen != null) return@ioThread
+
                 if (isOnboardingCompleted()) {
                     navigateOnboardedUser(intent)
+                    if (!legalRepo.isDisclaimerAccepted()) {
+                        nav.navigateTo(DisclaimerScreen)
+                    }
                 } else {
+                    // Onboarding shows the terms after the language, so they're in that language
                     nav.navigateTo(OnboardingScreen)
-                }
-                if (!legalRepo.isDisclaimerAccepted()) {
-                    nav.navigateTo(DisclaimerScreen)
                 }
             }
 

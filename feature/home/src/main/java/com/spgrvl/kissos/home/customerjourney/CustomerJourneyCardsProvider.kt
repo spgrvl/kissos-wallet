@@ -52,7 +52,7 @@ class CustomerJourneyCardsProvider @Inject constructor(
     )
 
     val waitingPayments = bankNotificationDao.countPayments(DetectedPaymentStatus.NEW)
-    val (adjustBalance, others) = ACTIVE_CARDS
+    val (adjustBalance, others) = activeCards()
       .filter {
         it.condition(
           trnCount,
@@ -127,7 +127,8 @@ class CustomerJourneyCardsProvider @Inject constructor(
       )
     }
 
-    val ACTIVE_CARDS = listOf(
+    // A function, not a value: the texts must follow the app's current language
+    fun activeCards(): List<CustomerJourneyCardModel> = listOf(
       adjustBalanceCard(),
       addPlannedPaymentCard(),
       didYouKnow_pinAddTransactionWidgetCard(),

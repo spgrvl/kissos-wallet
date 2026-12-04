@@ -21,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -99,18 +100,19 @@ import java.util.UUID
 fun BoxWithConstraintsScope.TransactionsScreen(screen: TransactionsScreen) {
     val viewModel: TransactionsViewModel = screenScopedViewModel()
 
-    val kissosContext = kissosWalletCtx()
     val nav = navigation()
     val uiState = viewModel.uiState()
 
     val view = LocalView.current
+    // The theme can be Auto, so ask the colours whether it's light
+    val lightTheme by rememberUpdatedState(UI.colors.isLight)
     LaunchedEffect(Unit) {
         viewModel.start(screen)
 
         nav.onBackPressed[screen] = {
             setStatusBarDarkTextCompat(
                 view = view,
-                darkText = kissosContext.theme == Theme.LIGHT
+                darkText = lightTheme
             )
             false
         }
