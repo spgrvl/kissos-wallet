@@ -33,6 +33,9 @@ fun ReceiptCode.Fetchable.toPendingReceipt(transactionId: TransactionId, scanned
         is ReceiptCode.SimplyCloud,
         is ReceiptCode.Eskap,
         is ReceiptCode.Ilyda,
+        is ReceiptCode.LinkingPage,
+        is ReceiptCode.Primer,
+        is ReceiptCode.Sbz,
         -> Receipt(
             transactionId = transactionId,
             sig = key,

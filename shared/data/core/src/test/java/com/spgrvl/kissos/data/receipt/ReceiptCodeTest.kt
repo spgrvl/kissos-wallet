@@ -125,12 +125,80 @@ class ReceiptCodeTest {
     }
 
     @Test
+    fun `an ILYDA page with its ΜΑΡΚ is read directly`() {
+        // given
+        val page = "https://vs.gr/iv/invoice/fedcba9876543210fedcba9876543210?mark=400000000000066"
+
+        // then
+        ReceiptCode.parse(page) shouldBe ReceiptCode.Ilyda(page)
+        ReceiptCode.fromKey(page) shouldBe ReceiptCode.Ilyda(page)
+    }
+
+    @Test
+    fun `SoftOne, Prosvasis and iView pages are read directly`() {
+        // given
+        val document = "EL999000077-10000077-0123456789ABCDEF0123456789ABCDEF01234567-0123456789ABCDEF0123456789ABCDEF"
+        val pages = listOf(
+            "https://einvoice.s1ecos.gr/v/$document",
+            "https://einvoice-portal.s1ecos.gr/v/$document",
+            "https://go-einvoicing.prosvasis.com/v/$document",
+            "https://www.iview.gr/10000000000000000088",
+        )
+
+        // then
+        pages.forEach { page ->
+            ReceiptCode.parse(page) shouldBe ReceiptCode.LinkingPage(page)
+            ReceiptCode.fromKey(page) shouldBe ReceiptCode.LinkingPage(page)
+        }
+    }
+
+    @Test
+    fun `a Primer page is asked from Primer's API`() {
+        // given
+        val id = "0123456789ABCDEF0123456789ABCDEF01234567"
+        val pages = listOf("https://primer.gr/mydatasearch/$id", "https://mydata.primer.gr/$id")
+
+        // then
+        pages.forEach { page ->
+            val code = ReceiptCode.parse(page)
+            code shouldBe ReceiptCode.Primer(page, id)
+            code.shouldBeInstanceOf<ReceiptCode.Primer>().lookupUrl shouldBe ReceiptCode.PRIMER_API
+            ReceiptCode.fromKey(page) shouldBe code
+        }
+    }
+
+    @Test
+    fun `an SBZ page is read directly`() {
+        // given
+        val page = "api.sbz.gr/sign/doc.php/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-.AbCd"
+
+        // then
+        ReceiptCode.parse("http://$page") shouldBe ReceiptCode.Sbz("https://$page")
+        ReceiptCode.fromKey("https://$page") shouldBe ReceiptCode.Sbz("https://$page")
+    }
+
+    @Test
     fun `only a provider's document pages count`() {
         ReceiptCode.parse("https://www.eskap.gr/") shouldBe null
         ReceiptCode.parse("https://www.eskap.gr/invoice/") shouldBe null
         ReceiptCode.parse("https://einvoice.impact.gr/login") shouldBe null
         ReceiptCode.parse("https://vs.gr/") shouldBe null
         ReceiptCode.parse("https://vs.gr/iv/invoice/download/") shouldBe null
+        ReceiptCode.parse("https://vs.gr/iv/invoice/") shouldBe null
+        ReceiptCode.parse("https://einvoice.s1ecos.gr/v/") shouldBe null
+        ReceiptCode.parse("https://einvoice.s1ecos.gr/login") shouldBe null
+        ReceiptCode.parse("https://www.iview.gr/") shouldBe null
+        ReceiptCode.parse("https://www.iview.gr/about") shouldBe null
+        ReceiptCode.parse("https://primer.gr/") shouldBe null
+        ReceiptCode.parse("https://primer.gr/mydatasearch") shouldBe null
+        ReceiptCode.parse("https://primer.gr/mydatasearch/products") shouldBe null
+        ReceiptCode.parse("https://api.sbz.gr/sign/doc.php/") shouldBe null
+        ReceiptCode.parse("https://www.sbz.gr/") shouldBe null
+    }
+
+    @Test
+    fun `a myDATA link with an empty code is not a receipt`() {
+        ReceiptCode.parse("https://mydatapi.aade.gr/mydata/TimologioQR/QRInfo?q=") shouldBe null
     }
 
     @Test

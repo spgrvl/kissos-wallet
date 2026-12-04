@@ -135,7 +135,65 @@
                 <data android:scheme="https" />
                 <data android:host="vs.gr" />
                 <data android:host="www.vs.gr" />
-                <data android:pathPrefix="/iv/invoice/download/" />
+                <data android:pathPrefix="/iv/invoice/" />
+            </intent-filter>
+            <!-- See ReceiptCode.LinkingPage -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="einvoice.s1ecos.gr" />
+                <data android:host="einvoice-portal.s1ecos.gr" />
+                <data android:host="go-einvoicing.prosvasis.com" />
+                <data android:pathPrefix="/v/" />
+            </intent-filter>
+            <!-- iView's and Primer's sites only look documents up, so before Android 12, which ignores
+                 pathAdvancedPattern, all their links open in Kissos -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="www.iview.gr" />
+                <data android:host="iview.gr" />
+                <data
+                    android:pathAdvancedPattern="/[0-9]+"
+                    tools:targetApi="31" />
+            </intent-filter>
+            <!-- See ReceiptCode.Primer -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="primer.gr" />
+                <data android:host="www.primer.gr" />
+                <data android:pathPrefix="/mydatasearch/" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="mydata.primer.gr" />
+                <data
+                    android:pathAdvancedPattern="/[0-9A-Fa-f]+"
+                    tools:targetApi="31" />
+            </intent-filter>
+            <!-- See ReceiptCode.Sbz -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="api.sbz.gr" />
+                <data android:pathPrefix="/sign/doc.php/" />
             </intent-filter>
 
             <meta-data

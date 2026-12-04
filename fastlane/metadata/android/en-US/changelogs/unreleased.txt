@@ -2,3 +2,4 @@
 • Kissos's notifications show the Kissos leaf in the status bar
 • Backups now also keep your start day of the month, hidden income, category order, advanced features, the exchange rates you set by hand and the bank apps you picked
 • Settings → Releases shows each version's changes in your language
+• Receipts from more providers fill in the expense: Primer, SBZ, SoftOne, Prosvasis, iView and ILYDA delivery notes
