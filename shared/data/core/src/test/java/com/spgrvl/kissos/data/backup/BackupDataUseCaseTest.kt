@@ -1,6 +1,12 @@
 package com.spgrvl.kissos.data.backup
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import com.spgrvl.kissos.base.TestDispatchersProvider
+import com.spgrvl.kissos.base.legacy.SharedPrefs
 import com.spgrvl.kissos.base.di.KotlinxSerializationModule
 import com.spgrvl.kissos.data.DataObserver
 import com.spgrvl.kissos.data.db.dao.fake.FakeAccountDao
@@ -16,10 +22,13 @@ import com.spgrvl.kissos.data.db.dao.fake.FakeSettingsDao
 import com.spgrvl.kissos.data.db.dao.fake.FakeTagAssociationDao
 import com.spgrvl.kissos.data.db.dao.fake.FakeTagDao
 import com.spgrvl.kissos.data.db.dao.fake.FakeTransactionDao
+import com.spgrvl.kissos.data.db.dao.read.ExchangeRatesDao
+import com.spgrvl.kissos.data.db.dao.write.WriteExchangeRatesDao
 import com.spgrvl.kissos.data.db.entity.CategoryHintMemoryEntity
 import com.spgrvl.kissos.data.db.entity.DetectedPaymentEntity
 import com.spgrvl.kissos.data.db.entity.DetectedPaymentKind
 import com.spgrvl.kissos.data.db.entity.DetectedPaymentStatus
+import com.spgrvl.kissos.data.db.entity.ExchangeRateEntity
 import com.spgrvl.kissos.data.db.entity.MerchantEntity
 import com.spgrvl.kissos.data.db.entity.PayeeMemoryEntity
 import com.spgrvl.kissos.data.db.entity.ReceiptEntity
@@ -32,7 +41,11 @@ import com.spgrvl.kissos.data.testResource
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -54,6 +67,9 @@ class BackupDataUseCaseTest {
         receiptDao: FakeReceiptDao = FakeReceiptDao(),
         merchantDao: FakeMerchantDao = FakeMerchantDao(),
         bankNotificationDao: FakeBankNotificationDao = FakeBankNotificationDao(),
+        exchangeRatesDao: FakeExchangeRatesDao = FakeExchangeRatesDao(),
+        dataStore: DataStore<Preferences> = InMemoryDataStore(),
+        sharedPrefs: SharedPrefs = mockk(relaxed = true),
     ): BackupDataUseCase {
         val accountMapper = AccountMapper(
             CurrencyRepository(
@@ -87,7 +103,7 @@ class BackupDataUseCaseTest {
             plannedPaymentRuleWriter = plannedPaymentDao,
 
             context = mockk(relaxed = true),
-            sharedPrefs = mockk(relaxed = true),
+            sharedPrefs = sharedPrefs,
             json = KotlinxSerializationModule.provideJson(),
             dispatchersProvider = TestDispatchersProvider,
             fileSystem = mockk(relaxed = true),
@@ -101,6 +117,9 @@ class BackupDataUseCaseTest {
             merchantReader = merchantDao,
             merchantWriter = merchantDao,
             bankNotificationDao = bankNotificationDao,
+            exchangeRatesDao = exchangeRatesDao,
+            exchangeRatesWriter = exchangeRatesDao,
+            dataStore = dataStore,
         )
     }
 
@@ -136,6 +155,40 @@ class BackupDataUseCaseTest {
     @Test
     fun `backup compatibility with 450 (150)`() = runTest {
         backupTestCase("450-150")
+    }
+
+    @Test
+    fun `settings, feature switches and hand-set exchange rates survive a backup`() = runTest {
+        // given
+        val dataStore = InMemoryDataStore()
+        dataStore.edit {
+            it[booleanPreferencesKey("feature_compact_accounts_mode")] = true
+            it[booleanPreferencesKey("bank_notifications_enabled")] = true
+        }
+        val prefs = mockk<SharedPrefs>(relaxed = true)
+        every { prefs.has(SharedPrefs.START_DATE_OF_MONTH) } returns true
+        every { prefs.getInt(SharedPrefs.START_DATE_OF_MONTH, any()) } returns 25
+        val rates = FakeExchangeRatesDao()
+        val manual = ExchangeRateEntity("EUR", "USD", rate = 1.1, manualOverride = true)
+        rates.saveMany(listOf(manual, ExchangeRateEntity("EUR", "GBP", rate = 0.85)))
+        val backup = newBackupDataUseCase(exchangeRatesDao = rates, dataStore = dataStore, sharedPrefs = prefs)
+            .generateJsonBackup()
+
+        // when
+        val freshDataStore = InMemoryDataStore()
+        val freshPrefs = mockk<SharedPrefs>(relaxed = true)
+        val freshRates = FakeExchangeRatesDao()
+        newBackupDataUseCase(exchangeRatesDao = freshRates, dataStore = freshDataStore, sharedPrefs = freshPrefs)
+            .importJson(backup)
+
+        // then: the downloaded rate and bank notifications' on/off stay on the old phone
+        freshRates.findAllManuallyOverridden() shouldBe listOf(manual)
+        freshRates.rates.size shouldBe 1
+        val restored = freshDataStore.data.first()
+        restored[booleanPreferencesKey("feature_compact_accounts_mode")] shouldBe true
+        restored[booleanPreferencesKey("bank_notifications_enabled")] shouldBe null
+        verify { freshPrefs.putInt(SharedPrefs.START_DATE_OF_MONTH, 25) }
+        verify(exactly = 0) { freshPrefs.putInt(SharedPrefs.CATEGORY_SORT_ORDER, any()) }
     }
 
     @Test
@@ -237,5 +290,43 @@ class BackupDataUseCaseTest {
         fresh.findAllCategoryHints() shouldBe listOf(hint)
         fresh.observePayments(DetectedPaymentStatus.NEW).first() shouldBe emptyList()
         exportedJson shouldNotContain "46.65"
+    }
+}
+
+private class InMemoryDataStore : DataStore<Preferences> {
+    private val state = MutableStateFlow(emptyPreferences())
+    override val data: Flow<Preferences> = state
+
+    override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
+        transform(state.value).also { state.value = it }
+}
+
+class FakeExchangeRatesDao : ExchangeRatesDao, WriteExchangeRatesDao {
+    val rates = mutableMapOf<Pair<String, String>, ExchangeRateEntity>()
+    private val flow = MutableStateFlow<List<ExchangeRateEntity>>(emptyList())
+
+    override fun findAll(): Flow<List<ExchangeRateEntity>> = flow
+
+    override suspend fun findAllManuallyOverridden(): List<ExchangeRateEntity> =
+        rates.values.filter { it.manualOverride }
+
+    override suspend fun findByBaseCurrencyAndCurrency(baseCurrency: String, currency: String): ExchangeRateEntity? =
+        rates[baseCurrency to currency]
+
+    override suspend fun save(value: ExchangeRateEntity): Unit = saveMany(listOf(value))
+
+    override suspend fun saveMany(value: List<ExchangeRateEntity>) {
+        value.forEach { rates[it.baseCurrency to it.currency] = it }
+        flow.value = rates.values.toList()
+    }
+
+    override suspend fun deleteByBaseCurrencyAndCurrency(baseCurrency: String, currency: String) {
+        rates.remove(baseCurrency to currency)
+        flow.value = rates.values.toList()
+    }
+
+    override suspend fun deleteAll() {
+        rates.clear()
+        flow.value = emptyList()
     }
 }
