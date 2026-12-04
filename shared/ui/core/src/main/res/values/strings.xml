@@ -140,7 +140,7 @@
     <string name="set">Set</string>
     <string name="your_personal_money_manager">Your personal money manager</string>
     <string name="import_csv_file">Import CSV file</string>
-    <string name="from_ivy_or_another_app">from Ivy Wallet / Kissos or another app</string>
+    <string name="from_ivy_or_another_app">from Kissos, Ivy Wallet or another app</string>
     <string name="importing_another_time_warning">Importing a backup file from another app may take up to 5 minutes. You can always import your data later if you wish.</string>
     <string name="import_backup_file">Import backup file</string>
     <string name="start_fresh">Start fresh</string>
@@ -617,13 +617,13 @@
     <string name="bank_notifications_add_app">Add an app</string>
     <string name="bank_notifications_supported">Supported</string>
     <string name="bank_notifications_not_supported">Not supported yet</string>
-    <string name="bank_notifications_not_supported_description">Kissos can\'t read this app\'s payments yet. Keep its unrecognised notifications below to report its format.</string>
+    <string name="bank_notifications_not_supported_description">Kissos can\'t read this app\'s payments yet. Keep its unrecognised notifications below, then send us one by email so Kissos can learn its format.</string>
     <string name="bank_notifications_no_account">No account</string>
     <string name="bank_notifications_add_automatically">Add automatically</string>
     <string name="bank_notifications_add_automatically_description">Adds its payments right away, with Undo, instead of asking first. Payments that may already be in Kissos, or are in another currency, are always asked about.</string>
     <string name="bank_notifications_adds_automatically">Adds automatically</string>
     <string name="bank_notifications_unrecognised">Unrecognised notifications</string>
-    <string name="bank_notifications_unrecognised_description">To support a new bank or format, Kissos can keep the notifications of your chosen apps that it didn\'t recognise, on this phone only, for 7 days.</string>
+    <string name="bank_notifications_unrecognised_description">To support a new bank or format, Kissos can keep the notifications of your chosen apps that it didn\'t recognise, on this phone only, for 7 days. Nothing is sent automatically: you choose which ones to email us.</string>
     <string name="bank_notifications_keep_unrecognised">Keep them for 7 days</string>
     <string name="bank_notifications_report_subject">Kissos: Unsupported bank notification</string>
     <string name="bank_notifications_report_body">Please check the notification below before sending, and remove anything you\'d rather not share, e.g. a balance or a name.\n\nApp: %1$s (%2$s)\n\n%3$s\n\nKissos %4$s · Android %5$s</string>
