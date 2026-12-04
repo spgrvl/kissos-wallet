@@ -1,12 +1,14 @@
 package com.spgrvl.kissos.data.backup
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.core.net.toUri
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import com.spgrvl.kissos.base.legacy.SharedPrefs
 import com.spgrvl.kissos.base.legacy.unzip
 import com.spgrvl.kissos.base.legacy.zip
@@ -48,7 +50,14 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
 import timber.log.Timber
 import java.io.File
 import java.io.FileOutputStream
@@ -186,9 +195,13 @@ class BackupDataUseCase @Inject constructor(
         }
 
         // The switches in Settings → Features, stored as "feature_<key>"
-        dataStore.data.first().asMap().forEach { (key, value) ->
+        val stored = dataStore.data.first()
+        stored.asMap().forEach { (key, value) ->
             if (key.name.startsWith(FEATURE_PREFIX) && value is Boolean) hashmap[key.name] = value.toString()
         }
+        // The bank apps whose notifications Kissos reads, with their accounts. Bank notifications themselves
+        // stay off after a restore: they need notification access on the new phone.
+        stored[BANK_APPS]?.let { hashmap[BANK_APPS.name] = it }
 
         return hashmap
     }
@@ -260,7 +273,7 @@ class BackupDataUseCase @Inject constructor(
         } ?: error("Failed to parse backup JSON.")
 
         onProgress(0.4)
-        insertDataToDb(completeData = kissosWalletCompleteData, onProgress = onProgress)
+        val bankAppsRestored = insertDataToDb(completeData = kissosWalletCompleteData, onProgress = onProgress)
         onProgress(1.0)
 
         if (clearCacheDir) {
@@ -272,7 +285,8 @@ class BackupDataUseCase @Inject constructor(
             transactionsImported = kissosWalletCompleteData.transactions.size,
             accountsImported = kissosWalletCompleteData.accounts.size,
             categoriesImported = kissosWalletCompleteData.categories.size,
-            failedRows = persistentListOf()
+            failedRows = persistentListOf(),
+            bankAppsRestored = bankAppsRestored,
         )
     }
 
@@ -290,11 +304,12 @@ class BackupDataUseCase @Inject constructor(
         return modifiedString
     }
 
+    /** @return how many bank apps were restored */
     private suspend fun insertDataToDb(
         completeData: KissosWalletCompleteData,
         onProgress: suspend (progressPercent: Double) -> Unit = {}
-    ) {
-        withContext(dispatchersProvider.io) {
+    ): Int {
+        return withContext(dispatchersProvider.io) {
             transactionWriter.saveMany(completeData.transactions)
             onProgress(0.6)
 
@@ -376,9 +391,55 @@ class BackupDataUseCase @Inject constructor(
             bankNotificationDao.savePayees(completeData.payeeMemory)
             bankNotificationDao.saveCategoryHints(completeData.categoryHintMemory)
             bankNotificationDao.saveOrigins(completeData.transactionOrigins)
+            val bankAppsRestored = restoreBankApps(completeData.sharedPrefs)
 
             onProgress(0.9)
+            bankAppsRestored
         }
+    }
+
+    /**
+     * Adds the backed-up bank apps that are installed here and not picked already. They count as picked now,
+     * so their notifications from before the restore aren't read. Account IDs in them were already switched
+     * to the existing accounts' by [accommodateExistingAccountsAndCategories], like the rest of the backup.
+     *
+     * @return how many were added
+     */
+    private suspend fun restoreBankApps(prefs: Map<String, String>): Int {
+        val backedUp = prefs[BANK_APPS.name]?.let(::decodeBankApps).orEmpty()
+            .filter { isInstalled(it.packageName()) }
+        if (backedUp.isEmpty()) return 0
+
+        val now = JsonPrimitive(System.currentTimeMillis())
+        var added = 0
+        dataStore.edit { stored ->
+            val current = stored[BANK_APPS]?.let(::decodeBankApps).orEmpty()
+            val picked = current.mapNotNull { it.packageName() }.toSet()
+            val restored = backedUp
+                .filter { it.packageName() !in picked }
+                .distinctBy { it.packageName() }
+                .map { JsonObject(it + (BANK_APP_ADDED_AT to now)) }
+            added = restored.size
+            if (restored.isNotEmpty()) stored[BANK_APPS] = JsonArray(current + restored).toString()
+        }
+        return added
+    }
+
+    private fun decodeBankApps(value: String): List<JsonObject> = try {
+        json.parseToJsonElement(value).jsonArray.filterIsInstance<JsonObject>()
+    } catch (e: SerializationException) {
+        emptyList()
+    } catch (e: IllegalArgumentException) {
+        emptyList()
+    }
+
+    private fun JsonObject.packageName(): String? = this["packageName"]?.jsonPrimitive?.contentOrNull
+
+    private fun isInstalled(packageName: String?): Boolean = packageName != null && try {
+        context.packageManager.getApplicationInfo(packageName, 0)
+        true
+    } catch (e: PackageManager.NameNotFoundException) {
+        false
     }
 
     /** This is used to replace account & category Ids in backup data with existing Ids
@@ -465,5 +526,9 @@ class BackupDataUseCase @Inject constructor(
 
     private companion object {
         const val FEATURE_PREFIX = "feature_"
+
+        /** As in BankNotificationPrefs (shared/domain), which this module can't depend on. */
+        val BANK_APPS = stringPreferencesKey("bank_notifications_apps")
+        const val BANK_APP_ADDED_AT = "addedAt"
     }
 }

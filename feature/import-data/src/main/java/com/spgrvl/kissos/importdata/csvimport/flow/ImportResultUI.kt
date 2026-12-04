@@ -23,6 +23,7 @@ import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.importdata.csv.Spacer8
 import com.spgrvl.kissos.legacy.utils.format
+import com.spgrvl.kissos.navigation.BankNotificationsScreen
 import com.spgrvl.kissos.navigation.CSVScreen
 import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.ui.R
@@ -61,8 +62,7 @@ fun ImportResultUI(
 
         Spacer(Modifier.height(24.dp))
 
-        val importSuccess = result.transactionsImported > 0 &&
-                result.transactionsImported > result.rowsFound / 2
+        val importSuccess = result.succeeded
         Text(
             modifier = Modifier.padding(horizontal = 32.dp),
             text = if (importSuccess) stringResource(R.string.success) else stringResource(R.string.failure),
@@ -74,10 +74,11 @@ fun ImportResultUI(
 
         Spacer(Modifier.height(32.dp))
 
-        val successPercent = if (result.rowsFound > 0) {
-            (result.transactionsImported / result.rowsFound.toDouble()) * 100
-        } else {
-            0.0
+        val successPercent = when {
+            result.rowsFound > 0 -> (result.transactionsImported / result.rowsFound.toDouble()) * 100
+            // A backup without transactions
+            importSuccess -> AllPercent
+            else -> 0.0
         }
 
         SuccessSectionUI(
@@ -85,18 +86,24 @@ fun ImportResultUI(
             successPercent = successPercent,
         )
 
-        KissosDividerLine(
-            modifier = Modifier.padding(horizontal = 24.dp)
-        )
+        if (!importSuccess || result.transactionsImported < result.rowsFound) {
+            KissosDividerLine(
+                modifier = Modifier.padding(horizontal = 24.dp)
+            )
 
-        FailedSectionUI(
-            result = result,
-            successPercent = successPercent,
-        )
+            FailedSectionUI(
+                result = result,
+                successPercent = successPercent,
+            )
+        }
+
+        if (result.bankAppsRestored > 0) {
+            BankNotificationsOffNote(launchedFromOnboarding = launchedFromOnboarding)
+        }
 
         // TODO: Implement "See failed imports"
 
-        if (!isManualCsvImport) {
+        if (!isManualCsvImport && !importSuccess) {
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
@@ -263,6 +270,45 @@ private fun FailedSectionUI(
     }
 }
 
+/** Restored bank apps aren't read until bank notifications are turned on, with access, on this phone. */
+@Composable
+private fun BankNotificationsOffNote(launchedFromOnboarding: Boolean) {
+    val nav = navigation()
+    Spacer(modifier = Modifier.height(16.dp))
+    Text(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 32.dp),
+        text = stringResource(
+            if (launchedFromOnboarding) {
+                R.string.import_bank_notifications_off_onboarding
+            } else {
+                R.string.import_bank_notifications_off
+            }
+        ),
+        color = UI.colors.pureInverse,
+    )
+    // During onboarding the Home card and Settings lead there; leaving onboarding halfway would be confusing
+    if (!launchedFromOnboarding) {
+        Spacer(modifier = Modifier.height(8.dp))
+        Button(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+                .padding(horizontal = 16.dp),
+            onClick = { nav.navigateTo(BankNotificationsScreen) }
+        ) {
+            Text(
+                text = stringResource(R.string.turn_on_bank_notifications),
+                style = UI.typo.b2.style(
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+            )
+        }
+    }
+}
+
 @Preview(device = "id:pixel_3", showBackground = true, showSystemUi = true)
 @Composable
 private fun Preview() {
@@ -280,3 +326,5 @@ private fun Preview() {
         }
     }
 }
+
+private const val AllPercent = 100.0

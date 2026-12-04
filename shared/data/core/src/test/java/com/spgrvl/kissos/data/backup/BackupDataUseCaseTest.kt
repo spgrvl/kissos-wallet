@@ -1,10 +1,13 @@
 package com.spgrvl.kissos.data.backup
 
+import android.content.Context
+import android.content.pm.PackageManager
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.stringPreferencesKey
 import com.spgrvl.kissos.base.TestDispatchersProvider
 import com.spgrvl.kissos.base.legacy.SharedPrefs
 import com.spgrvl.kissos.base.di.KotlinxSerializationModule
@@ -40,7 +43,10 @@ import com.spgrvl.kissos.data.repository.mapper.AccountMapper
 import com.spgrvl.kissos.data.testResource
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.longs.shouldBeGreaterThanOrEqual
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
+import kotlinx.collections.immutable.persistentListOf
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -70,6 +76,7 @@ class BackupDataUseCaseTest {
         exchangeRatesDao: FakeExchangeRatesDao = FakeExchangeRatesDao(),
         dataStore: DataStore<Preferences> = InMemoryDataStore(),
         sharedPrefs: SharedPrefs = mockk(relaxed = true),
+        context: Context = mockk(relaxed = true),
     ): BackupDataUseCase {
         val accountMapper = AccountMapper(
             CurrencyRepository(
@@ -102,7 +109,7 @@ class BackupDataUseCaseTest {
             loanRecordWriter = loanRecordDao,
             plannedPaymentRuleWriter = plannedPaymentDao,
 
-            context = mockk(relaxed = true),
+            context = context,
             sharedPrefs = sharedPrefs,
             json = KotlinxSerializationModule.provideJson(),
             dispatchersProvider = TestDispatchersProvider,
@@ -189,6 +196,54 @@ class BackupDataUseCaseTest {
         restored[booleanPreferencesKey("bank_notifications_enabled")] shouldBe null
         verify { freshPrefs.putInt(SharedPrefs.START_DATE_OF_MONTH, 25) }
         verify(exactly = 0) { freshPrefs.putInt(SharedPrefs.CATEGORY_SORT_ORDER, any()) }
+    }
+
+    @Test
+    fun `picked bank apps survive a backup, only if installed and not picked already`() = runTest {
+        // given: Revolut and an app missing on the new phone, both with an account
+        val apps = stringPreferencesKey("bank_notifications_apps")
+        val account = "11111111-1111-1111-1111-111111111111"
+        val oldPhone = InMemoryDataStore()
+        oldPhone.edit {
+            it[apps] = "[" +
+                "{\"packageName\":\"com.revolut.revolut\",\"accountId\":\"$account\",\"autoAdd\":true,\"addedAt\":5}," +
+                "{\"packageName\":\"com.example.missing\",\"accountId\":\"$account\",\"addedAt\":5}]"
+            it[booleanPreferencesKey("bank_notifications_enabled")] = true
+        }
+        val backup = newBackupDataUseCase(dataStore = oldPhone).generateJsonBackup()
+
+        // and a new phone where Eurobank is already picked and the other app isn't installed
+        val newPhone = InMemoryDataStore()
+        newPhone.edit { it[apps] = "[{\"packageName\":\"com.EurobankEFG\",\"addedAt\":7}]" }
+        val packageManager = mockk<PackageManager>(relaxed = true)
+        every { packageManager.getApplicationInfo("com.example.missing", 0) } throws
+            mockk<PackageManager.NameNotFoundException>()
+        val context = mockk<Context>(relaxed = true)
+        every { context.packageManager } returns packageManager
+        val before = System.currentTimeMillis()
+
+        // when
+        val result = newBackupDataUseCase(dataStore = newPhone, context = context).importJson(backup)
+
+        // then: Revolut is added with its account, as if picked now; bank notifications stay off
+        result.bankAppsRestored shouldBe 1
+        val restored = KotlinxSerializationModule.provideJson()
+            .parseToJsonElement(newPhone.data.first()[apps]!!).toString()
+        restored shouldContain "\"packageName\":\"com.EurobankEFG\",\"addedAt\":7"
+        restored shouldContain "\"packageName\":\"com.revolut.revolut\",\"accountId\":\"$account\",\"autoAdd\":true"
+        restored shouldNotContain "com.example.missing"
+        restored shouldNotContain "\"addedAt\":5"
+        val addedAt = Regex(""""addedAt":(\d+)""").findAll(restored).map { it.groupValues[1].toLong() }
+        addedAt.max() shouldBeGreaterThanOrEqual before
+        newPhone.data.first()[booleanPreferencesKey("bank_notifications_enabled")] shouldBe null
+    }
+
+    @Test
+    fun `a backup without transactions that brings accounts is a success, an empty one isn't`() {
+        ImportResult(0, 0, 1, 10, persistentListOf()).succeeded shouldBe true
+        ImportResult(0, 0, 0, 0, persistentListOf()).succeeded shouldBe false
+        ImportResult(10, 3, 1, 1, persistentListOf()).succeeded shouldBe false
+        ImportResult(10, 9, 0, 0, persistentListOf()).succeeded shouldBe true
     }
 
     @Test

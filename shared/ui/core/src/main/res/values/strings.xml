@@ -664,4 +664,7 @@
     <string name="language_system">Phone\'s language</string>
     <string name="language_greek" translatable="false">Ελληνικά</string>
     <string name="language_english" translatable="false">English</string>
+    <string name="import_bank_notifications_off">Bank notifications are off on this phone. Turn them on to keep adding card payments from your bank apps.</string>
+    <string name="import_bank_notifications_off_onboarding">Bank notifications are off on this phone. To keep adding card payments from your bank apps, turn them on from the card on Home or in Settings → Bank notifications.</string>
+    <string name="turn_on_bank_notifications">Turn on bank notifications</string>
 </resources>

@@ -37,7 +37,10 @@ data class BankApp(
     val account: UUID? get() = accountId?.let { runCatching { UUID.fromString(it) }.getOrNull() }
 }
 
-/** Kept on the device only: not in backups, since it depends on which apps are installed. */
+/**
+ * Bank notification settings. Backups keep only [apps] (BackupDataUseCase reads its key directly), and restore
+ * just the installed ones; the on/off switch stays on the device, since it needs notification access.
+ */
 @Singleton
 class BankNotificationPrefs @Inject constructor(
     private val dataStore: DataStore<Preferences>,

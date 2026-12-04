@@ -527,8 +527,7 @@ class CSVViewModel @Inject constructor(
 
     private fun handleFinishImport(event: CSVEvent.FinishImport) {
         if (event.launchedFromOnboarding) {
-            val importSuccess = (uiState as? UIState.Result)?.importResult
-                ?.transactionsImported?.let { it > 0 } ?: false
+            val importSuccess = (uiState as? UIState.Result)?.importResult?.succeeded ?: false
             event.onboardingViewModel.importFinished(
                 success = importSuccess
             )
