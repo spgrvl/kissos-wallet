@@ -1,0 +1,53 @@
+{
+  "status": "200",
+  "message": "OK",
+  "data": {
+    "uid": "0123456789ABCDEF0123456789ABCDEF01234567",
+    "mark": 400000000000044,
+    "authCode": "0000000000000000000000000000000000000044",
+    "qrUrl": "https://mydatapi.aade.gr/myDATA/TimologioQR/QRInfo?q=AAAAAAAAAAAAAAAAAAAA%2fBBBBBBBBBBBBBBBBBBBB%3d",
+    "logo": "",
+    "issuer": {
+      "country": "GR",
+      "name": "ΔΟΚΙΜΑΣΤΙΚΟ  ΚΑΤΑΣΤΗΜΑ ΙΚΕ",
+      "branch": "Κεντρικό",
+      "vatNumber": "999000044",
+      "companyAddress": "ΟΔΟΣ ΔΟΚΙΜΗΣ 4",
+      "postalCode": "10000",
+      "city": "ΑΘΗΝΑ",
+      "companyName": "ΔΟΚΙΜΑΣΤΙΚΟ  ΚΑΤΑΣΤΗΜΑ ΙΚΕ",
+      "companySmallName": "Δοκιμή",
+      "companyDoy": "ΔΟΥ ΔΟΚΙΜΗΣ"
+    },
+    "counterpart": {
+      "name": "ΠΕΛΑΤΗΣ ΛΙΑΝΙΚΗΣ"
+    },
+    "invoiceHeader": {
+      "issueDate": "14/11/2026",
+      "time": "13:38",
+      "series": "Α",
+      "aa": "1044",
+      "invoiceType": "11.1",
+      "correlatedInvoices": [],
+      "currency": "EUR",
+      "notes": "\nΠαραγγελία: #000000-0000044 \n"
+    },
+    "invoiceDetails": [
+      {"lineNumber": 1, "name": "ΔΟΚΙΜΑΣΤΙΚΟ ΠΡΟΪΟΝ", "quantity": 1, "netValue": 10, "vatCategory": 1, "vatAmount": 2.4},
+      {"lineNumber": 2, "name": "ΔΟΚΙΜΑΣΤΙΚΑ ΜΕΤΑΦΟΡΙΚΑ", "quantity": 1, "netValue": 2.42, "vatCategory": 1, "vatAmount": 0.58},
+      {"lineNumber": 3, "name": "ΔΟΚΙΜΑΣΤΙΚΟ ΒΙΒΛΙΟ", "quantity": 1, "netValue": 5, "vatCategory": 3, "vatAmount": 0.3}
+    ],
+    "paymentMethods": [{"type": 7, "amount": 20.7}],
+    "invoiceSummary": {
+      "totalNetValue": 17.42,
+      "totalVatAmount": 3.28,
+      "totalWithheldAmount": 0,
+      "totalFeesAmount": 0,
+      "totalOtherTaxesAmount": 0,
+      "totalStampDutyAmount": 0,
+      "totalDeductionsAmount": 0,
+      "totalGrossValue": 20.7
+    },
+    "template": "A4"
+  }
+}

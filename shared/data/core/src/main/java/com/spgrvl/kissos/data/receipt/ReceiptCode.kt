@@ -66,10 +66,52 @@ sealed interface ReceiptCode {
     }
 
     /**
-     * An ILYDA page, e.g. `https://vs.gr/iv/invoice/download/<tenant>/<tenant>~k1~<id>~<token>`,
-     * which shows the whole document but doesn't link to myDATA.
+     * An ILYDA page, e.g. `https://vs.gr/iv/invoice/download/<tenant>/<tenant>~k1~<id>~<token>`
+     * or `https://vs.gr/iv/invoice/<id>?mark=<ΜΑΡΚ>`, which shows the whole document but doesn't link to myDATA.
      */
     data class Ilyda(val url: String) : Fetchable {
+        override val key: String get() = url
+        override val lookupUrl: String get() = url
+    }
+
+    /**
+     * A provider's page that plain HTTP can read, which names the issuer and links to the document's
+     * [MyData] page, e.g. `https://einvoice.s1ecos.gr/v/EL<ΑΦΜ>-<number>-<id>-<id>` or `https://www.iview.gr/<id>`.
+     */
+    data class LinkingPage(val url: String) : Fetchable {
+        override val key: String get() = url
+        override val lookupUrl: String get() = url
+    }
+
+    /**
+     * A Primer page, e.g. `https://primer.gr/mydatasearch/<id>`. The page is built in the browser from
+     * Primer's API, which returns the whole document as JSON when asked for [id].
+     */
+    @Suppress("DataClassTypedIDs")
+    data class Primer(val url: String, val id: String) : Fetchable {
+        override val key: String get() = url
+        override val lookupUrl: String get() = PRIMER_API
+    }
+
+    /**
+     * A page of the document viewer that Parochos and Epsilon Digital share, e.g.
+     * `https://srv2.parochos.gr/fd/<id>:2` or `https://epsilondigital6.epsilonnet.gr/fd/<id>:118`,
+     * which the browser builds live. Like [InvoicePortal], it offers the document as sent to myDATA,
+     * as XML at [lookupUrl], which leaves out the issuer's name, and often as UBL at [ublUrl], which has it.
+     * [documentId] is the page's id as a UUID.
+     */
+    @Suppress("DataClassTypedIDs")
+    data class DocViewer(val url: String, val host: String, val documentId: String) : Fetchable {
+        override val key: String get() = url
+        override val lookupUrl: String get() = "https://$host/filedocument/getfile?fileType=3&documentId=$documentId"
+        val ublUrl: String get() = "https://$host/filedocument/getfile?fileType=4&documentId=$documentId"
+    }
+
+    /**
+     * An SBZ page, e.g. `https://api.sbz.gr/sign/doc.php/<token>`, which shows the whole document.
+     * Its link to myDATA is often left empty.
+     */
+    data class Sbz(val url: String) : Fetchable {
         override val key: String get() = url
         override val lookupUrl: String get() = url
     }
@@ -82,24 +124,41 @@ sealed interface ReceiptCode {
 
     companion object {
         private const val MYDATA_PATH = "/TimologioQR/QRInfo"
+
+        /** A document's code, which some providers' pages leave empty. */
+        private val MYDATA_QUERY = Regex("(?:^|&)q=[^&]")
         private const val FISCAL_SIGN_PATH = "/api/PrintInvoice/download/"
         private val ESCAPE = Regex("%[0-9a-fA-F]{2}")
         private val HTTP_SCHEME = Regex("^http:", RegexOption.IGNORE_CASE)
         private val INVOICE_PORTAL_PATH = Regex("^/invoices/([^/]+)/?$", RegexOption.IGNORE_CASE)
         private const val SIMPLY_CLOUD_PATH = "/InvoiceData/v/"
         private const val ESKAP_PATH = "/invoice/"
-        private const val ILYDA_PATH = "/iv/invoice/download/"
+
+        /** A download, `/iv/invoice/download/<tenant>/<id>`, or a view, `/iv/invoice/<hex id>`. */
+        private val ILYDA_PATH =
+            Regex("^/iv/invoice/(?:download/[^/]+/[^/]+|[0-9a-f]{16,})/?$", RegexOption.IGNORE_CASE)
+        private const val LINKING_PAGE_PATH = "/v/"
+        private val IVIEW_PATH = Regex("^/\\d+/?$")
+        private val PRIMER_PATH = Regex("^(?:/mydatasearch)?/([0-9a-f]{20,})/?$", RegexOption.IGNORE_CASE)
+        private const val SBZ_PATH = "/sign/doc.php/"
+
+        /** `/fd/<id>:<n>`, which redirects to `/DocViewer/<id as a UUID>`. */
+        private val DOC_VIEWER_PATH =
+            Regex("^/(?:fd/([0-9a-f]{32})(?::\\d+)?|DocViewer/([0-9a-f-]{36}))/?$", RegexOption.IGNORE_CASE)
+        private val UUID_PARTS = Regex("^(.{8})(.{4})(.{4})(.{4})(.{12})$")
+
+        /** Primer's API for a document, asked with its id as `{"identifier": "<id>"}`. */
+        const val PRIMER_API = "https://mydata-backend.primer.gr/api/public/mydatasearch"
 
         /** Hosts, and where their documents are, of the e-invoicing providers whose pages link to myDATA. */
         private val PROVIDER_PAGES = listOf(
-            // Epsilon Digital, e.g. https://epsilondigital6.epsilonnet.gr/fd/<id>
+            // Epsilon Digital's other pages; its documents, at /fd/<id>, are a DocViewer
             "epsilonnet.gr" to "/",
             // EntersoftOne, e.g. https://e-invoicing.gr/edocuments/ViewInvoice/-1/<id>
             "e-invoicing.gr" to "/",
-            // Impact, e.g. https://einvoice.impact.gr/p/EL<ΑΦΜ>/<id>/<id>
-            // or https://einvoice.impact.gr/v/EL<ΑΦΜ>-<number>-<id>-<id>
+            // Impact, e.g. https://einvoice.impact.gr/p/EL<ΑΦΜ>/<id>/<id>, which doesn't name the issuer.
+            // Its view pages, /v/, are a LinkingPage.
             "einvoice.impact.gr" to "/p/",
-            "einvoice.impact.gr" to "/v/",
         )
 
         /** @return null for anything that isn't a supported receipt code. */
@@ -133,7 +192,7 @@ sealed interface ReceiptCode {
         private fun fetchable(uri: URI, host: String, path: String, secureUrl: String): Fetchable? =
             when {
                 host.isDomain("aade.gr") && path.endsWith(MYDATA_PATH, ignoreCase = true) &&
-                    uri.rawQuery?.contains("q=") == true ->
+                    uri.rawQuery?.let(MYDATA_QUERY::containsMatchIn) == true ->
                     MyData("https://${uri.rawAuthority}$path?${uri.rawQuery.upperCaseEscapes()}")
 
                 host.isDomain("fiscalsign.gr") && path.startsWith(FISCAL_SIGN_PATH, ignoreCase = true) ->
@@ -148,11 +207,39 @@ sealed interface ReceiptCode {
                 host.isDomain("eskap.gr") && path.startsWith(ESKAP_PATH) && path.length > ESKAP_PATH.length ->
                     Eskap(secureUrl)
 
-                host.isDomain("vs.gr") && path.startsWith(ILYDA_PATH) && path.length > ILYDA_PATH.length ->
-                    Ilyda(secureUrl)
-
-                else -> null
+                else -> providerPage(host, path, secureUrl)
             }
+
+        /** Providers' pages that Kissos reads itself. */
+        private fun providerPage(host: String, path: String, secureUrl: String): Fetchable? = when {
+            host.isDomain("vs.gr") && ILYDA_PATH.matches(path) -> Ilyda(secureUrl)
+
+            host.isLinkingPage(path) -> LinkingPage(secureUrl)
+
+            host.isDomain("primer.gr") -> PRIMER_PATH.find(path)?.let { Primer(secureUrl, it.groupValues[1]) }
+
+            host.isDomain("sbz.gr") && path.startsWith(SBZ_PATH) && path.length > SBZ_PATH.length -> Sbz(secureUrl)
+
+            host.isDomain("parochos.gr") || host.isDomain("epsilonnet.gr") -> DOC_VIEWER_PATH.find(path)?.let { match ->
+                val (hex, uuid) = match.destructured
+                val id = uuid.ifEmpty { hex.replace(UUID_PARTS, "\$1-\$2-\$3-\$4-\$5") }
+                DocViewer(secureUrl, host, id.lowercase())
+            }
+
+            else -> null
+        }
+
+        /**
+         * The providers whose pages plain HTTP can read and that link to myDATA: the e-invoicing of SoftOne
+         * (einvoice.s1ecos.gr, einvoice-portal.s1ecos.gr), Prosvasis (go-einvoicing.prosvasis.com) and Impact
+         * (einvoice.impact.gr), which share one layout, and iView.
+         */
+        private fun String.isLinkingPage(path: String): Boolean = when {
+            isDomain("s1ecos.gr") || isDomain("prosvasis.com") || isDomain("einvoice.impact.gr") ->
+                path.startsWith(LINKING_PAGE_PATH) && path.length > LINKING_PAGE_PATH.length
+            isDomain("iview.gr") -> IVIEW_PATH.matches(path)
+            else -> false
+        }
 
         private fun String.isDomain(domain: String): Boolean = this == domain || endsWith(".$domain")
 

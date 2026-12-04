@@ -54,6 +54,26 @@ class IlydaPageTest {
     }
 
     @Test
+    fun `reads a delivery note, which has a longer type and no time`() {
+        // given
+        val lines = SimplyCloudPage.lines(html).toMutableList()
+        val start = lines.indexOf("Ημερομηνία Έκδοσης") + 1
+        repeat(5) { lines.removeAt(start) }
+        lines.addAll(start, listOf("ΑΛΠ", "- Δελτίο Αποστολής", "Διακίνηση Αγαθών", "0", "-", "2326", "14/11/2026"))
+
+        // when
+        val receipt = IlydaPage.parse(lines).shouldBeInstanceOf<AadeLookup.Found>().receipt
+
+        // then
+        receipt.documentType shouldBe "ΑΛΠ"
+        receipt.registerId shouldBe "0"
+        receipt.receiptNumber shouldBe 2326
+        receipt.issuedAt shouldBe null
+        receipt.issuedOn shouldBe LocalDate.parse("2026-11-14")
+        receipt.total shouldBe money("70.00")
+    }
+
+    @Test
     fun `an error page is unrecognized`() {
         // when
         val lookup = IlydaPage.parse("<html><body>Το παραστατικό δεν βρέθηκε</body></html>")
