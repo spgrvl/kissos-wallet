@@ -78,7 +78,6 @@ class ReleasesViewModel @Inject constructor(
                 async {
                     ReleaseInfo(
                         releaseName = it.releaseName,
-                        releaseUrl = it.releaseUrl,
                         releaseDate = releasesContentParser.toReleaseDate(it.releaseDate),
                         releaseCommits = notes(it),
                         // Releases are tagged with the version name, e.g. 2026.12.02.1

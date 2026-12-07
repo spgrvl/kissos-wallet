@@ -1,0 +1,1 @@
+• Tapping a version in Settings → Releases no longer opens GitHub
