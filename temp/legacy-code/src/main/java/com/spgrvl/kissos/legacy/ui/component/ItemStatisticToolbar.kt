@@ -1,8 +1,10 @@
 package com.spgrvl.kissos.legacy.ui.component
 
 import android.annotation.SuppressLint
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -44,18 +46,24 @@ fun ItemStatisticToolbar(
             nav.back()
         }
 
-        Spacer(Modifier.weight(1f))
-
-        if (showEditButton) {
-            KissosOutlinedButton(
-                iconStart = R.drawable.ic_edit,
-                text = stringRes(R.string.edit),
-                borderColor = contrastColor,
-                iconTint = contrastColor,
-                textColor = contrastColor,
-                solidBackground = false
-            ) {
-                onEdit()
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 12.dp),
+            contentAlignment = Alignment.CenterEnd,
+        ) {
+            if (showEditButton) {
+                KissosOutlinedButton(
+                    iconStart = R.drawable.ic_edit,
+                    text = stringRes(R.string.edit),
+                    borderColor = contrastColor,
+                    iconTint = contrastColor,
+                    textColor = contrastColor,
+                    solidBackground = false,
+                    singleLine = true,
+                ) {
+                    onEdit()
+                }
             }
         }
 

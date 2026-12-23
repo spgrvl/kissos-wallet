@@ -6,9 +6,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -75,6 +77,7 @@ import com.spgrvl.kissos.wallet.ui.theme.Gray
 import com.spgrvl.kissos.wallet.ui.theme.components.BufferBattery
 import com.spgrvl.kissos.wallet.ui.theme.components.CircleButtonFilled
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosIcon
+import com.spgrvl.kissos.wallet.ui.theme.components.WordPerLineText
 import com.spgrvl.kissos.wallet.ui.theme.modal.AddModalBackHandling
 import com.spgrvl.kissos.wallet.ui.theme.wallet.AmountCurrencyB1
 import java.util.UUID
@@ -354,18 +357,20 @@ private fun ColumnScope.Buffer(
     balance: Double,
     onBufferClick: () -> Unit
 ) {
-    Row(
+    // The amount goes under the title when they don't fit side by side
+    FlowRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickableNoIndication(rememberInteractionSource()) {
                 onBufferClick()
             }
-            .testTag("savings_goal_row"),
-        verticalAlignment = Alignment.CenterVertically
+            .testTag("savings_goal_row")
+            .padding(start = 24.dp, end = 32.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        Spacer(Modifier.width(24.dp))
-
         Text(
+            modifier = Modifier.padding(end = 8.dp),
             text = stringResource(R.string.savings_goal),
             style = UI.typo.b1.style(
                 color = UI.colors.pureInverse,
@@ -373,15 +378,11 @@ private fun ColumnScope.Buffer(
             )
         )
 
-        Spacer(Modifier.weight(1f))
-
         AmountCurrencyB1(
             amount = buffer,
             currency = currency,
             amountFontWeight = FontWeight.ExtraBold
         )
-
-        Spacer(Modifier.width(32.dp))
     }
 
     Spacer(Modifier.height(12.dp))
@@ -543,9 +544,10 @@ private fun MoreMenuButton(
 
         Spacer(Modifier.height(8.dp))
 
-        Text(
+        WordPerLineText(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(horizontal = 2.dp)
                 .clickableNoIndication(rememberInteractionSource()) {
                     onClick()
                 },
