@@ -31,9 +31,9 @@ import com.spgrvl.kissos.wallet.ui.theme.Green
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
 fun KissosOutlinedButton(
-    modifier: Modifier = Modifier,
     text: String,
     @DrawableRes iconStart: Int?,
+    modifier: Modifier = Modifier,
     solidBackground: Boolean = false,
     minWidth: Dp = Dp.Unspecified,
     minHeight: Dp = Dp.Unspecified,
