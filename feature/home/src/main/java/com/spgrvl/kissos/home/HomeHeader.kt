@@ -28,8 +28,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.spgrvl.kissos.base.model.TransactionType
 import com.spgrvl.kissos.design.api.LocalTimeConverter
 import com.spgrvl.kissos.design.api.LocalTimeFormatter
@@ -47,7 +49,10 @@ import com.spgrvl.kissos.legacy.utils.horizontalSwipeListener
 import com.spgrvl.kissos.legacy.utils.isNotNullOrBlank
 import com.spgrvl.kissos.legacy.utils.rememberInteractionSource
 import com.spgrvl.kissos.legacy.utils.rememberSwipeListenerState
+import com.spgrvl.kissos.legacy.utils.shortenAmount
+import com.spgrvl.kissos.legacy.utils.shouldShortAmount
 import com.spgrvl.kissos.legacy.utils.springBounce
+import com.spgrvl.kissos.legacy.utils.toDensityPx
 import com.spgrvl.kissos.legacy.utils.verticalSwipeListener
 import com.spgrvl.kissos.navigation.PieChartStatisticScreen
 import com.spgrvl.kissos.navigation.navigation
@@ -63,6 +68,15 @@ import com.spgrvl.kissos.wallet.ui.theme.components.KissosIcon
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosOutlinedButton
 import com.spgrvl.kissos.wallet.ui.theme.wallet.AmountCurrencyB1
 import kotlin.math.absoluteValue
+
+private val HeaderGap = 8.dp
+
+// Font size of BalanceRowMini's amount
+private val HeaderBalanceFontSize = 22.sp
+
+// Everything in the row except the texts: its paddings (48), the gap (8), the period button's
+// icon and paddings (80) and the space for the menu button (52)
+private val HeaderFixedWidth = 48.dp + HeaderGap + 80.dp + 52.dp
 
 @ExperimentalAnimationApi
 @Composable
@@ -138,7 +152,9 @@ private fun HeaderStickyRow(
         horizontalArrangement = Arrangement.End,
     ) {
         Box(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = HeaderGap),
             contentAlignment = Alignment.CenterStart,
         ) {
             Text(
@@ -195,11 +211,11 @@ private fun HeaderStickyRow(
                 },
             ),
             iconStart = R.drawable.ic_calendar,
-            text = period.toDisplayShort(
-                startDateOfMonth = kissosWalletCtx().startDayOfMonth,
-                timeConverter = LocalTimeConverter.current,
-                timeProvider = LocalTimeProvider.current,
-                timeFormatter = LocalTimeFormatter.current,
+            text = headerPeriodText(
+                period = period,
+                currency = currency,
+                balance = balance,
+                hideBalance = hideBalance,
             ),
             minWidth = 130.dp,
         ) {
@@ -209,6 +225,52 @@ private fun HeaderStickyRow(
         Spacer(Modifier.width(12.dp))
 
         Spacer(Modifier.width(40.dp)) // settings menu button spacer
+    }
+}
+
+/**
+ * The period next to the balance: the month's full name, or its abbreviation when the balance
+ * wouldn't fit beside it (large system font, small screen).
+ */
+@Composable
+private fun headerPeriodText(
+    period: TimePeriod,
+    currency: String,
+    balance: Double,
+    hideBalance: Boolean,
+): String {
+    val context = kissosWalletCtx()
+    val fullText = period.toDisplayShort(
+        startDateOfMonth = context.startDayOfMonth,
+        timeConverter = LocalTimeConverter.current,
+        timeProvider = LocalTimeProvider.current,
+        timeFormatter = LocalTimeFormatter.current,
+    )
+    val balanceText = when {
+        hideBalance -> "****"
+        shouldShortAmount(balance) -> shortenAmount(balance)
+        else -> balance.format(currency)
+    }
+    val textMeasurer = rememberTextMeasurer()
+    val balanceWidth = textMeasurer.measure(
+        text = balanceText,
+        style = UI.typo.nH1.style(fontWeight = FontWeight.ExtraBold).copy(fontSize = HeaderBalanceFontSize),
+    ).size.width
+    val periodWidth = textMeasurer.measure(
+        text = fullText,
+        style = UI.typo.b2.style(fontWeight = FontWeight.Bold),
+    ).size.width
+    val fits = balanceWidth + periodWidth + HeaderFixedWidth.toDensityPx() <= context.screenWidth
+    // screenWidth is 0 until the first layout
+    return if (fits || context.screenWidth <= 0) {
+        fullText
+    } else {
+        period.toDisplayCompact(
+            startDateOfMonth = context.startDayOfMonth,
+            timeConverter = LocalTimeConverter.current,
+            timeProvider = LocalTimeProvider.current,
+            timeFormatter = LocalTimeFormatter.current,
+        )
     }
 }
 

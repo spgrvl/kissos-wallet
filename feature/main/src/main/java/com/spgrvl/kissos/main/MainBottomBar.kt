@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,6 +63,7 @@ import com.spgrvl.kissos.wallet.ui.theme.White
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosCircleButton
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosIcon
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosOutlinedButton
+import com.spgrvl.kissos.wallet.ui.theme.components.SingleLineText
 import com.spgrvl.kissos.wallet.ui.theme.gradientExpenses
 import com.spgrvl.kissos.wallet.ui.theme.modal.AddModalBackHandling
 import com.spgrvl.kissos.wallet.ui.theme.pureBlur
@@ -73,6 +73,9 @@ import kotlin.math.roundToInt
 
 val TRN_BUTTON_CLICK_AREA_HEIGHT = 150.dp
 val FAB_BUTTON_SIZE = 56.dp
+
+// Wider than the button, so that a word like "ΜΕΤΑΦΟΡΑ" fits with a large system font too
+private val ADD_LABEL_WIDTH = 120.dp
 
 @Suppress("LongMethod")
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
@@ -408,14 +411,14 @@ private fun AddIncomeButton(
         onClick = onAddIncome
     )
 
-    Text(
+    SingleLineText(
         modifier = Modifier
-            .width(FAB_BUTTON_SIZE + 16.dp)
+            .width(ADD_LABEL_WIDTH)
             .layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints)
                 layout(placeable.width, placeable.height) {
                     placeable.place(
-                        x = buttonLeftX.roundToInt() - 8.dp.roundToPx(),
+                        x = buttonLeftX.roundToInt() - ((ADD_LABEL_WIDTH - FAB_BUTTON_SIZE) / 2).roundToPx(),
                         y = (sideButtonsY + 12.dp.toPx()).roundToInt()
                     )
                 }
@@ -494,14 +497,14 @@ private fun AddExpenseButton(
         onClick = onAddExpense
     )
 
-    Text(
+    SingleLineText(
         modifier = Modifier
-            .width(FAB_BUTTON_SIZE + 16.dp)
+            .width(ADD_LABEL_WIDTH)
             .layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints)
                 layout(placeable.width, placeable.height) {
                     placeable.place(
-                        x = fabStartX.roundToInt() - 8.dp.roundToPx(),
+                        x = fabStartX.roundToInt() - ((ADD_LABEL_WIDTH - FAB_BUTTON_SIZE) / 2).roundToPx(),
                         y = (buttonCenterY + 12.dp.toPx()).roundToInt()
                     )
                 }
@@ -580,14 +583,14 @@ private fun AddTransferButton(
         onClick = onAddTransfer
     )
 
-    Text(
+    SingleLineText(
         modifier = Modifier
-            .width(FAB_BUTTON_SIZE + 16.dp)
+            .width(ADD_LABEL_WIDTH)
             .layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints)
                 layout(placeable.width, placeable.height) {
                     placeable.place(
-                        x = buttonRightX.roundToInt() - 8.dp.roundToPx(),
+                        x = buttonRightX.roundToInt() - ((ADD_LABEL_WIDTH - FAB_BUTTON_SIZE) / 2).roundToPx(),
                         y = (sideButtonsY + 12.dp.toPx()).roundToInt()
                     )
                 }
@@ -642,7 +645,7 @@ private fun RowScope.Tab(
             .weight(1f)
             .clip(UI.shapes.rFull)
             .clickable(onClick = onClick)
-            .padding(top = 12.dp, bottom = 16.dp)
+            .padding(start = 8.dp, top = 12.dp, end = 8.dp, bottom = 16.dp)
             .testTag(name.lowercase()),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
@@ -655,7 +658,7 @@ private fun RowScope.Tab(
         if (selected) {
             Spacer(modifier = Modifier.width(4.dp))
 
-            Text(
+            SingleLineText(
                 text = name,
                 style = UI.typo.c.style(
                     fontWeight = FontWeight.Bold,

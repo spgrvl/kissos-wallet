@@ -34,6 +34,7 @@ import com.spgrvl.kissos.wallet.ui.theme.Green
 import com.spgrvl.kissos.wallet.ui.theme.MediumBlack
 import com.spgrvl.kissos.wallet.ui.theme.MediumWhite
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosButton
+import com.spgrvl.kissos.wallet.ui.theme.components.SingleLineText
 import com.spgrvl.kissos.wallet.ui.theme.findContrastTextColor
 import com.spgrvl.kissos.wallet.ui.theme.isDarkColor
 
@@ -144,7 +145,7 @@ private fun RowScope.HeaderCard(
 
         Spacer(Modifier.height(12.dp))
 
-        Text(
+        SingleLineText(
             modifier = Modifier.padding(horizontal = 24.dp),
             text = amount.format(currencyCode),
             style = UI.typo.nB1.style(
@@ -171,7 +172,7 @@ private fun RowScope.HeaderCard(
                 fontWeight = FontWeight.ExtraBold
             )
         )
-        Text(
+        SingleLineText(
             modifier = Modifier.padding(horizontal = 24.dp),
             text = stringRes(R.string.transactions),
             style = UI.typo.b2.style(

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.spgrvl.kissos.design.l0_system.UI
@@ -38,21 +40,14 @@ fun IncomeExpensesRow(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (center) {
-            Spacer(Modifier.weight(1f))
-        }
-
         LabelAmountColumn(
+            modifier = if (center) Modifier.weight(1f).padding(horizontal = 4.dp) else Modifier,
             textColor = textColor,
             label = incomeLabel,
             amount = income,
             currency = currency,
             center = center
         )
-
-        if (center) {
-            Spacer(Modifier.weight(1f))
-        }
 
         if (dividerSpacer != null) {
             Spacer(modifier = Modifier.width(dividerSpacer))
@@ -66,25 +61,18 @@ fun IncomeExpensesRow(
                 .background(dividerColor, UI.shapes.rFull)
         )
 
-        if (center) {
-            Spacer(Modifier.weight(1f))
-        }
-
         if (dividerSpacer != null) {
             Spacer(modifier = Modifier.width(dividerSpacer))
         }
 
         LabelAmountColumn(
+            modifier = if (center) Modifier.weight(1f).padding(horizontal = 4.dp) else Modifier,
             textColor = textColor,
             label = expensesLabel,
             amount = expenses,
             currency = currency,
             center = center
         )
-
-        if (center) {
-            Spacer(Modifier.weight(1f))
-        }
     }
 }
 
@@ -94,16 +82,19 @@ private fun LabelAmountColumn(
     amount: Double,
     currency: String,
     textColor: Color,
-    center: Boolean
+    center: Boolean,
+    modifier: Modifier = Modifier,
 ) {
     Column(
+        modifier = modifier,
         horizontalAlignment = if (center) Alignment.CenterHorizontally else Alignment.Start
     ) {
         Text(
             text = label,
             style = UI.typo.c.style(
                 color = textColor,
-                fontWeight = FontWeight.ExtraBold
+                fontWeight = FontWeight.ExtraBold,
+                textAlign = if (center) TextAlign.Center else TextAlign.Start,
             )
         )
 

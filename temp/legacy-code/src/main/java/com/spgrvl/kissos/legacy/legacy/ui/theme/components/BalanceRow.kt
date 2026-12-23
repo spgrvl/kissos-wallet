@@ -126,7 +126,7 @@ fun BalanceRow(
 
                 val balanceCurrencyText = CurrencyDisplay.format(balanceText, currency)
 
-                Text(
+                SingleLineText(
                     text = balanceCurrencyText,
                     style = if (balanceFontSize == null) {
                         UI.typo.nH1.style(
@@ -148,7 +148,7 @@ fun BalanceRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
+                SingleLineText(
                     text = when {
                         hiddenMode -> "****"
                         balanceAmountPrefix != null -> "$balanceAmountPrefix$integerPartFormatted"

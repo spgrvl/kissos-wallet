@@ -41,6 +41,7 @@ fun KissosOutlinedButton(
     borderColor: Color = UI.colors.medium,
     textColor: Color = UI.colors.pureInverse,
     padding: Dp = 12.dp,
+    singleLine: Boolean = false,
     onClick: () -> Unit,
 ) {
     val pure = UI.colors.pure
@@ -71,14 +72,25 @@ fun KissosOutlinedButton(
             Spacer(Modifier.width(24.dp))
         }
 
-        Text(
-            modifier = Modifier.padding(vertical = padding, horizontal = 4.dp),
-            text = text,
-            style = UI.typo.b2.style(
-                fontWeight = FontWeight.Bold,
-                color = textColor,
-            ),
+        val textStyle = UI.typo.b2.style(
+            fontWeight = FontWeight.Bold,
+            color = textColor,
         )
+        if (singleLine) {
+            SingleLineText(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .padding(vertical = padding, horizontal = 4.dp),
+                text = text,
+                style = textStyle,
+            )
+        } else {
+            Text(
+                modifier = Modifier.padding(vertical = padding, horizontal = 4.dp),
+                text = text,
+                style = textStyle,
+            )
+        }
 
         Spacer(Modifier.width(24.dp))
     }

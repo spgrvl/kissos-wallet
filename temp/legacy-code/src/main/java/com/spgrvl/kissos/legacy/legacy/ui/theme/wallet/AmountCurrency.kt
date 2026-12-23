@@ -20,6 +20,7 @@ import com.spgrvl.kissos.legacy.utils.format
 import com.spgrvl.kissos.legacy.utils.shortenAmount
 import com.spgrvl.kissos.legacy.utils.shouldShortAmount
 import com.spgrvl.kissos.ui.CurrencyDisplay
+import com.spgrvl.kissos.wallet.ui.theme.components.SingleLineText
 
 @SuppressLint("ComposeModifierMissing")
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
@@ -175,13 +176,10 @@ fun AmountCurrencyCaption(
 }
 
 /**
- * The amount and its currency symbol as separate texts ("23,84 €"). Emitted without a
- * container so callers keep their Row.
+ * The amount and its currency symbol as separate texts ("23,84 €"). When they don't fit, the
+ * amount gets smaller and the symbol keeps its place.
  */
-@SuppressLint(
-    "ComposeMultipleContentEmitters",
-    "ComposeModifierMissing"
-)
+@SuppressLint("ComposeModifierMissing")
 @Composable
 fun MoneyTexts(
     amountText: String,
@@ -192,9 +190,15 @@ fun MoneyTexts(
     symbolSpacing: Dp = 4.dp,
 ) {
     val parts = CurrencyDisplay.parts(amountText, currency)
-    Text(modifier = numberModifier, text = parts.number, style = numberStyle)
-    if (parts.suffix.isNotEmpty()) {
-        Spacer(modifier = Modifier.width(symbolSpacing))
-        Text(text = parts.suffix, style = symbolStyle)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        SingleLineText(
+            modifier = numberModifier.weight(1f, fill = false),
+            text = parts.number,
+            style = numberStyle,
+        )
+        if (parts.suffix.isNotEmpty()) {
+            Spacer(modifier = Modifier.width(symbolSpacing))
+            Text(text = parts.suffix, style = symbolStyle)
+        }
     }
 }
