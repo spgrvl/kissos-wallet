@@ -17,6 +17,7 @@ import com.spgrvl.kissos.domain.banknotification.DetectedPaymentNotifications
 import com.spgrvl.kissos.domain.banknotification.PaymentDraft
 import com.spgrvl.kissos.domain.banknotification.SamePurchase
 import com.spgrvl.kissos.domain.banknotification.summary
+import com.spgrvl.kissos.ui.AppLanguage
 import com.spgrvl.kissos.ui.R
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.text.NumberFormat
@@ -33,10 +34,15 @@ class DetectedPaymentNotifier @Inject constructor(
 ) {
     private val manager = NotificationManagerCompat.from(context)
 
+    /** For the texts: in the background Android may keep the app's own context in the phone's language. */
+    private val texts: Context
+        get() = AppLanguage.localized(context)
+
     fun showDetected(draft: PaymentDraft) {
         val payment = draft.payment
-        val text = reason(context, draft)
-            ?: context.getString(R.string.detected_payment_add_to, draft.account?.name?.value.orEmpty())
+        val texts = texts
+        val text = reason(texts, draft)
+            ?: texts.getString(R.string.detected_payment_add_to, draft.account?.name?.value.orEmpty())
         val edit = openIntent(payment.id)
         val builder = builder(payment)
             .setContentTitle(title(draft))
@@ -47,19 +53,19 @@ class DetectedPaymentNotifier @Inject constructor(
             .setContentIntent(edit)
         // Android shows three buttons at most
         if (draft.sameAs != null) {
-            builder.addAction(0, context.getString(R.string.same_purchase), action(payment.id, ACTION_SAME))
+            builder.addAction(0, texts.getString(R.string.same_purchase), action(payment.id, ACTION_SAME))
         }
         when {
             draft.canAddDirectly ->
-                builder.addAction(0, context.getString(R.string.add), action(payment.id, ACTION_ADD))
+                builder.addAction(0, texts.getString(R.string.add), action(payment.id, ACTION_ADD))
 
             draft.canAddAsNew ->
-                builder.addAction(0, context.getString(R.string.add_as_new), action(payment.id, ACTION_ADD_AS_NEW))
+                builder.addAction(0, texts.getString(R.string.add_as_new), action(payment.id, ACTION_ADD_AS_NEW))
         }
         if (draft.sameAs == null || !draft.canAddAsNew) {
-            builder.addAction(0, context.getString(R.string.edit), edit)
+            builder.addAction(0, texts.getString(R.string.edit), edit)
         }
-        builder.addAction(0, context.getString(R.string.dismiss), action(payment.id, ACTION_DISMISS))
+        builder.addAction(0, texts.getString(R.string.dismiss), action(payment.id, ACTION_DISMISS))
         notify(payment.id, builder)
     }
 
@@ -67,10 +73,10 @@ class DetectedPaymentNotifier @Inject constructor(
         val payment = draft.payment
         val builder = builder(payment)
             .setContentTitle(title(draft))
-            .setContentText(context.getString(R.string.detected_payment_added_to, draft.account?.name?.value.orEmpty()))
+            .setContentText(texts.getString(R.string.detected_payment_added_to, draft.account?.name?.value.orEmpty()))
             .setSilent(true)
             .setTimeoutAfter(ADDED_TIMEOUT_MS)
-            .addAction(0, context.getString(R.string.undo), action(payment.id, ACTION_UNDO))
+            .addAction(0, texts.getString(R.string.undo), action(payment.id, ACTION_UNDO))
         notify(payment.id, builder)
     }
 
@@ -87,13 +93,13 @@ class DetectedPaymentNotifier @Inject constructor(
     fun isIn(shown: Set<Int>, paymentId: UUID): Boolean = DetectedPaymentNotifications.id(paymentId) in shown
 
     private fun title(draft: PaymentDraft): String =
-        listOfNotNull(money(draft.payment), draft.title).joinToString(" · ")
+        listOfNotNull(money(texts, draft.payment), draft.title).joinToString(" · ")
 
     private fun builder(payment: DetectedPaymentEntity): NotificationCompat.Builder {
         manager.createNotificationChannel(
             NotificationChannelCompat.Builder(CHANNEL, NotificationManagerCompat.IMPORTANCE_DEFAULT)
-                .setName(context.getString(R.string.detected_payments))
-                .setDescription(context.getString(R.string.detected_payments_channel_description))
+                .setName(texts.getString(R.string.detected_payments))
+                .setDescription(texts.getString(R.string.detected_payments_channel_description))
                 .build()
         )
         return NotificationCompat.Builder(context, CHANNEL)
@@ -167,14 +173,15 @@ class DetectedPaymentNotifier @Inject constructor(
         }
 
         /** "18,60 €" / "18.60 €": the symbol after the number, as everywhere in the app. */
-        fun money(payment: DetectedPaymentEntity): String {
+        fun money(context: Context, payment: DetectedPaymentEntity): String {
             val digits = runCatching { Currency.getInstance(payment.currency).defaultFractionDigits }
                 .getOrNull()?.takeIf { it >= 0 } ?: 2
-            val number = NumberFormat.getNumberInstance().apply {
+            val locale = context.resources.configuration.locales[0]
+            val number = NumberFormat.getNumberInstance(locale).apply {
                 minimumFractionDigits = digits
                 maximumFractionDigits = digits
             }.format(payment.amount)
-            return CurrencyDisplay.format(number, payment.currency)
+            return CurrencyDisplay.format(number, payment.currency, locale)
         }
     }
 }
