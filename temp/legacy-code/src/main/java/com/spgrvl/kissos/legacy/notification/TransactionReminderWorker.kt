@@ -7,12 +7,12 @@ import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.spgrvl.kissos.base.legacy.SharedPrefs
-import com.spgrvl.kissos.base.legacy.stringRes
 import com.spgrvl.kissos.base.time.TimeConverter
 import com.spgrvl.kissos.base.time.TimeProvider
 import com.spgrvl.kissos.data.db.dao.read.TransactionDao
 import com.spgrvl.kissos.domain.AppStarter
 import com.spgrvl.kissos.legacy.utils.atEndOfDay
+import com.spgrvl.kissos.ui.AppLanguage
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.android.notification.KissosNotificationChannel
 import com.spgrvl.kissos.wallet.android.notification.NotificationService
@@ -74,12 +74,11 @@ class TransactionReminderWorker @AssistedInject constructor(
         return@withContext Result.success()
     }
 
+    /** In the app's language: in the background Android may keep the context in the phone's. */
     private fun randomText(): String =
-        listOf(
-            stringRes(R.string.notification_1),
-            stringRes(R.string.notification_2),
-            stringRes(R.string.notification_3),
-        ).shuffled().first()
+        AppLanguage.localized(applicationContext).getString(
+            listOf(R.string.notification_1, R.string.notification_2, R.string.notification_3).random()
+        )
 
     private fun fetchShowNotifications(): Boolean =
         sharedPrefs.getBoolean(SharedPrefs.SHOW_NOTIFICATIONS, true)

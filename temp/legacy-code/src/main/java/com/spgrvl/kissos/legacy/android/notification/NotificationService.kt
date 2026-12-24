@@ -4,6 +4,7 @@ import android.app.NotificationManager
 import android.content.Context
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import com.spgrvl.kissos.ui.AppLanguage
 import com.spgrvl.kissos.ui.R
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -38,7 +39,7 @@ class NotificationService @Inject constructor(
                 context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
                     ?: return
             // Register the channel with the system
-            val channel = (notification as KissosNotification).kissosChannel.create(context)
+            val channel = (notification as KissosNotification).kissosChannel.create(AppLanguage.localized(context))
 
             notificationManager.createNotificationChannel(channel)
             notificationManager.notify(notificationId, notification.build())

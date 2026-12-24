@@ -66,6 +66,7 @@ import com.spgrvl.kissos.legacy.utils.uiThread
 import com.spgrvl.kissos.navigation.EditTransactionScreen
 import com.spgrvl.kissos.navigation.MainScreen
 import com.spgrvl.kissos.navigation.Navigation
+import com.spgrvl.kissos.ui.AppLanguage
 import com.spgrvl.kissos.ui.ComposeViewModel
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.ui.time.impl.DateTimePicker
@@ -1322,7 +1323,10 @@ class EditTransactionViewModel @Inject constructor(
             same is SamePurchase.Saved -> ReceiptDialog.MaybeSame(same, describe(same.expense))
             same is SamePurchase.Announced -> ReceiptDialog.MaybeSame(
                 same = same,
-                summary = "${formatEuros(BigDecimal.valueOf(same.payment.amount))} · ${same.summary(context)}",
+                summary = listOf(
+                    formatEuros(BigDecimal.valueOf(same.payment.amount)),
+                    same.summary(AppLanguage.localized(context)),
+                ).joinToString(" · "),
             )
 
             else -> null

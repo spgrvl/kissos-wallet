@@ -18,6 +18,7 @@ import com.spgrvl.kissos.domain.banknotification.DetectedPaymentRefresher
 import com.spgrvl.kissos.domain.banknotification.DetectedPayments
 import com.spgrvl.kissos.navigation.EditTransactionScreen
 import com.spgrvl.kissos.navigation.Navigation
+import com.spgrvl.kissos.ui.AppLanguage
 import com.spgrvl.kissos.ui.ComposeViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -131,13 +132,16 @@ class DetectedPaymentsViewModel @Inject constructor(
         val app = appLabel(payment.sourcePackage)
         return DetectedPaymentUi(
             id = payment.id,
-            title = listOfNotNull(DetectedPaymentNotifier.money(payment), draft.title).joinToString(" · "),
+            title = listOfNotNull(
+                DetectedPaymentNotifier.money(AppLanguage.localized(context), payment),
+                draft.title,
+            ).joinToString(" · "),
             details = listOf(app, time(payment)).joinToString(" · "),
             status = payment.status,
             canAddDirectly = draft.canAddDirectly,
             maybeSame = draft.sameAs != null,
             canAddAsNew = draft.canAddAsNew,
-            reason = DetectedPaymentNotifier.reason(context, draft)
+            reason = DetectedPaymentNotifier.reason(AppLanguage.localized(context), draft)
                 .takeIf { payment.status == DetectedPaymentStatus.NEW },
             matchedPaymentTime = payment.matchedPaymentId?.let { dao.findPayment(it) }?.let(::time),
             reportDetails = listOf(
