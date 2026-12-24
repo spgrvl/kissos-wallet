@@ -76,7 +76,8 @@ sealed interface ReceiptCode {
 
     /**
      * A provider's page that plain HTTP can read, which names the issuer and links to the document's
-     * [MyData] page, e.g. `https://einvoice.s1ecos.gr/v/EL<ΑΦΜ>-<number>-<id>-<id>` or `https://www.iview.gr/<id>`.
+     * [MyData] page, e.g. `https://einvoice.s1ecos.gr/v/EL<ΑΦΜ>-<number>-<id>-<id>`, `https://www.iview.gr/<id>`
+     * or `https://www.iview.gr/EL<ΑΦΜ>-<number>-<id>`.
      */
     data class LinkingPage(val url: String) : Fetchable {
         override val key: String get() = url
@@ -138,7 +139,9 @@ sealed interface ReceiptCode {
         private val ILYDA_PATH =
             Regex("^/iv/invoice/(?:download/[^/]+/[^/]+|[0-9a-f]{16,})/?$", RegexOption.IGNORE_CASE)
         private const val LINKING_PAGE_PATH = "/v/"
-        private val IVIEW_PATH = Regex("^/\\d+/?$")
+
+        /** `/<number>` or `/EL<issuer's ΑΦΜ>-<number>-<UID>`. */
+        private val IVIEW_PATH = Regex("^/(?:\\d+|EL\\d{9}-[\\w-]+)/?$", RegexOption.IGNORE_CASE)
         private val PRIMER_PATH = Regex("^(?:/mydatasearch)?/([0-9a-f]{20,})/?$", RegexOption.IGNORE_CASE)
         private const val SBZ_PATH = "/sign/doc.php/"
 

@@ -2,3 +2,4 @@
 • With large text on your phone, amounts now stay whole on one line instead of breaking in the middle
 • The icons you pick for accounts and categories show correctly again
 • Simpler setup: fewer screens, each explaining what it is for
+• More iView (iview.gr) receipts can now be read
