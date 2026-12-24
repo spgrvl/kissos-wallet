@@ -153,6 +153,7 @@ class ReceiptCodeTest {
             "https://einvoice-portal.s1ecos.gr/v/$document",
             "https://go-einvoicing.prosvasis.com/v/$document",
             "https://www.iview.gr/10000000000000000088",
+            "https://www.iview.gr/EL999000088-1234-0123456789ABCDEF0123456789ABCDEF01234567",
         )
 
         // then
@@ -220,6 +221,7 @@ class ReceiptCodeTest {
         ReceiptCode.parse("https://einvoice.s1ecos.gr/login") shouldBe null
         ReceiptCode.parse("https://www.iview.gr/") shouldBe null
         ReceiptCode.parse("https://www.iview.gr/about") shouldBe null
+        ReceiptCode.parse("https://www.iview.gr/EL999000088") shouldBe null
         ReceiptCode.parse("https://primer.gr/") shouldBe null
         ReceiptCode.parse("https://primer.gr/mydatasearch") shouldBe null
         ReceiptCode.parse("https://primer.gr/mydatasearch/products") shouldBe null
