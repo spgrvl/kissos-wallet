@@ -5,3 +5,4 @@
 • More iView (iview.gr) receipts can now be read
 • The same purchase announced by two bank apps, or by a receipt and your bank, is no longer added twice
 • Notifications always use the language you chose for Kissos
+• Search detected payments and unrecognised notifications, and a faster bank notifications page

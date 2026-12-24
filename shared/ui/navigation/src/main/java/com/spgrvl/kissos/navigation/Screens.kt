@@ -147,6 +147,11 @@ data object DetectedPaymentsScreen : Screen {
         get() = true
 }
 
+data object UnrecognisedNotificationsScreen : Screen {
+    override val isLegacy: Boolean
+        get() = true
+}
+
 data object ExchangeRatesScreen : Screen {
     override val isLegacy: Boolean
         get() = true

@@ -44,11 +44,10 @@ import com.spgrvl.kissos.design.l1_buildingBlocks.ColumnRoot
 import com.spgrvl.kissos.legacy.KissosWalletPreview
 import com.spgrvl.kissos.legacy.legacy.ui.theme.components.OptionsRow
 import com.spgrvl.kissos.navigation.DetectedPaymentsScreen
+import com.spgrvl.kissos.navigation.UnrecognisedNotificationsScreen
 import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.navigation.screenScopedViewModel
 import com.spgrvl.kissos.ui.R
-import com.spgrvl.kissos.ui.androidVersion
-import com.spgrvl.kissos.ui.kissosVersion
 import com.spgrvl.kissos.wallet.ui.theme.components.BackBottomBar
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosSwitch
 import com.spgrvl.kissos.wallet.ui.theme.modal.KissosModal
@@ -82,7 +81,6 @@ private fun BoxWithConstraintsScope.UI(
     var disclosureVisible by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<BankAppUi?>(null) }
     var pickingApp by remember { mutableStateOf(false) }
-    var reporting by remember { mutableStateOf<UnparsedUi?>(null) }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         // Kissos's own notifications are optional: payments also wait in the review list
         openAccessSettings(context)
@@ -102,6 +100,12 @@ private fun BoxWithConstraintsScope.UI(
                 Spacer(Modifier.height(8.dp))
                 Description(stringResource(R.string.bank_notifications_description))
                 Spacer(Modifier.height(8.dp))
+            }
+            if (state.loading) {
+                item { Loading() }
+                return@LazyColumn
+            }
+            item {
                 SwitchRow(
                     text = stringResource(R.string.bank_notifications_read),
                     checked = state.enabled,
@@ -163,11 +167,13 @@ private fun BoxWithConstraintsScope.UI(
                     checked = state.keepUnparsed,
                 ) { onEvent(BankNotificationsEvent.SetKeepUnparsed(it)) }
             }
-            if (state.unparsed.isNotEmpty()) {
-                item { Description(stringResource(R.string.bank_notifications_unrecognised_tap)) }
-            }
-            items(items = state.unparsed, key = { it.id }) { unparsed ->
-                Box(title = unparsed.app, subtitle = unparsed.text) { reporting = unparsed }
+            if (state.unparsedCount > 0) {
+                item {
+                    Box(
+                        title = stringResource(R.string.bank_notifications_saved, state.unparsedCount),
+                        subtitle = stringResource(R.string.bank_notifications_saved_description),
+                    ) { nav.navigateTo(UnrecognisedNotificationsScreen) }
+                }
             }
         }
     }
@@ -186,15 +192,6 @@ private fun BoxWithConstraintsScope.UI(
         } else {
             openAccessSettings(context)
         }
-    }
-    ReportModal(
-        visible = reporting != null,
-        title = stringResource(R.string.bank_notifications_report_title),
-        text = stringResource(R.string.bank_notifications_report_confirm),
-        dismiss = { reporting = null },
-    ) {
-        reporting?.let { report(context, it) }
-        reporting = null
     }
     EditAppModal(app = editing, state = state, dismiss = { editing = null }, onEvent = onEvent)
     PickAppModal(
@@ -252,7 +249,7 @@ private fun SwitchRow(text: String, checked: Boolean, onChange: (Boolean) -> Uni
 }
 
 @Composable
-private fun Box(
+internal fun Box(
     title: String,
     subtitle: String?,
     highlighted: Boolean = false,
@@ -378,7 +375,7 @@ private fun BoxWithConstraintsScope.EditAppModal(
 @Composable
 private fun BoxWithConstraintsScope.PickAppModal(
     visible: Boolean,
-    apps: List<InstalledApp>,
+    apps: List<InstalledApp>?,
     dismiss: () -> Unit,
     onPick: (String) -> Unit,
 ) {
@@ -391,7 +388,8 @@ private fun BoxWithConstraintsScope.PickAppModal(
         Spacer(Modifier.height(32.dp))
         ModalTitle(text = stringResource(R.string.bank_notifications_add_app))
         Spacer(Modifier.height(16.dp))
-        apps.forEach { app ->
+        if (apps == null) Loading()
+        apps?.forEach { app ->
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -419,23 +417,6 @@ private fun openAccessSettings(context: Context) {
             Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         )
     }
-}
-
-/** Emails it to support, or copies it when there's no email app. */
-private fun report(context: Context, unparsed: UnparsedUi) {
-    context.sendReport(
-        subject = context.getString(R.string.bank_notifications_report_subject),
-        body = context.getString(
-            R.string.bank_notifications_report_body,
-            unparsed.app,
-            unparsed.packageName,
-            unparsed.text,
-            context.kissosVersion,
-            androidVersion,
-        ),
-        copied = unparsed.text,
-        noEmail = R.string.bank_notifications_report_no_email,
-    )
 }
 
 @Preview
