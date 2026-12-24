@@ -143,7 +143,9 @@ class DetectedPayments @Inject constructor(
             return@withLock null
         }
         if (dao.insertPayment(detected) == ALREADY_KEPT) return@withLock null
-        mergeCurve(detected).takeIf { it.status == DetectedPaymentStatus.NEW }
+        // As it was saved: its times lose some precision
+        val saved = dao.findPayment(detected.id) ?: detected
+        mergeCurve(saved).takeIf { it.status == DetectedPaymentStatus.NEW }
     }
 
     /**
@@ -339,7 +341,8 @@ class DetectedPayments @Inject constructor(
             from = payment.postedAt - DUPLICATE_WINDOW,
             to = payment.postedAt,
         )
-            .filter { it.isWaiting() && ORDER.compare(it, payment) < 0 && mayBeTheSame(it, payment) }
+            .filter { it.id != payment.id && it.isWaiting() }
+            .filter { ORDER.compare(it, payment) < 0 && mayBeTheSame(it, payment) }
             .maxWithOrNull(ORDER)
 
     /** The same app announces a purchase twice at once if ever, while a daily coffee costs the same every day. */

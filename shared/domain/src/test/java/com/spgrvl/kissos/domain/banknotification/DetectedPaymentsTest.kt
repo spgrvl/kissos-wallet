@@ -249,6 +249,16 @@ class DetectedPaymentsTest {
     }
 
     @Test
+    fun `a payment isn't the same as itself, saved with less precise times`() = runTest {
+        // given
+        val payment = payment()
+        dao.insertPayment(payment)
+
+        // then
+        payments.draft(payment.copy(createdAt = payment.createdAt.plusNanos(500))).sameAs.shouldBeNull()
+    }
+
+    @Test
     fun `the same app's daily coffee isn't the same purchase, while announcing one twice is`() = runTest {
         val yesterday = payment(postedAt = now - Duration.ofHours(23))
         val today = payment()
