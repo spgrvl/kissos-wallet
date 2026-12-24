@@ -1,21 +1,24 @@
 package com.spgrvl.kissos.disclaimer
 
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.spgrvl.kissos.disclaimer.composables.AcceptTermsText
 import com.spgrvl.kissos.disclaimer.composables.AgreeButton
-import com.spgrvl.kissos.disclaimer.composables.AgreementCheckBox
 import com.spgrvl.kissos.disclaimer.composables.DisclaimerTopAppBar
 import com.spgrvl.kissos.disclaimer.composables.PrivacyPolicyLink
 import com.spgrvl.kissos.navigation.screenScopedViewModel
-import com.spgrvl.kissos.ui.component.OpenSourceCard
+import com.spgrvl.kissos.ui.R
+import com.spgrvl.kissos.ui.component.TermsOfUseParagraphs
 
 @Composable
 fun DisclaimerScreenImpl() {
@@ -33,7 +36,10 @@ fun DisclaimerScreenUi(
     Scaffold(
         modifier = modifier,
         topBar = {
-            DisclaimerTopAppBar()
+            DisclaimerTopAppBar(
+                hasBack = viewState.accepted,
+                onBack = { onEvent(DisclaimerViewEvent.OnBackClick) },
+            )
         },
         content = { innerPadding ->
             Content(
@@ -52,37 +58,27 @@ private fun Content(
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
-        modifier = modifier.padding(horizontal = 16.dp)
+        modifier = modifier.padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(bottom = 48.dp),
     ) {
         item {
-            OpenSourceCard()
-        }
-        item {
-            Spacer(modifier = Modifier.height(12.dp))
-            AcceptTermsText()
-        }
-        itemsIndexed(items = viewState.checkboxes) { index, item ->
-            Spacer(modifier = Modifier.height(8.dp))
-            AgreementCheckBox(
-                viewState = item,
-                onClick = {
-                    onEvent(DisclaimerViewEvent.OnCheckboxClick(index))
-                }
+            Text(
+                text = stringResource(R.string.agreement_intro),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Bold,
             )
         }
+        items(items = TermsOfUseParagraphs) { paragraph ->
+            Text(text = stringResource(paragraph))
+        }
         item {
-            Spacer(modifier = Modifier.height(8.dp))
             PrivacyPolicyLink()
         }
-        item {
-            Spacer(modifier = Modifier.height(4.dp))
-            AgreeButton(
-                enabled = viewState.agreeButtonEnabled,
-            ) { onEvent(DisclaimerViewEvent.OnAgreeClick) }
-        }
-        item {
-            // To ensure proper scrolling
-            Spacer(modifier = Modifier.height(48.dp))
+        if (!viewState.accepted) {
+            item {
+                AgreeButton(enabled = true) { onEvent(DisclaimerViewEvent.OnAgreeClick) }
+            }
         }
     }
 }

@@ -32,18 +32,16 @@ import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.legacy.domain.deprecated.logic.csv.model.ImportType
 import com.spgrvl.kissos.navigation.CSVScreen
 import com.spgrvl.kissos.navigation.navigation
-import com.spgrvl.kissos.onboarding.components.OnboardingToolbar
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.ui.theme.components.GradientCutBottom
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosIcon
+import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
 
 @ExperimentalFoundationApi
 @Composable
 fun BoxWithConstraintsScope.ImportFrom(
-    hasSkip: Boolean,
     launchedFromOnboarding: Boolean,
 
-    onSkip: () -> Unit = {},
     onImportFrom: (ImportType) -> Unit = {},
 ) {
     val importTypes = ImportType.values()
@@ -56,12 +54,8 @@ fun BoxWithConstraintsScope.ImportFrom(
     ) {
         stickyHeader {
             val nav = navigation()
-            OnboardingToolbar(
-                hasSkip = hasSkip,
-                onBack = { nav.onBackPressed() },
-                onSkip = onSkip
-            )
-            // onboarding toolbar include paddingBottom 16.dp
+            // The toolbar includes a 16.dp bottom padding
+            KissosToolbar(onBack = { nav.onBackPressed() })
         }
 
         item {
@@ -163,7 +157,6 @@ private fun ImportOption(
 private fun Preview() {
     com.spgrvl.kissos.legacy.KissosWalletPreview {
         ImportFrom(
-            hasSkip = true,
             launchedFromOnboarding = false,
         )
     }

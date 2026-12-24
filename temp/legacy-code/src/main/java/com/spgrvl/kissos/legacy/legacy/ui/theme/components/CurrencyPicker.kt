@@ -41,6 +41,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -169,7 +170,9 @@ private fun SearchInput(
                     text = stringResource(R.string.search_currency),
                     style = UI.typo.c.style(
                         fontWeight = FontWeight.Bold
-                    )
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
@@ -224,7 +227,7 @@ private fun SelectedCurrencyCard(
     ) {
         Spacer(Modifier.width(24.dp))
 
-        Column {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = currency.name,
                 style = UI.typo.b2.style(
@@ -244,7 +247,7 @@ private fun SelectedCurrencyCard(
             )
         }
 
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.width(8.dp))
 
         KissosIcon(
             icon = R.drawable.ic_check,
@@ -256,7 +259,8 @@ private fun SelectedCurrencyCard(
             style = UI.typo.b2.style(
                 color = White,
                 fontWeight = FontWeight.SemiBold
-            )
+            ),
+            softWrap = false
         )
 
         Spacer(Modifier.width(32.dp))

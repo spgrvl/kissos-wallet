@@ -768,11 +768,6 @@
     <ID>MagicNumber:Month.kt$Month.Companion$9</ID>
     <ID>MagicNumber:NotificationService.kt$NotificationService$1000</ID>
     <ID>MagicNumber:NotificationService.kt$NotificationService$200</ID>
-    <ID>MagicNumber:OnboardingAccounts.kt$0xFF4DCAFF</ID>
-    <ID>MagicNumber:OnboardingCategories.kt$0xFF1e5166</ID>
-    <ID>MagicNumber:OnboardingCategories.kt$0xFF4dfff3</ID>
-    <ID>MagicNumber:OnboardingCategories.kt$0xFF75ff4d</ID>
-    <ID>MagicNumber:OnboardingCategories.kt$12</ID>
     <ID>MagicNumber:OnboardingRouter.kt$OnboardingRouter$1000</ID>
     <ID>MagicNumber:ParseFields.kt$0.0001</ID>
     <ID>MagicNumber:ParseFields.kt$0.001</ID>
@@ -922,11 +917,6 @@
     <ID>ModifierMissing:MonefySteps.kt$MonefySteps</ID>
     <ID>ModifierMissing:MoneyManagerPraseSteps.kt$MoneyManagerPraseSteps</ID>
     <ID>ModifierMissing:NameModal.kt$NameModal</ID>
-    <ID>ModifierMissing:OnboardingAccounts.kt$OnboardingAccounts</ID>
-    <ID>ModifierMissing:OnboardingCategories.kt$OnboardingCategories</ID>
-    <ID>ModifierMissing:OnboardingSetCurrency.kt$OnboardingSetCurrency</ID>
-    <ID>ModifierMissing:OnboardingToolbar.kt$OnboardingToolbar</ID>
-    <ID>ModifierMissing:OnboardingType.kt$OnboardingType</ID>
     <ID>ModifierMissing:PlannedPaymentCard.kt$PlannedPaymentCard</ID>
     <ID>ModifierMissing:PlannedPaymentsBottomBar.kt$PlannedPaymentsBottomBar</ID>
     <ID>ModifierMissing:PlannedPaymentsLazyColumn.kt$PlannedPaymentsLazyColumn</ID>
@@ -942,7 +932,6 @@
     <ID>ModifierMissing:Spacers.kt$SpacerVer</ID>
     <ID>ModifierMissing:Spacers.kt$SpacerWeight</ID>
     <ID>ModifierMissing:SpendeeSteps.kt$SpendeeSteps</ID>
-    <ID>ModifierMissing:Suggestions.kt$Suggestions</ID>
     <ID>ModifierMissing:Title.kt$Title</ID>
     <ID>ModifierMissing:Toolbar.kt$Toolbar</ID>
     <ID>ModifierMissing:TransactionCard.kt$TransactionCard</ID>
@@ -1007,8 +996,6 @@
     <ID>MultipleEmitters:MainBottomBar.kt$AddTransferButton</ID>
     <ID>MultipleEmitters:MonefySteps.kt$MonefySteps</ID>
     <ID>MultipleEmitters:MoneyManagerPraseSteps.kt$MoneyManagerPraseSteps</ID>
-    <ID>MultipleEmitters:OnboardingAccounts.kt$Accounts</ID>
-    <ID>MultipleEmitters:OnboardingCategories.kt$Categories</ID>
     <ID>MultipleEmitters:RecurringRuleModal.kt$MultipleTimes</ID>
     <ID>MultipleEmitters:RecurringRuleModal.kt$OneTime</ID>
     <ID>MultipleEmitters:SpendeeSteps.kt$SpendeeSteps</ID>
@@ -1247,14 +1234,9 @@
     <ID>UnstableCollections:KissosLineChart.kt$List&lt;Value&gt;</ID>
     <ID>UnstableCollections:LoanModal.kt$List&lt;Account&gt;</ID>
     <ID>UnstableCollections:LoanRecordModal.kt$List&lt;Account&gt;</ID>
-    <ID>UnstableCollections:OnboardingAccounts.kt$List&lt;AccountBalance&gt;</ID>
-    <ID>UnstableCollections:OnboardingAccounts.kt$List&lt;CreateAccountData&gt;</ID>
-    <ID>UnstableCollections:OnboardingCategories.kt$List&lt;Category&gt;</ID>
-    <ID>UnstableCollections:OnboardingCategories.kt$List&lt;CreateCategoryData&gt;</ID>
     <ID>UnstableCollections:PieChart.kt$List&lt;CategoryAmount&gt;</ID>
     <ID>UnstableCollections:ReorderModal.kt$List&lt;Any&gt;</ID>
     <ID>UnstableCollections:ReorderModal.kt$List&lt;T&gt;</ID>
-    <ID>UnstableCollections:Suggestions.kt$List&lt;Any&gt;</ID>
     <ID>UnstableCollections:Title.kt$Set&lt;String&gt;</ID>
     <ID>UnstableCollections:TransactionCard.kt$List&lt;Account&gt;</ID>
     <ID>UnstableCollections:TransactionCard.kt$List&lt;Category&gt;</ID>
