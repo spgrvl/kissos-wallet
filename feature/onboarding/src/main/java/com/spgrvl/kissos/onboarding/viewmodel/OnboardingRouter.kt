@@ -1,70 +1,44 @@
 package com.spgrvl.kissos.onboarding.viewmodel
 
-import com.spgrvl.kissos.ui.AppLanguage
 import androidx.compose.runtime.MutableState
-import com.spgrvl.kissos.domain.usecase.exchange.SyncExchangeRatesUseCase
 import com.spgrvl.kissos.base.legacy.SharedPrefs
 import com.spgrvl.kissos.data.db.dao.read.AccountDao
-import com.spgrvl.kissos.data.model.Category
 import com.spgrvl.kissos.data.model.primitive.AssetCode
-import com.spgrvl.kissos.data.repository.CategoryRepository
 import com.spgrvl.kissos.data.repository.LegalRepository
-import com.spgrvl.kissos.legacy.data.model.AccountBalance
+import com.spgrvl.kissos.domain.usecase.exchange.SyncExchangeRatesUseCase
 import com.spgrvl.kissos.legacy.utils.ioThread
-import com.spgrvl.kissos.navigation.DisclaimerScreen
 import com.spgrvl.kissos.navigation.ImportScreen
 import com.spgrvl.kissos.navigation.MainScreen
 import com.spgrvl.kissos.navigation.Navigation
 import com.spgrvl.kissos.navigation.OnboardingScreen
 import com.spgrvl.kissos.onboarding.OnboardingState
+import com.spgrvl.kissos.ui.AppLanguage
 import com.spgrvl.kissos.wallet.domain.data.KissosCurrency
-import com.spgrvl.kissos.wallet.domain.deprecated.logic.PreloadDataLogic
-import com.spgrvl.kissos.wallet.domain.deprecated.logic.model.CreateAccountData
-import com.spgrvl.kissos.wallet.domain.deprecated.logic.model.CreateCategoryData
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.notification.TransactionReminderLogic
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 
+/** Moves between the setup steps: welcome → currency → accounts → the app. */
 class OnboardingRouter(
     private val state: MutableState<OnboardingState>,
-    private val accounts: MutableState<ImmutableList<AccountBalance>>,
-    private val accountSuggestions: MutableState<ImmutableList<CreateAccountData>>,
-    private val categories: MutableState<ImmutableList<Category>>,
-    private val categorySuggestions: MutableState<ImmutableList<CreateCategoryData>>,
-
     private val nav: Navigation,
     private val accountDao: AccountDao,
     private val sharedPrefs: SharedPrefs,
     private val transactionReminderLogic: TransactionReminderLogic,
-    private val preloadDataLogic: PreloadDataLogic,
-    private val categoryRepository: CategoryRepository,
     private val syncExchangeRatesUseCase: SyncExchangeRatesUseCase,
     private val legalRepo: LegalRepository,
 ) {
 
-    fun initBackHandling(
-        screen: OnboardingScreen,
-    ) {
+    fun initBackHandling(screen: OnboardingScreen) {
         nav.onBackPressed[screen] = {
             when (state.value) {
-                OnboardingState.SPLASH -> {
-                    // do nothing, consume back
-                    true
-                }
+                // do nothing, consume back
+                OnboardingState.SPLASH -> true
 
-                OnboardingState.LANGUAGE -> {
-                    // let the user exit the app
-                    false
-                }
-
-                OnboardingState.CHOOSE_PATH -> {
-                    state.value = OnboardingState.LANGUAGE
-                    true
-                }
+                // let the user exit the app
+                OnboardingState.WELCOME -> false
 
                 OnboardingState.CURRENCY -> {
-                    state.value = OnboardingState.CHOOSE_PATH
+                    state.value = OnboardingState.WELCOME
                     true
                 }
 
@@ -72,67 +46,41 @@ class OnboardingRouter(
                     state.value = OnboardingState.CURRENCY
                     true
                 }
-
-                OnboardingState.CATEGORIES -> {
-                    state.value = OnboardingState.ACCOUNTS
-                    true
-                }
-
-                null -> {
-                    // do nothing, consume back
-                    true
-                }
             }
         }
     }
 
-    // ------------------------------------- Step 0 - Splash ----------------------------------------
     suspend fun splashNext() {
         if (state.value == OnboardingState.SPLASH) {
             delay(1000)
 
-            state.value = OnboardingState.LANGUAGE
+            state.value = OnboardingState.WELCOME
         }
     }
-    // ------------------------------------- Step 0 ----------------------------------------
 
-    // ------------------------------------- Step 1 - Language --------------------------------------
-    /** Applies [language], then shows the terms (in that language) unless already accepted. */
-    suspend fun languageNext(language: AppLanguage) {
-        if (legalRepo.isDisclaimerAccepted()) {
-            state.value = OnboardingState.CHOOSE_PATH
-        } else {
-            nav.navigateTo(DisclaimerScreen)
-        }
+    /** Continuing from the welcome screen accepts the terms it links to. */
+    suspend fun welcomeNext(language: AppLanguage) {
+        legalRepo.setDisclaimerAccepted(accepted = true)
+        state.value = OnboardingState.CURRENCY
         // Recreates the app's screens in the chosen language
         AppLanguage.apply(language)
     }
 
     /**
-     * Starts after the terms when the language is chosen and they are accepted. Opening the
-     * terms clears this ViewModel, so coming back from them starts it afresh.
+     * Skips the welcome screen when it was completed before. Opening some screens clears this
+     * ViewModel, so coming back from them starts it afresh.
      */
     suspend fun skipCompletedSteps() {
         if (state.value == OnboardingState.SPLASH &&
             AppLanguage.current() != AppLanguage.SYSTEM &&
             legalRepo.isDisclaimerAccepted()
         ) {
-            state.value = OnboardingState.CHOOSE_PATH
+            state.value = OnboardingState.CURRENCY
         }
     }
-    // ------------------------------------- Step 1 -------------------------------------------------
 
-    // ------------------------------------- Step 2 - Choose path -----------------------------------
-    fun startImport() {
-        nav.navigateTo(
-            ImportScreen(
-                launchedFromOnboarding = true
-            )
-        )
-    }
-
-    fun importSkip() {
-        state.value = OnboardingState.CURRENCY
+    fun restoreBackup() {
+        nav.navigateTo(ImportScreen(launchedFromOnboarding = true))
     }
 
     fun importFinished(success: Boolean) {
@@ -141,105 +89,31 @@ class OnboardingRouter(
         }
     }
 
-    fun startFresh() {
-        state.value = OnboardingState.CURRENCY
-    }
-    // ------------------------------------- Step 2 -------------------------------------------------
-
-    // ------------------------------------- Step 3 - Currency --------------------------------------
-    suspend fun setBaseCurrencyNext(
-        baseCurrency: KissosCurrency,
-        accountsWithBalance: suspend () -> ImmutableList<AccountBalance>,
-    ) {
-        routeToAccounts(
-            baseCurrency = baseCurrency,
-            accountsWithBalance = accountsWithBalance
-        )
-
+    /** A restored backup brings its own accounts, so setup ends here. */
+    suspend fun currencyNext(baseCurrency: KissosCurrency) {
         if (hasAccounts()) {
-            completeOnboarding(baseCurrency = baseCurrency)
+            completeOnboarding(baseCurrency)
+        } else {
+            state.value = OnboardingState.ACCOUNTS
         }
     }
 
     private suspend fun hasAccounts(): Boolean = ioThread { accountDao.findAll().isNotEmpty() }
-    // ------------------------------------- Step 3 -------------------------------------------------
 
-    // ------------------------------------- Step 4 - Accounts --------------------------------------
-    suspend fun accountsNext() {
-        routeToCategories()
-    }
-
-    suspend fun accountsSkip() {
-        routeToCategories()
-
-        ioThread {
-            preloadDataLogic.preloadAccounts()
-        }
-    }
-    // ------------------------------------- Step 4 -------------------------------------------------
-
-    // ------------------------------------- Step 5 - Categories ------------------------------------
-    suspend fun categoriesNext(baseCurrency: KissosCurrency?) {
-        completeOnboarding(baseCurrency = baseCurrency)
-    }
-
-    suspend fun categoriesSkip(baseCurrency: KissosCurrency?) {
-        completeOnboarding(baseCurrency = baseCurrency)
-
-        ioThread {
-            preloadDataLogic.preloadCategories()
-        }
-    }
-    // ------------------------------------- Step 5 -------------------------------------------------
-
-    // -------------------------------------- Routes ------------------------------------------------
-    private suspend fun routeToAccounts(
-        baseCurrency: KissosCurrency,
-        accountsWithBalance: suspend () -> ImmutableList<AccountBalance>,
-    ) {
-        val accounts = accountsWithBalance()
-        this.accounts.value = accounts
-
-        accountSuggestions.value =
-            preloadDataLogic.accountSuggestions(baseCurrency.code)
-        state.value = OnboardingState.ACCOUNTS
-    }
-
-    private suspend fun routeToCategories() {
-        categories.value =
-            ioThread { categoryRepository.findAll().toImmutableList() }
-        categorySuggestions.value = preloadDataLogic.categorySuggestions()
-
-        state.value = OnboardingState.CATEGORIES
-    }
-
-    private suspend fun completeOnboarding(
-        baseCurrency: KissosCurrency?
-    ) {
+    suspend fun completeOnboarding(baseCurrency: KissosCurrency) {
         sharedPrefs.putBoolean(SharedPrefs.ONBOARDING_COMPLETED, true)
 
-        navigateOutOfOnboarding()
+        nav.resetBackStack()
+        nav.navigateTo(MainScreen)
 
-        // the rest below is not UI stuff so I don't care
         ioThread {
             transactionReminderLogic.scheduleReminder()
 
-            AssetCode.from(baseCurrency?.code ?: KissosCurrency.getDefault().code)
-                .onRight {
-                    syncExchangeRatesUseCase.sync(baseCurrency = it)
-                }
+            AssetCode.from(baseCurrency.code).onRight {
+                syncExchangeRatesUseCase.sync(baseCurrency = it)
+            }
         }
 
-        resetState()
-    }
-
-    private fun resetState() {
         state.value = OnboardingState.SPLASH
     }
-
-    private fun navigateOutOfOnboarding() {
-        nav.resetBackStack()
-        nav.navigateTo(MainScreen)
-    }
-    // -------------------------------------- Routes ------------------------------------------------
 }

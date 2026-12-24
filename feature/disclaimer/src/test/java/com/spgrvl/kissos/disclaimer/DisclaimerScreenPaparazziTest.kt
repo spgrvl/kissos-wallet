@@ -4,7 +4,6 @@ import com.google.testing.junit.testparameterinjector.TestParameter
 import com.google.testing.junit.testparameterinjector.TestParameterInjector
 import com.spgrvl.kissos.ui.testing.PaparazziScreenshotTest
 import com.spgrvl.kissos.ui.testing.PaparazziTheme
-import kotlinx.collections.immutable.toImmutableList
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -15,28 +14,20 @@ class DisclaimerScreenPaparazziTest(
 ) : PaparazziScreenshotTest() {
 
     @Test
-    fun `none checked`() {
+    fun accepted() {
         snapshot(theme) {
             DisclaimerScreenUi(
-                viewState = DisclaimerViewState(
-                    checkboxes = DisclaimerViewModel.LegalCheckboxes,
-                    agreeButtonEnabled = false,
-                ),
+                viewState = DisclaimerViewState(accepted = true),
                 onEvent = {}
             )
         }
     }
 
     @Test
-    fun `all checked`() {
+    fun `not accepted`() {
         snapshot(theme) {
             DisclaimerScreenUi(
-                viewState = DisclaimerViewState(
-                    checkboxes = DisclaimerViewModel.LegalCheckboxes.map {
-                        it.copy(checked = true)
-                    }.toImmutableList(),
-                    agreeButtonEnabled = true,
-                ),
+                viewState = DisclaimerViewState(accepted = false),
                 onEvent = {}
             )
         }

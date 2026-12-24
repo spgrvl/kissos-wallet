@@ -166,18 +166,6 @@ class ImportViewModel @Inject constructor(
         _importStep.value = ImportStep.INSTRUCTIONS
     }
 
-    fun skip(
-        screen: ImportScreen,
-        onboardingViewModel: OnboardingViewModel
-    ) {
-        if (screen.launchedFromOnboarding) {
-            onboardingViewModel.importSkip()
-        }
-
-        nav.back()
-        resetState()
-    }
-
     fun finish(
         screen: ImportScreen,
         onboardingViewModel: OnboardingViewModel

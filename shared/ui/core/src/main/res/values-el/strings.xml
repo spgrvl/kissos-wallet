@@ -133,17 +133,10 @@
     <string name="privacy_policy">Πολιτική απορρήτου</string>
     <string name="what_is_your_name">Πώς σε λένε;</string>
     <string name="enter">Καταχώριση</string>
-    <string name="add_accounts">Προσθήκη λογαριασμών</string>
     <string name="next">Επόμενο</string>
-    <string name="add_categories">Προσθήκη κατηγοριών</string>
-    <string name="suggestions">Προτάσεις</string>
     <string name="set">Ορισμός</string>
     <string name="your_personal_money_manager">Ο προσωπικός σου διαχειριστής χρημάτων</string>
     <string name="import_csv_file">Εισαγωγή αρχείου CSV</string>
-    <string name="from_ivy_or_another_app">από το Kissos, το Ivy Wallet ή άλλη εφαρμογή</string>
-    <string name="importing_another_time_warning">Η εισαγωγή αντιγράφου ασφαλείας από άλλη εφαρμογή μπορεί να πάρει έως 5 λεπτά. Μπορείς πάντα να εισαγάγεις τα δεδομένα σου αργότερα.</string>
-    <string name="import_backup_file">Εισαγωγή αντιγράφου ασφαλείας</string>
-    <string name="start_fresh">Συνέχεια χωρίς εισαγωγή</string>
     <string name="planned_payment_confirm_deletion_description">Η διαγραφή της προγραμματισμένης πληρωμής θα αφαιρέσει όλες τις σχετικές απλήρωτες συναλλαγές, μελλοντικές ή εκπρόθεσμες.</string>
     <string name="set_payment_type">Επιλογή τύπου πληρωμής</string>
     <string name="planned_start_at">Προγραμματισμένη έναρξη</string>
@@ -309,20 +302,6 @@
     <string name="gifts">Δώρα</string>
     <string name="health">Υγεία</string>
     <string name="investments">Επενδύσεις</string>
-    <string name="car">Αυτοκίνητο</string>
-    <string name="work">Δουλειά</string>
-    <string name="restaurant">Εστιατόριο</string>
-    <string name="family">Οικογένεια</string>
-    <string name="social_life">Κοινωνική ζωή</string>
-    <string name="order_food">Delivery φαγητού</string>
-    <string name="travel">Ταξίδια</string>
-    <string name="fitness">Γυμναστική</string>
-    <string name="self_development">Προσωπική ανάπτυξη</string>
-    <string name="clothes">Ρούχα</string>
-    <string name="beauty">Ομορφιά</string>
-    <string name="education">Εκπαίδευση</string>
-    <string name="pet">Κατοικίδια</string>
-    <string name="sports">Αθλητισμός</string>
     <string name="adjust_initial_balance">Όρισε το αρχικό σου υπόλοιπο</string>
     <string name="to_accounts">Στους λογαριασμούς</string>
     <string name="adjust_initial_balance_description">Ας ξεκινήσουμε. Πήγαινε στους «Λογαριασμούς» → πάτησε έναν λογαριασμό → πάτησε το υπόλοιπό του → γράψε το τρέχον υπόλοιπο. Αυτό ήταν!</string>
@@ -366,7 +345,6 @@
     <string name="year">χρόνο</string>
     <string name="transfers_as_income_expense"><![CDATA[Μεταφορές ως έσοδα & έξοδα]]></string>
     <string name="transfers_as_income_expense_description">Οι μεταφορές μεταξύ λογαριασμών μετρούν ως έσοδα ή έξοδα στην οθόνη Λογαριασμών</string>
-    <string name="home_category">Σπίτι</string>
     <string name="generating_report">Δημιουργία αναφοράς…</string>
     <string name="sort_by">Ταξινόμηση κατά</string>
     <string name="skip_all">Παράλειψη όλων</string>
@@ -595,7 +573,7 @@
 
     <!-- User agreement -->
     <string name="agreement_title">Όροι χρήσης</string>
-    <string name="agreement_intro">Πριν ξεκινήσεις, διάβασε και επιβεβαίωσε τα παρακάτω:</string>
+    <string name="agreement_intro">Χρησιμοποιώντας το Kissos, αποδέχεσαι τα παρακάτω:</string>
     <string name="agreement_as_is">Κατανοώ ότι το Kissos είναι δωρεάν λογισμικό ανοιχτού κώδικα που παρέχεται «ως έχει», χωρίς καμία ρητή ή σιωπηρή εγγύηση, και ότι το χρησιμοποιώ αποκλειστικά με δική μου ευθύνη.</string>
     <string name="agreement_data">Κατανοώ ότι το Kissos αποθηκεύει τα δεδομένα μου μόνο σε αυτή τη συσκευή, χωρίς λογαριασμό ή συγχρονισμό στο cloud. Η δημιουργία αντιγράφων ασφαλείας είναι δική μου ευθύνη και οι δημιουργοί δεν ευθύνονται για τυχόν απώλεια δεδομένων.</string>
     <string name="agreement_accuracy">Κατανοώ ότι το Kissos μπορεί να εμφανίσει λανθασμένες ή ελλιπείς πληροφορίες, όπως ποσά, ημερομηνίες και καταστήματα από αποδείξεις, την ΑΑΔΕ ή παρόχους ηλεκτρονικής τιμολόγησης, και θα ελέγχω τα στοιχεία μου πριν βασιστώ σε αυτά. Το Kissos δεν είναι εφαρμογή της ΑΑΔΕ ούτε εγκεκριμένο από αυτήν και δεν αποτελεί επίσημο αρχείο για φορολογικούς σκοπούς.</string>
@@ -659,8 +637,18 @@
     <string name="dismiss">Απόρριψη</string>
     <string name="undo">Αναίρεση</string>
     <string name="detected_payments_review">Έλεγχος</string>
+    <string name="onboarding_welcome_title">Καλώς ήρθες στο Kissos</string>
+    <string name="onboarding_legal">Συνεχίζοντας, αποδέχεσαι τους %1$s και την %2$s.</string>
+    <string name="onboarding_legal_terms">Όρους χρήσης</string>
+    <string name="onboarding_currency_title">Σε ποιο νόμισμα;</string>
+    <string name="onboarding_currency_hint">Σε αυτό θα βλέπεις τα σύνολά σου.</string>
+    <string name="onboarding_restore_backup">Έχεις αντίγραφο ασφαλείας; Επαναφορά</string>
+    <string name="onboarding_accounts_title">Πού έχεις τα χρήματά σου;</string>
+    <string name="onboarding_accounts_hint">Διάλεξε ό,τι έχεις. Αν θέλεις, γράψε και πόσα έχει μέσα τώρα.</string>
+    <string name="onboarding_account_balance">Πόσα έχεις τώρα;</string>
+    <string name="onboarding_add_another">Προσθήκη άλλου</string>
+    <string name="onboarding_backup_hint">Τα δεδομένα σου μένουν μόνο σε αυτό το κινητό. Κράτα αντίγραφα ασφαλείας από τις Ρυθμίσεις.</string>
     <string name="choose_language">Διάλεξε γλώσσα</string>
-    <string name="choose_language_hint">Μπορείς να την αλλάξεις όποτε θέλεις από τις Ρυθμίσεις.</string>
     <string name="language_system">Γλώσσα κινητού</string>
     <string name="import_bank_notifications_off">Οι ειδοποιήσεις τράπεζας είναι απενεργοποιημένες σε αυτό το κινητό. Ενεργοποίησέ τες για να προσθέτεις ξανά πληρωμές με κάρτα από τις εφαρμογές της τράπεζάς σου.</string>
     <string name="import_bank_notifications_off_onboarding">Οι ειδοποιήσεις τράπεζας είναι απενεργοποιημένες σε αυτό το κινητό. Για να προσθέτεις ξανά πληρωμές με κάρτα από τις εφαρμογές της τράπεζάς σου, ενεργοποίησέ τες από την κάρτα στην Αρχική ή από τις Ρυθμίσεις → Ειδοποιήσεις τραπεζών.</string>

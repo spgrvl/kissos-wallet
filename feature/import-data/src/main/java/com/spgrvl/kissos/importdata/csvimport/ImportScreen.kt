@@ -44,12 +44,6 @@ fun BoxWithConstraintsScope.ImportCSVScreen(screen: ImportScreen) {
 
         onChooseImportType = viewModel::setImportType,
         onUploadCSVFile = { viewModel.uploadFile(context) },
-        onSkip = {
-            viewModel.skip(
-                screen = screen,
-                onboardingViewModel = onboardingViewModel
-            )
-        },
         onFinish = {
             viewModel.finish(
                 screen = screen,
@@ -71,24 +65,19 @@ private fun BoxWithConstraintsScope.UI(
 
     onChooseImportType: (ImportType) -> Unit = {},
     onUploadCSVFile: () -> Unit = {},
-    onSkip: () -> Unit = {},
     onFinish: () -> Unit = {},
 ) {
     when (importStep) {
         ImportStep.IMPORT_FROM -> {
             ImportFrom(
-                hasSkip = screen.launchedFromOnboarding,
                 launchedFromOnboarding = screen.launchedFromOnboarding,
-                onSkip = onSkip,
                 onImportFrom = onChooseImportType
             )
         }
 
         ImportStep.INSTRUCTIONS -> {
             ImportInstructions(
-                hasSkip = screen.launchedFromOnboarding,
                 importType = importType!!,
-                onSkip = onSkip,
                 onUploadClick = onUploadCSVFile
             )
         }

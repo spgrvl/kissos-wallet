@@ -49,6 +49,7 @@ import com.spgrvl.kissos.legacy.KissosWalletPreview
 import com.spgrvl.kissos.legacy.rootScreen
 import com.spgrvl.kissos.legacy.utils.drawColoredShadow
 import com.spgrvl.kissos.navigation.AttributionsScreen
+import com.spgrvl.kissos.navigation.DisclaimerScreen
 import com.spgrvl.kissos.navigation.BankNotificationsScreen
 import com.spgrvl.kissos.navigation.ExchangeRatesScreen
 import com.spgrvl.kissos.navigation.FeaturesScreen
@@ -459,6 +460,10 @@ private fun BoxWithConstraintsScope.UI(
 
             Spacer(Modifier.height(12.dp))
 
+            TermsOfUse()
+
+            Spacer(Modifier.height(12.dp))
+
             PrivacyPolicy()
         }
 
@@ -671,6 +676,18 @@ private fun Attributions() {
         iconPadding = 6.dp
     ) {
         nav.navigateTo(AttributionsScreen)
+    }
+}
+
+@Composable
+private fun TermsOfUse() {
+    val nav = navigation()
+    SettingsDefaultButton(
+        icon = R.drawable.ic_vue_edu_note,
+        text = stringResource(R.string.agreement_title),
+        iconPadding = 6.dp
+    ) {
+        nav.navigateTo(DisclaimerScreen)
     }
 }
 
