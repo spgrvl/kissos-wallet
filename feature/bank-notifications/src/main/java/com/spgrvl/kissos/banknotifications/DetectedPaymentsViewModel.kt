@@ -121,10 +121,11 @@ class DetectedPaymentsViewModel @Inject constructor(
 
     @Composable
     override fun uiState(): DetectedPaymentsState {
+        val query by query.collectAsState()
         val state by state.collectAsState(
             DetectedPaymentsState(
                 loading = true,
-                query = query.value,
+                query = query,
                 waiting = persistentListOf(),
                 recent = persistentListOf(),
             )

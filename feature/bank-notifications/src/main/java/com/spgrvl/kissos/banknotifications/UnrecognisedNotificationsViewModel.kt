@@ -71,8 +71,9 @@ class UnrecognisedNotificationsViewModel @Inject constructor(
 
     @Composable
     override fun uiState(): UnrecognisedNotificationsState {
+        val query by query.collectAsState()
         val state by state.collectAsState(
-            UnrecognisedNotificationsState(loading = true, query = query.value, notifications = persistentListOf())
+            UnrecognisedNotificationsState(loading = true, query = query, notifications = persistentListOf())
         )
         return state
     }
