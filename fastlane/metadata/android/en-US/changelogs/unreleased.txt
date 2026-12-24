@@ -3,3 +3,4 @@
 • The icons you pick for accounts and categories show correctly again
 • Simpler setup: fewer screens, each explaining what it is for
 • More iView (iview.gr) receipts can now be read
+• The same purchase announced by two bank apps, or by a receipt and your bank, is no longer added twice

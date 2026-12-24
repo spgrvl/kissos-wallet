@@ -7,6 +7,7 @@ import com.spgrvl.kissos.data.model.CategoryId
 import com.spgrvl.kissos.data.model.Tag
 import com.spgrvl.kissos.data.model.TagId
 import com.spgrvl.kissos.data.model.TransactionId
+import com.spgrvl.kissos.domain.banknotification.SamePurchase
 import com.spgrvl.kissos.legacy.data.EditTransactionDisplayLoan
 import com.spgrvl.kissos.legacy.datamodel.Account
 import com.spgrvl.kissos.wallet.domain.data.CustomExchangeRateState
@@ -16,6 +17,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import java.time.Instant
 import java.time.LocalDateTime
+import java.util.UUID
 
 @Immutable
 data class EditTransactionViewState(
@@ -77,6 +79,13 @@ sealed interface EditTransactionViewEvent {
 
         /** Saves the scanned receipt with this expense, added before, instead of adding a new one. */
         data class AttachToExisting(val transaction: TransactionId) : ReceiptEvent
+
+        /** What's being added is the same purchase as [same]: keeps one expense for both. */
+        data class MarkSame(val same: SamePurchase) : ReceiptEvent
+
+        /** What's being added isn't the purchase it looks the same as, [other]. */
+        @Suppress("DataClassTypedIDs")
+        data class AddAsNew(val other: UUID) : ReceiptEvent
 
         /** [displayName] is null when the user chose not to remember the shop. */
         data class AnswerRememberMerchant(

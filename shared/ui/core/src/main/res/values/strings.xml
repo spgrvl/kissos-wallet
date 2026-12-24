@@ -428,6 +428,8 @@
     <string name="open_it">Open it</string>
     <string name="possible_duplicate_title">Already added?</string>
     <string name="possible_duplicate_description">You already have an expense of the same amount around then:\n\n%1$s\n\nAttach the receipt to it instead of adding a new one?</string>
+    <string name="same_purchase_saved_description">You already have an expense like it:\n\n%1$s\n\nIs it the same purchase?</string>
+    <string name="same_purchase_waiting_description">There\'s also a payment of the same amount waiting to be added:\n\n%1$s\n\nIs it the same purchase?</string>
     <string name="attach_receipt">Attach</string>
     <string name="add_as_new">Add as new</string>
     <string name="bank_notification_origin">Bank notification · %1$s</string>
@@ -623,7 +625,9 @@
     <string name="detected_payment_added_to">Added to %s</string>
     <string name="detected_payment_pick_account">Pick an account to add it to</string>
     <string name="detected_payment_other_currency">In another currency than its account</string>
-    <string name="detected_payment_possible_duplicate">Might already be in Kissos</string>
+    <string name="detected_payment_same_as_saved">Looks like one you already have: %s</string>
+    <string name="detected_payment_same_as_waiting">Looks like the same purchase as: %s</string>
+    <string name="same_purchase">Same purchase</string>
     <string name="detected_payment_added">Added</string>
     <string name="detected_payment_dismissed">Dismissed</string>
     <string name="detected_payment_matched">Same as the payment of %s</string>

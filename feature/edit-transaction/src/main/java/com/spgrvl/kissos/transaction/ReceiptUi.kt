@@ -47,6 +47,7 @@ import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.legacy.legacy.ui.theme.components.OptionUi
 import com.spgrvl.kissos.legacy.legacy.ui.theme.components.OptionsRow
+import com.spgrvl.kissos.domain.banknotification.SamePurchase
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.ui.SupportEmail
 import com.spgrvl.kissos.ui.androidVersion
@@ -74,6 +75,9 @@ sealed interface ReceiptDialog {
 
     /** An expense of the same amount around then may be the same purchase, e.g. added from the bank's notification. */
     data class PossibleDuplicate(val transaction: TransactionId, val summary: String) : ReceiptDialog
+
+    /** A payment from a bank app, or a receipt whose payment is waiting, looks like the same purchase as [same]. */
+    data class MaybeSame(val same: SamePurchase, val summary: String) : ReceiptDialog
 
     /** Asked the first time an expense from this shop is saved. */
     data class RememberMerchant(
@@ -276,13 +280,19 @@ fun BoxWithConstraintsScope.ReceiptDialogs(
         description = stringResource(R.string.possible_duplicate_description, possibleDuplicate?.summary.orEmpty()),
         dismiss = dismiss,
         secondaryActions = {
-            ModalSkip(text = stringResource(R.string.add_as_new), onClick = dismiss)
+            ModalSkip(text = stringResource(R.string.add_as_new)) {
+                possibleDuplicate?.let {
+                    onEvent(EditTransactionViewEvent.ReceiptEvent.AddAsNew(it.transaction.value))
+                }
+            }
         },
     ) {
         ModalPositiveButton(text = stringResource(R.string.attach_receipt), iconStart = R.drawable.ic_check) {
             possibleDuplicate?.let { onEvent(EditTransactionViewEvent.ReceiptEvent.AttachToExisting(it.transaction)) }
         }
     }
+
+    MaybeSameModal(dialog = dialog as? ReceiptDialog.MaybeSame, dismiss = dismiss, onEvent = onEvent)
 
     RememberMerchantModal(
         dialog = dialog as? ReceiptDialog.RememberMerchant,
@@ -292,6 +302,33 @@ fun BoxWithConstraintsScope.ReceiptDialogs(
             onEvent(EditTransactionViewEvent.ReceiptEvent.AnswerRememberMerchant(displayName, category))
         },
     )
+}
+
+@Composable
+private fun BoxWithConstraintsScope.MaybeSameModal(
+    dialog: ReceiptDialog.MaybeSame?,
+    dismiss: () -> Unit,
+    onEvent: (EditTransactionViewEvent.ReceiptEvent) -> Unit,
+) {
+    val description = when (dialog?.same) {
+        is SamePurchase.Announced -> R.string.same_purchase_waiting_description
+        else -> R.string.same_purchase_saved_description
+    }
+    MessageModal(
+        visible = dialog != null,
+        title = stringResource(R.string.possible_duplicate_title),
+        description = stringResource(description, dialog?.summary.orEmpty()),
+        dismiss = dismiss,
+        secondaryActions = {
+            ModalSkip(text = stringResource(R.string.add_as_new)) {
+                dialog?.let { onEvent(EditTransactionViewEvent.ReceiptEvent.AddAsNew(it.same.id)) }
+            }
+        },
+    ) {
+        ModalPositiveButton(text = stringResource(R.string.same_purchase), iconStart = R.drawable.ic_check) {
+            dialog?.let { onEvent(EditTransactionViewEvent.ReceiptEvent.MarkSame(it.same)) }
+        }
+    }
 }
 
 @Composable

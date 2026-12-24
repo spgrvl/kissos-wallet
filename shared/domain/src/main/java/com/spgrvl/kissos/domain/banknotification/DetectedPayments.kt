@@ -20,7 +20,10 @@ import com.spgrvl.kissos.data.model.primitive.PositiveDouble
 import com.spgrvl.kissos.data.repository.AccountRepository
 import com.spgrvl.kissos.data.repository.TransactionRepository
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.Duration
+import java.time.Instant
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -35,17 +38,20 @@ data class PaymentDraft(
     /** The account the app's payments go to; null if the user hasn't picked one. */
     val account: Account?,
     /**
-     * There's already an expense of the same amount around then, in any account, e.g. from a scanned receipt
-     * that was saved as cash; or, for an
-     * account debit, the bank announced a payment to the same payee shortly before (e.g. a fuel pre-authorisation
+     * What it may be the same purchase as: an expense of the same amount around then, in any account, e.g. from a
+     * scanned receipt that was saved as cash; a payment of the same amount still waiting, e.g. from another bank app;
+     * or, for an account debit, a payment to the same payee announced shortly before (e.g. a fuel pre-authorisation
      * booked for another amount).
      */
-    val possibleDuplicate: Boolean,
+    val sameAs: SamePurchase?,
 ) {
+    /** Whether it can be added as it is, once the user has said it's a purchase of its own. */
+    val canAddAsNew: Boolean
+        get() = account != null && account.asset.code == payment.currency && payment.direction == OUT
+
     /** Whether it can be added without the user looking at it first. */
     val canAddDirectly: Boolean
-        get() = account != null && account.asset.code == payment.currency &&
-            payment.direction == OUT && !possibleDuplicate
+        get() = canAddAsNew && sameAs == null
 
     companion object {
         const val OUT = "OUT"
@@ -61,6 +67,9 @@ class DetectedPayments @Inject constructor(
     private val transactionRepository: TransactionRepository,
     private val timeProvider: TimeProvider,
 ) {
+    /** One change at a time, so two apps announcing the same purchase together never both add it. */
+    private val changing = Mutex()
+
     suspend fun find(id: UUID): DetectedPaymentEntity? = dao.findPayment(id)
 
     /** The detected payment an expense was added from, if it was. */
@@ -71,20 +80,33 @@ class DetectedPayments @Inject constructor(
     suspend fun origin(transactionId: UUID): String? = dao.findOrigin(transactionId)?.sourcePackage
 
     suspend fun draft(payment: DetectedPaymentEntity): PaymentDraft {
-        val app = prefs.apps.first().find { it.packageName == payment.sourcePackage }
-        val account = app?.account?.let { accountRepository.findById(AccountId(it)) }
-        val payee = payment.payee?.let { dao.findPayee(normalisedPayee(it)) }
+        val others = dao.findMatchedTo(payment.id)
+        // The other app that announced it may have an account when its own doesn't
+        val account = accountOf(payment.sourcePackage) ?: others.firstNotNullOfOrNull { accountOf(it.sourcePackage) }
+        val payeeName = payeeName(payment, others)
+        val payee = payeeName?.let { dao.findPayee(normalisedPayee(it)) }
         val hintCategory = payment.categoryHint
             ?.let { dao.findCategoryHint(payment.sourcePackage, it) }
             ?.categoryId
         return PaymentDraft(
             payment = payment,
-            title = payee?.title ?: payment.payee,
+            title = payee?.title ?: payeeName,
             categoryId = (payee?.categoryId ?: hintCategory)?.let(::CategoryId),
             account = account,
-            possibleDuplicate = hasSimilarExpense(payment) || hasPaymentToSamePayee(payment),
+            sameAs = if (payment.status == DetectedPaymentStatus.NEW) samePurchase(payment) else null,
         )
     }
+
+    private suspend fun accountOf(packageName: String): Account? =
+        prefs.apps.first().find { it.packageName == packageName }
+            ?.account
+            ?.let { accountRepository.findById(AccountId(it)) }
+
+    /** The shop: Curve's own notification names it better than the card it charged ("CRV*TEST SHO"). */
+    private fun payeeName(payment: DetectedPaymentEntity, others: List<DetectedPaymentEntity>): String? =
+        others.takeIf { payment.isChargedByCurve() }
+            ?.firstNotNullOfOrNull { other -> other.payee.takeIf { other.isFromCurve() } }
+            ?: payment.payee
 
     /**
      * For an account debit: the payment the bank announced before it that it's the same as, i.e. from the same app,
@@ -105,10 +127,78 @@ class DetectedPayments @Inject constructor(
             )
         }
 
-    /** @return false if it was already handled, or it needs the user to look at it first. */
-    suspend fun add(id: UUID): Boolean {
-        val draft = dao.findPayment(id)?.takeIf { it.status == DetectedPaymentStatus.NEW }?.let { draft(it) }
-        val account = draft?.account?.takeIf { draft.canAddDirectly }
+    /**
+     * Keeps a new payment. Curve charges another card, whose bank announces the same purchase as "CRV*…": the two
+     * are kept as one, waiting under the card's payment unless Curve's was already added.
+     * @return the payment to add or ask about, or null if there's nothing new: it was seen before, e.g. the
+     * notification was updated or Kissos reconnected, or it's the same as one already added.
+     */
+    suspend fun receive(detected: DetectedPaymentEntity): DetectedPaymentEntity? = changing.withLock {
+        // An account debit for a card payment detected before is the same payment: kept as matched, quietly
+        val earlier = matchingPayment(detected)
+        if (earlier != null) {
+            dao.insertPayment(
+                detected.copy(status = DetectedPaymentStatus.MATCHED, matchedPaymentId = earlier.id)
+            )
+            return@withLock null
+        }
+        if (dao.insertPayment(detected) == ALREADY_KEPT) return@withLock null
+        // As it was saved: its times lose some precision
+        val saved = dao.findPayment(detected.id) ?: detected
+        mergeCurve(saved).takeIf { it.status == DetectedPaymentStatus.NEW }
+    }
+
+    /**
+     * Merges the waiting payments that Curve and the card it charged both announced, e.g. before Kissos knew how to.
+     * @return the payments that don't wait any more
+     */
+    suspend fun mergeWaiting(): List<UUID> = changing.withLock {
+        val waiting = dao.observePayments(DetectedPaymentStatus.NEW).first()
+        waiting.forEach { payment ->
+            dao.findPayment(payment.id)
+                ?.takeIf { it.status == DetectedPaymentStatus.NEW }
+                ?.let { mergeCurve(it) }
+        }
+        waiting.map { it.id }.filter { dao.findPayment(it)?.status == DetectedPaymentStatus.MATCHED }
+    }
+
+    /** @return the payment that stands for the purchase: [payment] itself, or the other app's. */
+    private suspend fun mergeCurve(payment: DetectedPaymentEntity): DetectedPaymentEntity {
+        val other = curveCounterpart(payment) ?: return payment
+        val (curve, card) = if (payment.isFromCurve()) payment to other else other to payment
+        val kept = if (curve.status == DetectedPaymentStatus.ADDED) curve else card
+        val merged = if (kept.id == curve.id) card else curve
+        dao.match(merged.id, kept.id, kept.transactionId)
+        return kept
+    }
+
+    /** For a Curve payment, the one of the card it charged, and the other way round; each has one at most. */
+    private suspend fun curveCounterpart(payment: DetectedPaymentEntity): DetectedPaymentEntity? {
+        val fromCurve = payment.isFromCurve()
+        if (!fromCurve && !payment.isChargedByCurve()) return null
+        return dao.findSimilarPayments(
+            currency = payment.currency,
+            direction = payment.direction,
+            amount = payment.amount,
+            from = payment.postedAt - SAME_MOMENT,
+            to = payment.postedAt + SAME_MOMENT,
+        )
+            .filter { if (fromCurve) it.isChargedByCurve() else it.isFromCurve() }
+            // One of the two must still wait: two that were added are up to the user
+            .filter { it.isWaiting() || it.status == DetectedPaymentStatus.ADDED && payment.isWaiting() }
+            .filter { dao.findMatchedTo(it.id).none { match -> match.isChargedByCurve() || match.isFromCurve() } }
+            .minByOrNull { Duration.between(it.postedAt, payment.postedAt).abs() }
+    }
+
+    /**
+     * @param asNew the user said it's a purchase of its own, not the one it looks the same as.
+     * @return false if it was already handled, or it needs the user to look at it first.
+     */
+    suspend fun add(id: UUID, asNew: Boolean = false): Boolean = changing.withLock { addWaiting(id, asNew) }
+
+    private suspend fun addWaiting(id: UUID, asNew: Boolean): Boolean {
+        val draft = dao.findPayment(id)?.takeIf { it.isWaiting() }?.let { draft(it) }
+        val account = draft?.account?.takeIf { draft.canAddDirectly || asNew && draft.canAddAsNew }
         val amount = draft?.payment?.amount?.let { PositiveDouble.from(it).getOrNull() }
         if (account == null || amount == null) return false
         val payment = draft.payment
@@ -139,6 +229,49 @@ class DetectedPayments @Inject constructor(
         dao.saveOrigin(TransactionOriginEntity(transactionId, payment.sourcePackage))
     }
 
+    /**
+     * The user said it's the same purchase as what it looks like: nothing to add, that one stands for both.
+     * @return false if it was already handled, or there's nothing like it any more.
+     */
+    suspend fun markSame(id: UUID): Boolean = changing.withLock {
+        val payment = dao.findPayment(id)?.takeIf { it.isWaiting() }
+        val same = payment?.let { samePurchase(it) }
+        when (same) {
+            is SamePurchase.Announced -> dao.match(id, same.payment.id, same.payment.transactionId)
+            is SamePurchase.Saved -> matchToExpense(payment, same.expense.id.value)
+            null -> Unit
+        }
+        same != null
+    }
+
+    /** As [markSame], for an expense the user chose. */
+    suspend fun markSame(id: UUID, expense: TransactionId) {
+        changing.withLock {
+            dao.findPayment(id)?.takeIf { it.isWaiting() }?.let { matchToExpense(it, expense.value) }
+        }
+    }
+
+    /** The user is adding [into] and said that the waiting payment [id] is the same purchase. */
+    suspend fun mergeInto(id: UUID, into: UUID) {
+        changing.withLock {
+            if (dao.findPayment(id)?.isWaiting() == true) dao.match(id, into, null)
+        }
+    }
+
+    private suspend fun matchToExpense(payment: DetectedPaymentEntity, transactionId: UUID) {
+        dao.match(payment.id, dao.findPaymentByTransaction(transactionId)?.id, transactionId)
+        // E.g. a receipt's expense, which now also shows the app that announced it
+        if (dao.findOrigin(transactionId) == null) {
+            dao.saveOrigin(TransactionOriginEntity(transactionId, payment.sourcePackage))
+        }
+    }
+
+    /** The waiting payments of this amount between [from] and [to], e.g. for a scanned receipt. */
+    suspend fun waiting(amount: Double, currency: String, from: Instant, to: Instant): List<SamePurchase.Announced> =
+        dao.findSimilarPayments(currency, PaymentDraft.OUT, amount, from, to)
+            .filter { it.isWaiting() }
+            .map { announced(it) }
+
     suspend fun dismiss(id: UUID) {
         dao.setStatus(id, DetectedPaymentStatus.DISMISSED, null)
     }
@@ -148,6 +281,10 @@ class DetectedPayments @Inject constructor(
         val payment = dao.findPayment(id) ?: return
         if (payment.status == DetectedPaymentStatus.MATCHED) {
             dao.unmatch(id)
+            payment.transactionId
+                // The expense only had this payment's app as its origin
+                ?.takeIf { dao.findPaymentByTransaction(it) == null }
+                ?.let { dao.deleteOrigin(it) }
             return
         }
         payment.transactionId?.let {
@@ -163,7 +300,7 @@ class DetectedPayments @Inject constructor(
      */
     suspend fun learn(payment: DetectedPaymentEntity, title: String?, categoryId: UUID?) {
         val now = timeProvider.utcNow()
-        val payee = payment.payee
+        val payee = payeeName(payment, dao.findMatchedTo(payment.id))
         val name = title?.trim()?.ifEmpty { null }
         if (payee != null && name != null) {
             dao.savePayee(PayeeMemoryEntity(normalisedPayee(payee), name, categoryId, now))
@@ -174,28 +311,74 @@ class DetectedPayments @Inject constructor(
         }
     }
 
-    private suspend fun hasSimilarExpense(payment: DetectedPaymentEntity): Boolean =
+    private suspend fun samePurchase(payment: DetectedPaymentEntity): SamePurchase? =
+        similarExpense(payment)?.let(SamePurchase::Saved)
+            ?: (paymentToSamePayee(payment) ?: similarWaiting(payment))?.let { announced(it) }
+
+    private suspend fun announced(payment: DetectedPaymentEntity): SamePurchase.Announced =
+        SamePurchase.Announced(payment, payeeName(payment, dao.findMatchedTo(payment.id)))
+
+    private suspend fun similarExpense(payment: DetectedPaymentEntity): Expense? =
         transactionRepository.findAllBetween(
             startDate = payment.postedAt - DUPLICATE_WINDOW,
             endDate = payment.postedAt + DUPLICATE_WINDOW,
-        ).any {
-            it is Expense && it.value.asset.code == payment.currency &&
-                abs(it.value.amount.value - payment.amount) < CENT / 2
-        }
+        )
+            .filterIsInstance<Expense>()
+            .filter {
+                it.value.asset.code == payment.currency && abs(it.value.amount.value - payment.amount) < CENT / 2
+            }
+            .minByOrNull { Duration.between(it.time, payment.postedAt).abs() }
 
-    /** An unmatched account debit with the same payee as a payment shortly before it, whatever the amount. */
-    private suspend fun hasPaymentToSamePayee(debit: DetectedPaymentEntity): Boolean {
+    /**
+     * A payment of the same amount announced before it and still waiting. Only the later of the two is asked about,
+     * so the first one can still be added with one tap.
+     */
+    private suspend fun similarWaiting(payment: DetectedPaymentEntity): DetectedPaymentEntity? =
+        dao.findSimilarPayments(
+            currency = payment.currency,
+            direction = payment.direction,
+            amount = payment.amount,
+            from = payment.postedAt - DUPLICATE_WINDOW,
+            to = payment.postedAt,
+        )
+            .filter { it.id != payment.id && it.isWaiting() }
+            .filter { ORDER.compare(it, payment) < 0 && mayBeTheSame(it, payment) }
+            .maxWithOrNull(ORDER)
+
+    /** The same app announces a purchase twice at once if ever, while a daily coffee costs the same every day. */
+    private fun mayBeTheSame(earlier: DetectedPaymentEntity, later: DetectedPaymentEntity): Boolean =
+        earlier.sourcePackage != later.sourcePackage ||
+            Duration.between(earlier.postedAt, later.postedAt) <= SAME_MOMENT &&
+            earlier.payee?.let(::normalisedPayee) == later.payee?.let(::normalisedPayee)
+
+    /** For an unmatched account debit: a payment to the same payee shortly before it, whatever the amount. */
+    private suspend fun paymentToSamePayee(debit: DetectedPaymentEntity): DetectedPaymentEntity? {
         val payee = debit.payee?.let(::normalisedPayee)
-        if (debit.kind != DetectedPaymentKind.ACCOUNT_DEBIT || payee.isNullOrEmpty()) return false
-        return dao.findPayments(debit.sourcePackage, debit.postedAt - DEBIT_DELAY, debit.postedAt).any { earlier ->
+        if (debit.kind != DetectedPaymentKind.ACCOUNT_DEBIT || payee.isNullOrEmpty()) return null
+        return dao.findPayments(debit.sourcePackage, debit.postedAt - DEBIT_DELAY, debit.postedAt).find { earlier ->
             val other = earlier.payee?.let(::normalisedPayee)
             // The debit's description can be shorter or longer than the card terminal's name
             !other.isNullOrEmpty() && (other.startsWith(payee) || payee.startsWith(other))
         }
     }
 
+    private fun DetectedPaymentEntity.isWaiting(): Boolean = status == DetectedPaymentStatus.NEW
+
+    private fun DetectedPaymentEntity.isFromCurve(): Boolean = sourcePackage == SupportedBankApps.CURVE
+
+    /** Curve charged this card for a purchase, e.g. "CRV*TEST SHOP". */
+    private fun DetectedPaymentEntity.isChargedByCurve(): Boolean =
+        !isFromCurve() && payee?.trimStart()?.startsWith(CURVE_CHARGE, ignoreCase = true) == true
+
     companion object {
         private val DUPLICATE_WINDOW: Duration = Duration.ofDays(1)
+
+        /** How far apart notifications about the same payment come. */
+        private val SAME_MOMENT: Duration = Duration.ofMinutes(10)
+        private const val CURVE_CHARGE = "CRV*"
+        private const val ALREADY_KEPT = -1L
+        private val ORDER: Comparator<DetectedPaymentEntity> =
+            compareBy({ it.postedAt }, { it.createdAt }, { it.id })
 
         /** How long after a card payment its account debit can come: days, more over a weekend or a holiday. */
         val DEBIT_DELAY: Duration = Duration.ofDays(7)

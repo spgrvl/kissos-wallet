@@ -14,6 +14,7 @@ import com.spgrvl.kissos.data.db.dao.write.BankNotificationDao
 import com.spgrvl.kissos.data.db.entity.DetectedPaymentEntity
 import com.spgrvl.kissos.data.db.entity.DetectedPaymentStatus
 import com.spgrvl.kissos.domain.banknotification.DetectedPaymentNotifications
+import com.spgrvl.kissos.domain.banknotification.DetectedPaymentRefresher
 import com.spgrvl.kissos.domain.banknotification.DetectedPayments
 import com.spgrvl.kissos.navigation.EditTransactionScreen
 import com.spgrvl.kissos.navigation.Navigation
@@ -47,6 +48,12 @@ data class DetectedPaymentUi(
     val details: String,
     val status: DetectedPaymentStatus,
     val canAddDirectly: Boolean,
+    /** Whether it looks the same as another purchase, and the user has to say if it is. */
+    val maybeSame: Boolean,
+    /** Whether it can be added as it is when it isn't the same. */
+    val canAddAsNew: Boolean,
+    /** Why it can't be added with one tap, e.g. it needs an account. */
+    val reason: String?,
     /** For an account debit matched to an earlier payment: when that payment was, e.g. "21 Nov 2026, 14:47". */
     val matchedPaymentTime: String?,
     /** What Kissos read from the notification, for a report to support. Not translated. */
@@ -56,6 +63,8 @@ data class DetectedPaymentUi(
 @Suppress("DataClassTypedIDs")
 sealed interface DetectedPaymentsEvent {
     data class Add(val id: UUID) : DetectedPaymentsEvent
+    data class AddAsNew(val id: UUID) : DetectedPaymentsEvent
+    data class MarkSame(val id: UUID) : DetectedPaymentsEvent
     data class Edit(val id: UUID) : DetectedPaymentsEvent
     data class Dismiss(val id: UUID) : DetectedPaymentsEvent
     data class Undo(val id: UUID) : DetectedPaymentsEvent
@@ -68,6 +77,7 @@ class DetectedPaymentsViewModel @Inject constructor(
     private val context: Context,
     private val dao: BankNotificationDao,
     private val payments: DetectedPayments,
+    private val refresher: DetectedPaymentRefresher,
     private val nav: Navigation,
     private val timeConverter: TimeConverter,
 ) : ComposeViewModel<DetectedPaymentsState, DetectedPaymentsEvent>() {
@@ -91,6 +101,10 @@ class DetectedPaymentsViewModel @Inject constructor(
         viewModelScope.launch {
             when (event) {
                 is DetectedPaymentsEvent.Add -> if (payments.add(event.id)) cancelNotification(event.id)
+                is DetectedPaymentsEvent.AddAsNew ->
+                    if (payments.add(event.id, asNew = true)) cancelNotification(event.id)
+
+                is DetectedPaymentsEvent.MarkSame -> if (payments.markSame(event.id)) cancelNotification(event.id)
                 is DetectedPaymentsEvent.Edit -> nav.navigateTo(
                     EditTransactionScreen(
                         initialTransactionId = null,
@@ -106,6 +120,7 @@ class DetectedPaymentsViewModel @Inject constructor(
 
                 is DetectedPaymentsEvent.Undo -> payments.undo(event.id)
             }
+            refresher.refresh()
         }
     }
 
@@ -120,6 +135,10 @@ class DetectedPaymentsViewModel @Inject constructor(
             details = listOf(app, time(payment)).joinToString(" · "),
             status = payment.status,
             canAddDirectly = draft.canAddDirectly,
+            maybeSame = draft.sameAs != null,
+            canAddAsNew = draft.canAddAsNew,
+            reason = DetectedPaymentNotifier.reason(context, draft)
+                .takeIf { payment.status == DetectedPaymentStatus.NEW },
             matchedPaymentTime = payment.matchedPaymentId?.let { dao.findPayment(it) }?.let(::time),
             reportDetails = listOf(
                 "$app (${payment.sourcePackage}) · ${payment.postedAt}",
@@ -153,9 +172,24 @@ internal val previewPaymentsState = DetectedPaymentsState(
             "€24.62 · Test Pharmacy",
             "Revolut · 21 Nov 2026, 14:02",
             DetectedPaymentStatus.NEW,
-            true,
-            null,
-            "",
+            canAddDirectly = true,
+            maybeSame = false,
+            canAddAsNew = true,
+            reason = null,
+            matchedPaymentTime = null,
+            reportDetails = "",
+        ),
+        DetectedPaymentUi(
+            UUID.randomUUID(),
+            "€12.50 · Test Shop",
+            "Magenta Pay · 21 Nov 2026, 13:40",
+            DetectedPaymentStatus.NEW,
+            canAddDirectly = false,
+            maybeSame = true,
+            canAddAsNew = true,
+            reason = "Looks like one you already have: Test Shop · 21 Nov, 13:38",
+            matchedPaymentTime = null,
+            reportDetails = "",
         ),
     ),
     recent = persistentListOf(
@@ -164,9 +198,12 @@ internal val previewPaymentsState = DetectedPaymentsState(
             "€8.80 · Pizza Test",
             "Magenta Pay · 20 Nov 2026, 21:02",
             DetectedPaymentStatus.ADDED,
-            false,
-            null,
-            "",
+            canAddDirectly = false,
+            maybeSame = false,
+            canAddAsNew = true,
+            reason = null,
+            matchedPaymentTime = null,
+            reportDetails = "",
         ),
     ),
 )
