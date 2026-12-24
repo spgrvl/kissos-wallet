@@ -69,6 +69,13 @@ class BankNotificationPrefs @Inject constructor(
     /** Whether to keep the notifications no parser understood, for a week, so the user can report them. */
     val keepUnparsed: Flow<Boolean> = dataStore.data.map { it[KEEP_UNPARSED] ?: false }.distinctUntilChanged()
 
+    /** Whether the payments that Curve and its card both announced before Kissos merged them were merged. */
+    val curveMerged: Flow<Boolean> = dataStore.data.map { it[CURVE_MERGED] ?: false }.distinctUntilChanged()
+
+    suspend fun setCurveMerged() {
+        dataStore.edit { it[CURVE_MERGED] = true }
+    }
+
     /** @param now so that notifications from before turning it on aren't read, e.g. those still shown. */
     suspend fun setEnabled(enabled: Boolean, now: Instant) {
         dataStore.edit {
@@ -99,6 +106,7 @@ class BankNotificationPrefs @Inject constructor(
         val ENABLED = booleanPreferencesKey("bank_notifications_enabled")
         val APPS = stringPreferencesKey("bank_notifications_apps")
         val KEEP_UNPARSED = booleanPreferencesKey("bank_notifications_keep_unparsed")
+        val CURVE_MERGED = booleanPreferencesKey("bank_notifications_curve_merged")
         val ENABLED_AT = longPreferencesKey("bank_notifications_enabled_at")
     }
 }

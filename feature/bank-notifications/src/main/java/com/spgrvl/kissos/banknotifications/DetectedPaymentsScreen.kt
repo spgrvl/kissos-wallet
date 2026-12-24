@@ -7,8 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,6 +39,7 @@ import com.spgrvl.kissos.legacy.KissosWalletPreview
 import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.navigation.screenScopedViewModel
 import com.spgrvl.kissos.ui.R
+import com.spgrvl.kissos.wallet.ui.theme.Orange
 import com.spgrvl.kissos.ui.androidVersion
 import com.spgrvl.kissos.ui.kissosVersion
 import com.spgrvl.kissos.wallet.ui.theme.components.BackBottomBar
@@ -87,13 +88,24 @@ private fun BoxWithConstraintsScope.UI(
             }
             items(items = state.waiting, key = { "waiting-${it.id}" }) { payment ->
                 Payment(payment, onClick = { reporting = payment }) {
+                    if (payment.maybeSame) {
+                        Action(stringResource(R.string.same_purchase), UI.colors.green) {
+                            onEvent(DetectedPaymentsEvent.MarkSame(payment.id))
+                        }
+                    }
                     if (payment.canAddDirectly) {
                         Action(stringResource(R.string.add), UI.colors.green) {
                             onEvent(DetectedPaymentsEvent.Add(payment.id))
                         }
+                    } else if (payment.canAddAsNew) {
+                        Action(stringResource(R.string.add_as_new), UI.colors.pureInverse) {
+                            onEvent(DetectedPaymentsEvent.AddAsNew(payment.id))
+                        }
                     }
-                    Action(stringResource(R.string.edit), UI.colors.pureInverse) {
-                        onEvent(DetectedPaymentsEvent.Edit(payment.id))
+                    if (!payment.maybeSame || !payment.canAddAsNew) {
+                        Action(stringResource(R.string.edit), UI.colors.pureInverse) {
+                            onEvent(DetectedPaymentsEvent.Edit(payment.id))
+                        }
                     }
                     Action(stringResource(R.string.dismiss), UI.colors.red) {
                         onEvent(DetectedPaymentsEvent.Dismiss(payment.id))
@@ -113,8 +125,7 @@ private fun BoxWithConstraintsScope.UI(
             items(items = state.recent, key = { "recent-${it.id}" }) { payment ->
                 Payment(payment, onClick = { reporting = payment }) {
                     Text(
-                        // Leaves room for Undo when the text is long
-                        modifier = Modifier.weight(1f, fill = false).padding(end = 16.dp),
+                        modifier = Modifier.align(Alignment.CenterVertically).padding(end = 16.dp),
                         text = when (payment.status) {
                             DetectedPaymentStatus.ADDED -> stringResource(R.string.detected_payment_added)
                             // An account debit for a payment already detected (e.g. Eurobank's, days later)
@@ -166,7 +177,7 @@ private fun report(context: Context, payment: DetectedPaymentUi) {
 private fun Payment(
     payment: DetectedPaymentUi,
     onClick: () -> Unit,
-    actions: @Composable RowScope.() -> Unit,
+    actions: @Composable FlowRowScope.() -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -183,7 +194,16 @@ private fun Payment(
             text = payment.details,
             style = UI.typo.nB2.style(color = UI.colors.mediumInverse, fontWeight = FontWeight.Normal)
         )
-        Row(verticalAlignment = Alignment.CenterVertically) { actions() }
+        payment.reason?.let {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                modifier = Modifier.padding(end = 16.dp),
+                text = it,
+                style = UI.typo.nB2.style(color = Orange, fontWeight = FontWeight.Normal)
+            )
+        }
+        // Wraps when the buttons don't fit, e.g. with large text
+        FlowRow { actions() }
     }
 }
 

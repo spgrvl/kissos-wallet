@@ -428,6 +428,8 @@
     <string name="open_it">Άνοιγμα</string>
     <string name="possible_duplicate_title">Μήπως το έχεις ήδη;</string>
     <string name="possible_duplicate_description">Έχεις ήδη έξοδο με το ίδιο ποσό εκείνη την ώρα:\n\n%1$s\n\nΘες να του επισυνάψεις την απόδειξη αντί να προσθέσεις νέο;</string>
+    <string name="same_purchase_saved_description">Έχεις ήδη ένα παρόμοιο έξοδο:\n\n%1$s\n\nΕίναι η ίδια αγορά;</string>
+    <string name="same_purchase_waiting_description">Υπάρχει και μια πληρωμή με το ίδιο ποσό σε αναμονή:\n\n%1$s\n\nΕίναι η ίδια αγορά;</string>
     <string name="attach_receipt">Επισύναψη</string>
     <string name="add_as_new">Πρόσθεσε νέο</string>
     <string name="bank_notification_origin">Ειδοποίηση τράπεζας · %1$s</string>
@@ -623,7 +625,9 @@
     <string name="detected_payment_added_to">Προστέθηκε σε %s</string>
     <string name="detected_payment_pick_account">Διάλεξε λογαριασμό για να την προσθέσεις</string>
     <string name="detected_payment_other_currency">Σε άλλο νόμισμα από τον λογαριασμό της</string>
-    <string name="detected_payment_possible_duplicate">Ίσως υπάρχει ήδη στο Kissos</string>
+    <string name="detected_payment_same_as_saved">Μοιάζει με έξοδο που έχεις ήδη: %s</string>
+    <string name="detected_payment_same_as_waiting">Μοιάζει με την ίδια αγορά: %s</string>
+    <string name="same_purchase">Ίδια αγορά</string>
     <string name="detected_payment_added">Προστέθηκε</string>
     <string name="detected_payment_dismissed">Απορρίφθηκε</string>
     <string name="detected_payment_matched">Ίδια με την πληρωμή της %s</string>

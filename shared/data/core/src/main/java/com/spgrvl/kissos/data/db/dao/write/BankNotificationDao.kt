@@ -25,7 +25,11 @@ interface BankNotificationDao {
     @Query("SELECT * FROM detected_payments WHERE id = :id")
     suspend fun findPayment(id: UUID): DetectedPaymentEntity?
 
-    @Query("SELECT * FROM detected_payments WHERE transactionId = :transactionId")
+    /** The payment it was added from first, then any that was found to be the same purchase. */
+    @Query(
+        "SELECT * FROM detected_payments WHERE transactionId = :transactionId " +
+            "ORDER BY CASE status WHEN 'ADDED' THEN 0 ELSE 1 END LIMIT 1"
+    )
     suspend fun findPaymentByTransaction(transactionId: UUID): DetectedPaymentEntity?
 
     @Query("SELECT COUNT(*) FROM detected_payments WHERE status = :status")
@@ -41,15 +45,39 @@ interface BankNotificationDao {
     @Query("UPDATE detected_payments SET status = :status, transactionId = :transactionId WHERE id = :id")
     suspend fun setStatus(id: UUID, status: DetectedPaymentStatus, transactionId: UUID?)
 
+    /** It's the same purchase as another payment, as an expense already added, or as both. */
+    @Query(
+        "UPDATE detected_payments SET status = 'MATCHED', matchedPaymentId = :matchedPaymentId, " +
+            "transactionId = :transactionId WHERE id = :id"
+    )
+    suspend fun match(id: UUID, matchedPaymentId: UUID?, transactionId: UUID?)
+
+    @Query("SELECT * FROM detected_payments WHERE matchedPaymentId = :id")
+    suspend fun findMatchedTo(id: UUID): List<DetectedPaymentEntity>
+
+    /** The payments of this amount between [from] and [to], from any app. */
+    @Query(
+        "SELECT * FROM detected_payments WHERE currency = :currency AND direction = :direction " +
+            "AND ABS(amount - :amount) < 0.005 AND postedAt BETWEEN :from AND :to"
+    )
+    suspend fun findSimilarPayments(
+        currency: String,
+        direction: String,
+        amount: Double,
+        from: Instant,
+        to: Instant,
+    ): List<DetectedPaymentEntity>
+
     /**
-     * The earliest payment from [sourcePackage] of this amount between [from] and [to] that no account debit is
-     * matched to yet, whatever the user did with it.
+     * The earliest payment from [sourcePackage] of this amount between [from] and [to] that no account debit of the
+     * same app is matched to yet, whatever the user did with it.
      */
     @Query(
         "SELECT * FROM detected_payments WHERE sourcePackage = :sourcePackage AND kind = 'PAYMENT' " +
             "AND direction = :direction AND currency = :currency AND ABS(amount - :amount) < 0.005 " +
             "AND postedAt BETWEEN :from AND :to " +
-            "AND id NOT IN (SELECT matchedPaymentId FROM detected_payments WHERE matchedPaymentId IS NOT NULL) " +
+            "AND id NOT IN (SELECT matchedPaymentId FROM detected_payments " +
+            "WHERE matchedPaymentId IS NOT NULL AND sourcePackage = :sourcePackage) " +
             "ORDER BY postedAt ASC LIMIT 1"
     )
     suspend fun findUnmatchedPayment(

@@ -493,6 +493,8 @@ private fun BoxWithConstraintsScope.UI(
                 screen.scanReceipt -> scanReceipt()
                 // Already scanned: the amount comes from the QR code
                 screen.receiptQrText != null -> Unit
+                // Filled in from the notification, and the keypad would cover a question about it
+                screen.detectedPaymentId != null -> Unit
                 else -> amountModalShown = true
             }
         }

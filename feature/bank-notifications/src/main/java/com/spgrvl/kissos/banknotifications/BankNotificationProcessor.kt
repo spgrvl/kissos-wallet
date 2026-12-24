@@ -10,6 +10,7 @@ import com.spgrvl.kissos.data.db.entity.DetectedPaymentKind
 import com.spgrvl.kissos.data.db.entity.DetectedPaymentStatus
 import com.spgrvl.kissos.data.db.entity.UnparsedNotificationEntity
 import com.spgrvl.kissos.domain.banknotification.BankNotificationPrefs
+import com.spgrvl.kissos.domain.banknotification.DetectedPaymentRefresher
 import com.spgrvl.kissos.domain.banknotification.DetectedPayments
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -25,6 +26,7 @@ class BankNotificationProcessor @Inject constructor(
     private val prefs: BankNotificationPrefs,
     private val payments: DetectedPayments,
     private val notifier: DetectedPaymentNotifier,
+    private val refresher: DetectedPaymentRefresher,
     private val timeProvider: TimeProvider,
 ) {
     suspend fun process(packageName: String, notificationKey: String, postedAt: Instant, text: NotificationText) {
@@ -52,30 +54,28 @@ class BankNotificationProcessor @Inject constructor(
             },
             matchedPaymentId = null,
         )
-        val payment = matching.withLock {
-            // An account debit for a card payment detected before is the same payment: kept as matched, quietly
-            val payment = payments.matchingPayment(detected)
-                ?.let { detected.copy(status = DetectedPaymentStatus.MATCHED, matchedPaymentId = it.id) }
-                ?: detected
-            // Seen before, e.g. the notification was updated or Kissos reconnected
-            payment.takeIf { dao.insertPayment(it) != -1L }
-        }
-        if (payment == null || payment.status == DetectedPaymentStatus.MATCHED) return
-
-        val autoAdd = prefs.apps.first().find { it.packageName == packageName }?.autoAdd == true
-        val draft = payments.draft(payment)
-        if (autoAdd && payments.add(payment.id)) {
-            notifier.showAdded(draft)
-        } else {
-            notifier.showDetected(draft)
+        announcing.withLock {
+            val payment = payments.receive(detected) ?: return
+            val autoAdd = prefs.apps.first().find { it.packageName == packageName }?.autoAdd == true
+            val added = autoAdd && payments.add(payment.id)
+            val draft = payments.draft(payment)
+            if (added) notifier.showAdded(draft) else notifier.showDetected(draft)
+            // The waiting ones may now look the same as this one, or stand for the same purchase
+            refresher.refresh()
         }
     }
 
     /**
-     * Old handled payments and samples go; the payments still waiting stay until the user decides. So do the
-     * origins of expenses that were deleted.
+     * Old handled payments and samples go, and so do the origins of expenses that were deleted. The payments still
+     * waiting stay until the user decides, with those announced twice as one.
      */
     suspend fun purge() {
+        // Once: later ones are merged as they come, and those the user undid stay apart
+        if (!prefs.curveMerged.first()) {
+            payments.mergeWaiting()
+            prefs.setCurveMerged()
+            refresher.refresh()
+        }
         val now = timeProvider.utcNow()
         dao.deleteHandledBefore(now - KEEP_HANDLED)
         dao.deleteUnparsedBefore(now - KEEP_UNPARSED)
@@ -97,8 +97,8 @@ class BankNotificationProcessor @Inject constructor(
     }
 
     companion object {
-        /** One debit at a time, so two debits of the same amount never match the same payment. */
-        private val matching = Mutex()
+        /** One at a time, so what's shown for a payment counts the ones just before it. */
+        private val announcing = Mutex()
 
         /** Long enough to recognise a notification shown again, e.g. after a restart. */
         private val KEEP_HANDLED: Duration = Duration.ofDays(30)
