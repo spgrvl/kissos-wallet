@@ -10,8 +10,6 @@ import com.spgrvl.kissos.data.db.dao.read.PlannedPaymentRuleDao
 import com.spgrvl.kissos.data.db.dao.write.BankNotificationDao
 import com.spgrvl.kissos.data.db.entity.DetectedPaymentStatus
 import com.spgrvl.kissos.data.repository.TransactionRepository
-import com.spgrvl.kissos.domain.banknotification.BankNotificationPrefs
-import com.spgrvl.kissos.domain.banknotification.SupportedBankApps
 import com.spgrvl.kissos.design.l0_system.Gradient
 import com.spgrvl.kissos.design.l0_system.Green
 import com.spgrvl.kissos.design.l0_system.GreenLight
@@ -19,8 +17,10 @@ import com.spgrvl.kissos.design.l0_system.Kissos
 import com.spgrvl.kissos.design.l0_system.Orange
 import com.spgrvl.kissos.design.l0_system.Purple
 import com.spgrvl.kissos.design.l0_system.Red
+import com.spgrvl.kissos.domain.banknotification.BankNotificationPrefs
+import com.spgrvl.kissos.domain.banknotification.SupportedBankApps
 import com.spgrvl.kissos.legacy.KissosWalletCtx
-import com.spgrvl.kissos.legacy.data.model.MainTab
+import com.spgrvl.kissos.navigation.AccountsScreen
 import com.spgrvl.kissos.navigation.BankNotificationsScreen
 import com.spgrvl.kissos.navigation.DetectedPaymentsScreen
 import com.spgrvl.kissos.navigation.EditPlannedScreen
@@ -148,8 +148,8 @@ class CustomerJourneyCardsProvider @Inject constructor(
       ctaIcon = R.drawable.ic_custom_account_s,
       background = Gradient.solid(Kissos),
       hasDismiss = false,
-      onAction = { _, kissosContext, _ ->
-        kissosContext.selectMainTab(MainTab.ACCOUNTS)
+      onAction = { navigation, _, _ ->
+        navigation.navigateTo(AccountsScreen)
       }
     )
 

@@ -230,7 +230,7 @@ private fun Toolbar(
                 .padding(start = 24.dp, end = 16.dp)
         ) {
             Text(
-                text = stringResource(R.string.loans),
+                text = stringResource(R.string.more_loans),
                 style = UI.typo.h2.style(
                     color = UI.colors.pureInverse,
                     fontWeight = FontWeight.ExtraBold

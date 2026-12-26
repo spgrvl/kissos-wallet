@@ -20,6 +20,7 @@ import com.spgrvl.kissos.domain.features.Features
 import com.spgrvl.kissos.legacy.KissosWalletCtx
 import com.spgrvl.kissos.legacy.data.model.AccountData
 import com.spgrvl.kissos.legacy.data.model.toCloseTimeRange
+import com.spgrvl.kissos.legacy.domain.deprecated.logic.AccountCreator
 import com.spgrvl.kissos.legacy.utils.format
 import com.spgrvl.kissos.legacy.utils.ioThread
 import com.spgrvl.kissos.ui.ComposeViewModel
@@ -48,6 +49,7 @@ class AccountsViewModel @Inject constructor(
     private val baseCurrencyAct: BaseCurrencyAct,
     private val accountDataAct: AccountDataAct,
     private val accountRepository: AccountRepository,
+    private val accountCreator: AccountCreator,
     private val dataObserver: DataObserver,
     private val features: Features,
     private val timeProvider: TimeProvider,
@@ -144,6 +146,7 @@ class AccountsViewModel @Inject constructor(
     override fun onEvent(event: AccountsEvent) {
         viewModelScope.launch(Dispatchers.Default) {
             when (event) {
+                is AccountsEvent.OnCreateAccount -> accountCreator.createAccount(event.data, ::startInternally)
                 is AccountsEvent.OnReorder -> reorder(event.reorderedList)
                 is AccountsEvent.OnReorderModalVisible -> reorderModalVisible(event.reorderVisible)
             }

@@ -27,6 +27,8 @@ import com.spgrvl.kissos.ui.androidVersion
 import com.spgrvl.kissos.ui.emailSupport
 import com.spgrvl.kissos.ui.kissosVersion
 import com.spgrvl.kissos.wallet.domain.data.KissosCurrency
+import com.spgrvl.kissos.wallet.ui.theme.components.MenuRow
+import com.spgrvl.kissos.wallet.ui.theme.components.MenuSwitchRow
 import com.spgrvl.kissos.wallet.ui.theme.modal.CurrencyModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.NameModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.ProgressModal
@@ -56,7 +58,7 @@ private fun BoxWithConstraintsScope.UI(
 
     SettingsPage(title = stringResource(R.string.settings)) {
         item {
-            SettingsRow(
+            MenuRow(
                 icon = R.drawable.ic_vue_main_notification,
                 title = stringResource(R.string.bank_notifications),
                 description = bankPaymentsStatus(state.bankPayments),
@@ -64,7 +66,7 @@ private fun BoxWithConstraintsScope.UI(
             )
         }
         item {
-            SettingsRow(
+            MenuRow(
                 icon = R.drawable.ic_vue_security_shield,
                 title = stringResource(R.string.settings_backup),
                 description = lastBackup(state.lastBackupAt),
@@ -72,7 +74,7 @@ private fun BoxWithConstraintsScope.UI(
             )
         }
         item {
-            SettingsSwitchRow(
+            MenuSwitchRow(
                 icon = R.drawable.ic_vue_security_lock,
                 title = stringResource(R.string.lock_app),
                 description = stringResource(R.string.lock_app_description),
@@ -83,7 +85,7 @@ private fun BoxWithConstraintsScope.UI(
         // Only means something with the lock on; the choice is kept while it's hidden
         if (state.lockApp) {
             item {
-                SettingsSwitchRow(
+                MenuSwitchRow(
                     icon = R.drawable.ic_vue_security_eye,
                     title = stringResource(R.string.widget_amounts_when_locked),
                     description = stringResource(R.string.widget_amounts_when_locked_description),
@@ -93,7 +95,7 @@ private fun BoxWithConstraintsScope.UI(
             }
         }
         item {
-            SettingsSwitchRow(
+            MenuSwitchRow(
                 icon = R.drawable.ic_vue_main_clock,
                 title = stringResource(R.string.show_notifications),
                 description = stringResource(R.string.show_notifications_description),
@@ -102,7 +104,7 @@ private fun BoxWithConstraintsScope.UI(
             )
         }
         item {
-            SettingsRow(
+            MenuRow(
                 icon = themeIcon(state.currentTheme),
                 title = stringResource(R.string.appearance),
                 value = themeName(state.currentTheme),
@@ -110,7 +112,7 @@ private fun BoxWithConstraintsScope.UI(
             )
         }
         item {
-            SettingsRow(
+            MenuRow(
                 icon = R.drawable.ic_vue_location_global,
                 title = stringResource(R.string.language),
                 value = languageName(AppLanguage.current(context)),
@@ -118,7 +120,7 @@ private fun BoxWithConstraintsScope.UI(
             )
         }
         item {
-            SettingsRow(
+            MenuRow(
                 icon = R.drawable.ic_vue_money_coins,
                 title = stringResource(R.string.currency),
                 value = state.currencyCode,
@@ -126,7 +128,7 @@ private fun BoxWithConstraintsScope.UI(
             )
         }
         item {
-            SettingsRow(
+            MenuRow(
                 icon = R.drawable.ic_vue_people_person,
                 title = stringResource(R.string.your_name),
                 description = stringResource(R.string.tap_to_add).takeIf { state.name.isBlank() },
@@ -135,7 +137,7 @@ private fun BoxWithConstraintsScope.UI(
             )
         }
         item {
-            SettingsRow(
+            MenuRow(
                 icon = R.drawable.ic_vue_main_lifebuoy,
                 title = stringResource(R.string.help),
                 description = stringResource(R.string.help_description),
@@ -143,7 +145,7 @@ private fun BoxWithConstraintsScope.UI(
             )
         }
         item {
-            SettingsRow(
+            MenuRow(
                 icon = R.drawable.ic_vue_media_setting,
                 title = stringResource(R.string.advanced_settings),
                 description = stringResource(R.string.advanced_settings_description),

@@ -95,14 +95,6 @@ class KissosWalletCtx @Inject constructor() : KissosContext() {
         mainTab = tab
     }
 
-    @Deprecated("Legacy code. Don't use it, please.")
-    var moreMenuExpanded = false
-        private set
-
-    @Deprecated("Legacy code. Don't use it, please.")
-    fun setMoreMenuExpanded(expanded: Boolean) {
-        moreMenuExpanded = expanded
-    }
     // ------------------------------------------ State ---------------------------------------------
 
     // Activity help -------------------------------------------------------------------------------

@@ -4,6 +4,7 @@ import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.runtime.Composable
+import com.spgrvl.kissos.accounts.AccountsScreen
 import com.spgrvl.kissos.attributions.AttributionsScreenImpl
 import com.spgrvl.kissos.balance.BalanceScreen
 import com.spgrvl.kissos.banknotifications.BankNotificationsScreen
@@ -20,6 +21,9 @@ import com.spgrvl.kissos.loans.loan.LoansScreen
 import com.spgrvl.kissos.loans.loandetails.LoanDetailsScreen
 import com.spgrvl.kissos.main.MainScreen
 import com.spgrvl.kissos.merchants.MerchantsScreen
+import com.spgrvl.kissos.navigation.AboutScreen
+import com.spgrvl.kissos.navigation.AccountsScreen
+import com.spgrvl.kissos.navigation.AdvancedSettingsScreen
 import com.spgrvl.kissos.navigation.AttributionsScreen
 import com.spgrvl.kissos.navigation.BalanceScreen
 import com.spgrvl.kissos.navigation.BankNotificationsScreen
@@ -44,8 +48,6 @@ import com.spgrvl.kissos.navigation.ReleasesScreen
 import com.spgrvl.kissos.navigation.ReportScreen
 import com.spgrvl.kissos.navigation.Screen
 import com.spgrvl.kissos.navigation.SearchScreen
-import com.spgrvl.kissos.navigation.AboutScreen
-import com.spgrvl.kissos.navigation.AdvancedSettingsScreen
 import com.spgrvl.kissos.navigation.SettingsScreen
 import com.spgrvl.kissos.navigation.TransactionsScreen
 import com.spgrvl.kissos.navigation.UnrecognisedNotificationsScreen
@@ -73,6 +75,7 @@ fun BoxWithConstraintsScope.KissosNavGraph(screen: Screen?) {
         }
 
         is MainScreen -> MainScreen(screen = screen)
+        is AccountsScreen -> AccountsScreen()
         is OnboardingScreen -> OnboardingScreen(screen = screen)
         is ExchangeRatesScreen -> ExchangeRatesScreen()
         is MerchantsScreen -> MerchantsScreen()

@@ -18,5 +18,13 @@ data class BudgetScreenState(
     val totalRemainingBudgetText: String?,
     val timeRange: FromToTimeRange?,
     val reorderModalVisible: Boolean,
-    val budgetModalData: BudgetModalData?
+    val budgetModalData: BudgetModalData?,
+    val savingsGoal: SavingsGoal?,
+)
+
+/** How much to always keep, and how much there is now. */
+@Immutable
+data class SavingsGoal(
+    val goal: Double,
+    val balance: Double,
 )

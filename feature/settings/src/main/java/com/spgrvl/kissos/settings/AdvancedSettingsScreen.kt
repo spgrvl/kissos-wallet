@@ -17,9 +17,12 @@ import com.spgrvl.kissos.navigation.FeaturesScreen
 import com.spgrvl.kissos.navigation.ImportScreen
 import com.spgrvl.kissos.navigation.MerchantsScreen
 import com.spgrvl.kissos.navigation.Navigation
+import com.spgrvl.kissos.navigation.ReportScreen
 import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.navigation.screenScopedViewModel
 import com.spgrvl.kissos.ui.R
+import com.spgrvl.kissos.wallet.ui.theme.components.MenuRow
+import com.spgrvl.kissos.wallet.ui.theme.components.MenuSwitchRow
 import com.spgrvl.kissos.wallet.ui.theme.modal.ChooseStartDateOfMonthModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.DeleteModal
 import kotlinx.collections.immutable.persistentListOf
@@ -86,7 +89,7 @@ private fun LazyListScope.calculations(
 ) {
     item { SettingsSection(stringResource(R.string.advanced_calculations)) }
     item {
-        SettingsRow(
+        MenuRow(
             icon = R.drawable.ic_vue_main_calendar,
             title = stringResource(R.string.start_date_of_month),
             description = stringResource(R.string.start_date_of_month_description, state.startDateOfMonth),
@@ -94,7 +97,7 @@ private fun LazyListScope.calculations(
         )
     }
     item {
-        SettingsRow(
+        MenuRow(
             icon = R.drawable.ic_vue_money_coins,
             title = stringResource(R.string.exchange_rates),
             description = stringResource(R.string.exchange_rates_description),
@@ -102,7 +105,7 @@ private fun LazyListScope.calculations(
         )
     }
     item {
-        SettingsSwitchRow(
+        MenuSwitchRow(
             icon = R.drawable.ic_vue_money_transfer,
             title = stringResource(R.string.transfers_as_income_expense),
             description = stringResource(R.string.transfers_as_income_expense_description),
@@ -119,7 +122,7 @@ private fun LazyListScope.display(
 ) {
     item { SettingsSection(stringResource(R.string.advanced_display)) }
     item {
-        SettingsSwitchRow(
+        MenuSwitchRow(
             icon = R.drawable.ic_vue_security_eye,
             title = stringResource(R.string.hide_balance),
             description = stringResource(R.string.hide_balance_description),
@@ -128,7 +131,7 @@ private fun LazyListScope.display(
         )
     }
     item {
-        SettingsSwitchRow(
+        MenuSwitchRow(
             icon = R.drawable.ic_vue_security_eye,
             title = stringResource(R.string.hide_income),
             description = stringResource(R.string.hide_income_description),
@@ -137,7 +140,7 @@ private fun LazyListScope.display(
         )
     }
     item {
-        SettingsRow(
+        MenuRow(
             icon = R.drawable.ic_vue_design_color_swatch,
             title = stringResource(R.string.features),
             description = stringResource(R.string.features_description),
@@ -153,7 +156,15 @@ private fun LazyListScope.data(
 ) {
     item { SettingsSection(stringResource(R.string.advanced_data)) }
     item {
-        SettingsRow(
+        MenuRow(
+            icon = R.drawable.ic_vue_chart_chart,
+            title = stringResource(R.string.reports),
+            description = stringResource(R.string.reports_description),
+            onClick = { nav.navigateTo(ReportScreen) },
+        )
+    }
+    item {
+        MenuRow(
             icon = R.drawable.ic_vue_shop_shop,
             title = stringResource(R.string.merchants),
             description = stringResource(R.string.merchants_settings_description),
@@ -161,7 +172,7 @@ private fun LazyListScope.data(
         )
     }
     item {
-        SettingsRow(
+        MenuRow(
             icon = R.drawable.ic_vue_files_folder,
             title = stringResource(R.string.csv_files),
             description = stringResource(R.string.csv_files_description),
@@ -169,7 +180,7 @@ private fun LazyListScope.data(
         )
     }
     item {
-        SettingsRow(
+        MenuRow(
             icon = R.drawable.ic_vue_main_trash,
             title = stringResource(R.string.delete_all_user_data),
             description = stringResource(R.string.delete_all_user_data_description),
@@ -179,7 +190,7 @@ private fun LazyListScope.data(
     }
     item { SettingsSection(stringResource(R.string.product)) }
     item {
-        SettingsRow(
+        MenuRow(
             icon = R.drawable.ic_vue_edu_note,
             title = stringResource(R.string.about),
             description = stringResource(R.string.about_description),

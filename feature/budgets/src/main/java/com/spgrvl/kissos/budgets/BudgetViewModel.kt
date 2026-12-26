@@ -1,6 +1,5 @@
 package com.spgrvl.kissos.budgets
 
-import com.spgrvl.kissos.ui.CurrencyDisplay
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -26,16 +25,20 @@ import com.spgrvl.kissos.legacy.data.model.FromToTimeRange
 import com.spgrvl.kissos.legacy.data.model.toCloseTimeRange
 import com.spgrvl.kissos.legacy.datamodel.Account
 import com.spgrvl.kissos.legacy.datamodel.Budget
+import com.spgrvl.kissos.legacy.domain.action.settings.UpdateSettingsAct
 import com.spgrvl.kissos.legacy.domain.deprecated.logic.BudgetCreator
 import com.spgrvl.kissos.legacy.utils.format
 import com.spgrvl.kissos.legacy.utils.isNotNullOrBlank
 import com.spgrvl.kissos.ui.ComposeViewModel
+import com.spgrvl.kissos.ui.CurrencyDisplay
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.domain.action.account.AccountsAct
 import com.spgrvl.kissos.wallet.domain.action.budget.BudgetsAct
 import com.spgrvl.kissos.wallet.domain.action.exchange.ExchangeAct
 import com.spgrvl.kissos.wallet.domain.action.settings.BaseCurrencyAct
+import com.spgrvl.kissos.wallet.domain.action.settings.SettingsAct
 import com.spgrvl.kissos.wallet.domain.action.transaction.HistoryTrnsAct
+import com.spgrvl.kissos.wallet.domain.action.wallet.CalcWalletBalanceAct
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.model.CreateBudgetData
 import com.spgrvl.kissos.wallet.domain.pure.exchange.ExchangeData
 import com.spgrvl.kissos.wallet.domain.pure.transaction.trnCurrency
@@ -60,6 +63,9 @@ class BudgetViewModel @Inject constructor(
     private val baseCurrencyAct: BaseCurrencyAct,
     private val historyTrnsAct: HistoryTrnsAct,
     private val exchangeAct: ExchangeAct,
+    private val settingsAct: SettingsAct,
+    private val updateSettingsAct: UpdateSettingsAct,
+    private val calcWalletBalanceAct: CalcWalletBalanceAct,
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
 ) : ComposeViewModel<BudgetScreenState, BudgetScreenEvent>() {
@@ -74,6 +80,7 @@ class BudgetViewModel @Inject constructor(
     private val totalRemainingBudget = mutableDoubleStateOf(0.0)
     private val reorderModalVisible = mutableStateOf(false)
     private val budgetModalData = mutableStateOf<BudgetModalData?>(null)
+    private val savingsGoal = mutableStateOf<SavingsGoal?>(null)
 
     @Composable
     override fun uiState(): BudgetScreenState {
@@ -91,7 +98,8 @@ class BudgetViewModel @Inject constructor(
             totalRemainingBudgetText = getTotalRemainingBudgetText(),
             timeRange = getTimeRange(),
             reorderModalVisible = getReorderModalVisible(),
-            budgetModalData = getBudgetModalData()
+            budgetModalData = getBudgetModalData(),
+            savingsGoal = getSavingsGoal(),
         )
     }
 
@@ -156,6 +164,11 @@ class BudgetViewModel @Inject constructor(
         return budgetModalData.value
     }
 
+    @Composable
+    private fun getSavingsGoal(): SavingsGoal? {
+        return savingsGoal.value
+    }
+
     override fun onEvent(event: BudgetScreenEvent) {
         when (event) {
             is BudgetScreenEvent.OnCreateBudget -> {
@@ -176,6 +189,10 @@ class BudgetViewModel @Inject constructor(
 
             is BudgetScreenEvent.OnReorderModalVisible -> {
                 reorderModalVisible.value = event.visible
+            }
+
+            is BudgetScreenEvent.OnSavingsGoalChange -> {
+                setSavingsGoal(event.goal)
             }
 
             is BudgetScreenEvent.OnBudgetModalData -> {
@@ -223,6 +240,19 @@ class BudgetViewModel @Inject constructor(
             this@BudgetViewModel.accounts.value = accounts
             this@BudgetViewModel.baseCurrency.value = baseCurrency
             this@BudgetViewModel.timeRange.value = timeRange
+            savingsGoal.value = SavingsGoal(
+                goal = settingsAct.getSettings().bufferAmount.toDouble(),
+                balance = calcWalletBalanceAct(
+                    CalcWalletBalanceAct.Input(baseCurrency = baseCurrency)
+                ).toDouble(),
+            )
+        }
+    }
+
+    private fun setSavingsGoal(goal: Double) {
+        viewModelScope.launch {
+            updateSettingsAct(settingsAct.getSettings().copy(bufferAmount = goal.toBigDecimal()))
+            savingsGoal.value = savingsGoal.value?.copy(goal = goal)
         }
     }
 

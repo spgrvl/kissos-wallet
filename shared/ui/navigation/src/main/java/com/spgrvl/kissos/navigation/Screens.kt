@@ -11,6 +11,11 @@ data object MainScreen : Screen {
         get() = true
 }
 
+data object AccountsScreen : Screen {
+    override val isLegacy: Boolean
+        get() = true
+}
+
 data object OnboardingScreen : Screen {
     override val isLegacy: Boolean
         get() = true

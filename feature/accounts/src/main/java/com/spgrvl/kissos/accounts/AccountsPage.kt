@@ -19,6 +19,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,6 +30,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -42,9 +48,7 @@ import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.legacy.KissosWalletPreview
 import com.spgrvl.kissos.legacy.data.model.AccountData
 import com.spgrvl.kissos.legacy.utils.clickableNoIndication
-import com.spgrvl.kissos.legacy.utils.horizontalSwipeListener
 import com.spgrvl.kissos.legacy.utils.rememberInteractionSource
-import com.spgrvl.kissos.legacy.utils.rememberSwipeListenerState
 import com.spgrvl.kissos.navigation.TransactionsScreen
 import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.navigation.screenScopedViewModel
@@ -55,16 +59,20 @@ import com.spgrvl.kissos.wallet.ui.theme.GreenLight
 import com.spgrvl.kissos.wallet.ui.theme.components.BalanceRow
 import com.spgrvl.kissos.wallet.ui.theme.components.BalanceRowMini
 import com.spgrvl.kissos.wallet.ui.theme.components.ItemIconSDefaultIcon
+import com.spgrvl.kissos.wallet.ui.theme.components.KissosOutlinedButton
+import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
 import com.spgrvl.kissos.wallet.ui.theme.components.ReorderButton
 import com.spgrvl.kissos.wallet.ui.theme.components.ReorderModalSingleType
 import com.spgrvl.kissos.wallet.ui.theme.dynamicContrast
 import com.spgrvl.kissos.wallet.ui.theme.findContrastTextColor
+import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AccountModal
+import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AccountModalData
 import com.spgrvl.kissos.wallet.ui.theme.toComposeColor
 import kotlinx.collections.immutable.persistentListOf
 import java.util.UUID
 
 @Composable
-fun BoxWithConstraintsScope.AccountsTab() {
+fun BoxWithConstraintsScope.AccountsScreen() {
     val viewModel: AccountsViewModel = screenScopedViewModel()
     val uiState = viewModel.uiState()
 
@@ -81,6 +89,7 @@ private fun BoxWithConstraintsScope.UI(
 ) {
     val nav = navigation()
     val kissosContext = com.spgrvl.kissos.legacy.kissosWalletCtx()
+    var newAccount: AccountModalData? by remember { mutableStateOf(null) }
     var listState = rememberLazyListState()
     if (!state.accountsData.isEmpty()) {
         listState = rememberScrollPositionListState(
@@ -94,38 +103,24 @@ private fun BoxWithConstraintsScope.UI(
         modifier = Modifier
             .fillMaxSize()
             .statusBarsPadding()
-            .navigationBarsPadding()
-            .horizontalSwipeListener(
-                sensitivity = 200,
-                state = rememberSwipeListenerState(),
-                onSwipeLeft = {
-                    kissosContext.selectMainTab(com.spgrvl.kissos.legacy.data.model.MainTab.HOME)
-                },
-                onSwipeRight = {
-                    kissosContext.selectMainTab(com.spgrvl.kissos.legacy.data.model.MainTab.HOME)
-                }
-            ),
+            .navigationBarsPadding(),
         state = listState
     ) {
+        stickyHeader {
+            KissosToolbar(onBack = { nav.onBackPressed() })
+        }
         item {
-            Spacer(Modifier.height(32.dp))
-
             Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Spacer(Modifier.width(24.dp))
-
-                Column {
-                    Text(
-                        text = stringResource(R.string.accounts),
-                        style = UI.typo.b1.style(
-                            color = UI.colors.pureInverse,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                    )
-                }
-
-                Spacer(Modifier.weight(1f))
+                Text(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 24.dp)
+                        .semantics { heading() },
+                    text = stringResource(R.string.more_accounts),
+                    style = UI.typo.h2.style(fontWeight = FontWeight.Black)
+                )
 
                 ReorderButton {
                     onEvent(
@@ -136,16 +131,8 @@ private fun BoxWithConstraintsScope.UI(
                 Spacer(Modifier.width(24.dp))
             }
             if (!state.hideTotalBalance) {
-                Column {
-                    Spacer(Modifier.height(16.dp))
-                    IncomeExpensesRow(
-                        currency = state.baseCurrency,
-                        incomeLabel = stringResource(id = R.string.total_balance),
-                        income = state.totalBalanceWithoutExcluded.toDoubleOrNull() ?: 0.00,
-                        expensesLabel = stringResource(id = R.string.total_balance_excluded),
-                        expenses = state.totalBalanceWithExcluded.toDoubleOrNull() ?: 0.00
-                    )
-                }
+                Spacer(Modifier.height(16.dp))
+                TotalBalance(state)
                 Spacer(Modifier.height(16.dp))
             }
         }
@@ -174,7 +161,13 @@ private fun BoxWithConstraintsScope.UI(
         }
 
         item {
-            Spacer(Modifier.height(150.dp)) // scroll hack
+            KissosOutlinedButton(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp),
+                iconStart = R.drawable.ic_plus,
+                text = stringResource(R.string.add_account),
+            ) {
+                newAccount = AccountModalData(account = null, baseCurrency = state.baseCurrency, balance = 0.0)
+            }
         }
     }
 
@@ -198,6 +191,38 @@ private fun BoxWithConstraintsScope.UI(
                 color = item.account.color.value.toComposeColor(),
                 fontWeight = FontWeight.Bold
             )
+        )
+    }
+
+    AccountModal(
+        modal = newAccount,
+        onCreateAccount = { onEvent(AccountsEvent.OnCreateAccount(it)) },
+        onEditAccount = { _, _ -> },
+        dismiss = { newAccount = null },
+    )
+}
+
+/** The total, and the one with the accounts left out of it when there are any. */
+@Composable
+private fun TotalBalance(state: AccountsState) {
+    val total = state.totalBalanceWithoutExcluded.toDoubleOrNull() ?: 0.0
+    val withExcluded = state.totalBalanceWithExcluded.toDoubleOrNull() ?: 0.0
+    if (total == withExcluded) {
+        LabelAmountColumn(
+            modifier = Modifier.padding(horizontal = 24.dp),
+            label = stringResource(R.string.total_balance),
+            amount = total,
+            currency = state.baseCurrency,
+            textColor = UI.colors.pureInverse,
+            center = false,
+        )
+    } else {
+        IncomeExpensesRow(
+            currency = state.baseCurrency,
+            incomeLabel = stringResource(R.string.total_balance),
+            income = total,
+            expensesLabel = stringResource(R.string.total_balance_excluded),
+            expenses = withExcluded,
         )
     }
 }

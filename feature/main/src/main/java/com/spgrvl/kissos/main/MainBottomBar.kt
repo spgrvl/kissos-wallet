@@ -4,9 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,6 +18,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,20 +29,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
-import com.spgrvl.kissos.design.utils.thenIf
 import com.spgrvl.kissos.legacy.data.model.MainTab
 import com.spgrvl.kissos.legacy.kissosWalletCtx
 import com.spgrvl.kissos.legacy.utils.clickableNoIndication
@@ -57,16 +58,12 @@ import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.ui.theme.Gradient
 import com.spgrvl.kissos.wallet.ui.theme.GradientGreen
 import com.spgrvl.kissos.wallet.ui.theme.GradientKissos
-import com.spgrvl.kissos.wallet.ui.theme.Green
-import com.spgrvl.kissos.wallet.ui.theme.Kissos
 import com.spgrvl.kissos.wallet.ui.theme.White
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosCircleButton
-import com.spgrvl.kissos.wallet.ui.theme.components.KissosIcon
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosOutlinedButton
 import com.spgrvl.kissos.wallet.ui.theme.components.SingleLineText
 import com.spgrvl.kissos.wallet.ui.theme.gradientExpenses
 import com.spgrvl.kissos.wallet.ui.theme.modal.AddModalBackHandling
-import com.spgrvl.kissos.wallet.ui.theme.pureBlur
 import java.util.UUID
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -89,8 +86,6 @@ fun BoxWithConstraintsScope.BottomBar(
     onAddTransfer: () -> Unit,
     onAddPlannedPayment: () -> Unit,
     onScanReceipt: () -> Unit,
-
-    showAddAccountModal: () -> Unit,
 ) {
     val kissosContext = kissosWalletCtx()
 
@@ -121,12 +116,21 @@ fun BoxWithConstraintsScope.BottomBar(
         animationSpec = springBounceFast()
     )
 
+    val lineColor = UI.colors.medium
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .align(Alignment.BottomCenter)
-            .background(pureBlur())
             .alpha(1f - buttonsShownPercent)
+            .background(UI.colors.pure)
+            .drawBehind {
+                drawLine(
+                    color = lineColor,
+                    start = Offset.Zero,
+                    end = Offset(size.width, 0f),
+                    strokeWidth = 1.dp.toPx()
+                )
+            }
             .navigationBarsPadding()
             .clickableNoIndication(rememberInteractionSource()) {
                 // consume click
@@ -134,10 +138,9 @@ fun BoxWithConstraintsScope.BottomBar(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Tab(
-            icon = R.drawable.ic_home,
+            icon = R.drawable.ic_vue_main_home,
             name = stringResource(R.string.home),
             selected = tab == MainTab.HOME,
-            selectedColor = Kissos
         ) {
             selectTab(MainTab.HOME)
         }
@@ -145,12 +148,11 @@ fun BoxWithConstraintsScope.BottomBar(
         Spacer(Modifier.width(FAB_BUTTON_SIZE))
 
         Tab(
-            icon = R.drawable.ic_accounts,
-            name = stringResource(R.string.accounts),
-            selected = tab == MainTab.ACCOUNTS,
-            selectedColor = Green
+            icon = R.drawable.ic_vue_type_textalign_justifycenter,
+            name = stringResource(R.string.more),
+            selected = tab == MainTab.MORE,
         ) {
-            selectTab(MainTab.ACCOUNTS)
+            selectTab(MainTab.MORE)
         }
     }
 
@@ -203,74 +205,53 @@ fun BoxWithConstraintsScope.BottomBar(
             .size(FAB_BUTTON_SIZE)
             .rotate(fabRotation)
             .zIndex(200f)
-            .thenIf(tab == MainTab.HOME) {
-                pointerInput(Unit) {
-                    detectDragGestures(
-                        onDragCancel = {
-                            dragOffset = Offset.Zero
-                        },
-                        onDragEnd = {
-                            dragOffset = Offset.Zero
-                        },
-                        onDrag = { _, dragAmount ->
-                            dragOffset += dragAmount
+            .pointerInput(Unit) {
+                detectDragGestures(
+                    onDragCancel = {
+                        dragOffset = Offset.Zero
+                    },
+                    onDragEnd = {
+                        dragOffset = Offset.Zero
+                    },
+                    onDrag = { _, dragAmount ->
+                        dragOffset += dragAmount
 
-                            val horizontalThreshold = 40
-                            val verticalThreshold = 60
+                        val horizontalThreshold = 40
+                        val verticalThreshold = 60
 
-                            when {
-                                abs(dragOffset.x) < horizontalThreshold &&
-                                        dragOffset.y < -verticalThreshold -> {
-                                    // swipe up
-                                    dragOffset = Offset.Zero // prevent double open of the screen
-                                    onAddExpense()
-                                }
+                        when {
+                            abs(dragOffset.x) < horizontalThreshold &&
+                                    dragOffset.y < -verticalThreshold -> {
+                                // swipe up
+                                dragOffset = Offset.Zero // prevent double open of the screen
+                                onAddExpense()
+                            }
 
-                                dragOffset.x < -horizontalThreshold &&
-                                        dragOffset.y < -verticalThreshold -> {
-                                    // swipe up left
-                                    dragOffset = Offset.Zero // prevent double open of the screen
-                                    onAddIncome()
-                                }
+                            dragOffset.x < -horizontalThreshold &&
+                                    dragOffset.y < -verticalThreshold -> {
+                                // swipe up left
+                                dragOffset = Offset.Zero // prevent double open of the screen
+                                onAddIncome()
+                            }
 
-                                dragOffset.x > horizontalThreshold &&
-                                        dragOffset.y < -verticalThreshold -> {
-                                    // swipe up right
-                                    dragOffset = Offset.Zero // prevent double open of the screen
-                                    onAddTransfer()
-                                }
+                            dragOffset.x > horizontalThreshold &&
+                                    dragOffset.y < -verticalThreshold -> {
+                                // swipe up right
+                                dragOffset = Offset.Zero // prevent double open of the screen
+                                onAddTransfer()
                             }
                         }
-                    )
-                }
+                    }
+                )
             }
             .testTag("fab_add"),
         backgroundPadding = 8.dp,
         icon = R.drawable.ic_add,
-        backgroundGradient = when (tab) {
-            MainTab.HOME -> {
-                if (!expanded) GradientKissos else Gradient.solid(UI.colors.gray)
-            }
-
-            MainTab.ACCOUNTS -> {
-                GradientGreen
-            }
-        },
+        backgroundGradient = if (!expanded) GradientKissos else Gradient.solid(UI.colors.gray),
         hasShadow = !expanded,
-        tint = when (tab) {
-            MainTab.HOME -> White
-            MainTab.ACCOUNTS -> White
-        }
+        tint = White
     ) {
-        when (tab) {
-            MainTab.HOME -> {
-                expanded = !expanded
-            }
-
-            MainTab.ACCOUNTS -> {
-                showAddAccountModal()
-            }
-        }
+        expanded = !expanded
     }
 }
 
@@ -637,34 +618,30 @@ private fun RowScope.Tab(
     @DrawableRes icon: Int,
     name: String,
     selected: Boolean,
-    selectedColor: Color,
     onClick: () -> Unit,
 ) {
-    Row(
+    val color = if (selected) UI.colors.primary else UI.colors.pureInverse
+    Column(
         modifier = Modifier
             .weight(1f)
-            .clip(UI.shapes.rFull)
-            .clickable(onClick = onClick)
-            .padding(start = 8.dp, top = 12.dp, end = 8.dp, bottom = 16.dp)
-            .testTag(name.lowercase()),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
+            .clip(UI.shapes.r4)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        KissosIcon(
-            icon = icon,
-            tint = if (selected) selectedColor else UI.colors.pureInverse
+        Icon(
+            modifier = Modifier.size(24.dp),
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = color,
         )
-
-        if (selected) {
-            Spacer(modifier = Modifier.width(4.dp))
-
-            SingleLineText(
-                text = name,
-                style = UI.typo.c.style(
-                    fontWeight = FontWeight.Bold,
-                    color = selectedColor
-                )
+        Spacer(Modifier.height(2.dp))
+        SingleLineText(
+            text = name,
+            style = UI.typo.c.style(
+                fontWeight = FontWeight.Bold,
+                color = color
             )
-        }
+        )
     }
 }

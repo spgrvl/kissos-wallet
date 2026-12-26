@@ -53,7 +53,6 @@ import com.spgrvl.kissos.legacy.utils.shortenAmount
 import com.spgrvl.kissos.legacy.utils.shouldShortAmount
 import com.spgrvl.kissos.legacy.utils.springBounce
 import com.spgrvl.kissos.legacy.utils.toDensityPx
-import com.spgrvl.kissos.legacy.utils.verticalSwipeListener
 import com.spgrvl.kissos.navigation.PieChartStatisticScreen
 import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.ui.R
@@ -74,9 +73,9 @@ private val HeaderGap = 8.dp
 // Font size of BalanceRowMini's amount
 private val HeaderBalanceFontSize = 22.sp
 
-// Everything in the row except the texts: its paddings (48), the gap (8), the period button's
-// icon and paddings (80) and the space for the menu button (52)
-private val HeaderFixedWidth = 48.dp + HeaderGap + 80.dp + 52.dp
+// Everything in the row except the texts: its paddings (48), the gap (8) and the period button's
+// icon and paddings (80)
+private val HeaderFixedWidth = 48.dp + HeaderGap + 80.dp
 
 @ExperimentalAnimationApi
 @Composable
@@ -221,10 +220,6 @@ private fun HeaderStickyRow(
         ) {
             onShowMonthModal()
         }
-
-        Spacer(Modifier.width(12.dp))
-
-        Spacer(Modifier.width(40.dp)) // settings menu button spacer
     }
 }
 
@@ -284,21 +279,13 @@ fun CashFlowInfo(
     hideBalance: Boolean,
     hideIncome: Boolean,
     onHiddenIncomeClick: () -> Unit,
-    onOpenMoreMenu: () -> Unit,
     onBalanceClick: () -> Unit,
     percentExpanded: Float,
     onHiddenBalanceClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = modifier
-            .verticalSwipeListener(
-                sensitivity = Constants.SWIPE_DOWN_THRESHOLD_OPEN_MORE_MENU,
-                state = rememberSwipeListenerState(),
-                onSwipeDown = {
-                    onOpenMoreMenu()
-                },
-            ),
+        modifier = modifier,
     ) {
         BalanceRow(
             modifier = Modifier

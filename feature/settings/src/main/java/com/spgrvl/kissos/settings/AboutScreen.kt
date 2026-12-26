@@ -11,6 +11,7 @@ import com.spgrvl.kissos.navigation.ReleasesScreen
 import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.ui.component.KissosPrivacyPolicyUrl
+import com.spgrvl.kissos.wallet.ui.theme.components.MenuRow
 
 /** The version, what changed, the terms and the project's pages on GitHub. */
 @Composable
@@ -21,7 +22,7 @@ fun AboutScreen() {
 
     SettingsPage(title = stringResource(R.string.about)) {
         item {
-            SettingsRow(
+            MenuRow(
                 icon = R.drawable.ic_vue_support_star,
                 title = stringResource(R.string.releases),
                 description = stringResource(
@@ -33,21 +34,21 @@ fun AboutScreen() {
             )
         }
         item {
-            SettingsRow(
+            MenuRow(
                 icon = R.drawable.ic_vue_security_shield,
                 title = stringResource(R.string.privacy_policy),
                 onClick = { uriHandler.openUri(KissosPrivacyPolicyUrl) },
             )
         }
         item {
-            SettingsRow(
+            MenuRow(
                 icon = R.drawable.ic_vue_edu_note,
                 title = stringResource(R.string.agreement_title),
                 onClick = { nav.navigateTo(DisclaimerScreen) },
             )
         }
         item {
-            SettingsRow(
+            MenuRow(
                 icon = R.drawable.ic_vue_dev_code,
                 title = stringResource(R.string.source_code),
                 description = stringResource(R.string.source_code_description),
@@ -55,7 +56,7 @@ fun AboutScreen() {
             )
         }
         item {
-            SettingsRow(
+            MenuRow(
                 icon = R.drawable.ic_vue_messages_msg_text,
                 title = stringResource(R.string.report_on_github),
                 description = stringResource(R.string.report_on_github_description),
@@ -63,14 +64,14 @@ fun AboutScreen() {
             )
         }
         item {
-            SettingsRow(
+            MenuRow(
                 icon = R.drawable.ic_vue_people_people,
                 title = stringResource(R.string.project_contributors),
                 onClick = { uriHandler.openUri(Constants.URL_KISSOS_CREDITS) },
             )
         }
         item {
-            SettingsRow(
+            MenuRow(
                 icon = R.drawable.ic_vue_location_global,
                 title = stringResource(R.string.attributions),
                 onClick = { nav.navigateTo(AttributionsScreen) },

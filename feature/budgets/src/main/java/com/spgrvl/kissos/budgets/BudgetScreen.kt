@@ -1,9 +1,11 @@
 package com.spgrvl.kissos.budgets
 
-import com.spgrvl.kissos.ui.CurrencyDisplay
 import android.annotation.SuppressLint
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,10 +18,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -34,11 +41,16 @@ import com.spgrvl.kissos.legacy.utils.rememberInteractionSource
 import com.spgrvl.kissos.navigation.BudgetScreen
 import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.navigation.screenScopedViewModel
+import com.spgrvl.kissos.ui.CurrencyDisplay
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.ui.theme.Gray
+import com.spgrvl.kissos.wallet.ui.theme.components.BufferBattery
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosIcon
 import com.spgrvl.kissos.wallet.ui.theme.components.ReorderButton
 import com.spgrvl.kissos.wallet.ui.theme.components.ReorderModalSingleType
+import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
+import com.spgrvl.kissos.wallet.ui.theme.modal.BufferModal
+import com.spgrvl.kissos.wallet.ui.theme.modal.BufferModalData
 import com.spgrvl.kissos.wallet.ui.theme.wallet.AmountCurrencyB1
 
 @Composable
@@ -57,6 +69,8 @@ private fun BoxWithConstraintsScope.UI(
     state: BudgetScreenState,
     onEvent: (BudgetScreenEvent) -> Unit = {}
 ) {
+    var goalModal: BufferModalData? by remember { mutableStateOf(null) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -97,6 +111,22 @@ private fun BoxWithConstraintsScope.UI(
                     )
                 )
             }
+        }
+
+        if (state.savingsGoal != null) {
+            Spacer(Modifier.height(32.dp))
+
+            SavingsGoalItem(
+                savingsGoal = state.savingsGoal,
+                currency = state.baseCurrency,
+                onClick = {
+                    goalModal = BufferModalData(
+                        balance = state.savingsGoal.balance,
+                        buffer = state.savingsGoal.goal,
+                        currency = state.baseCurrency,
+                    )
+                }
+            )
         }
 
         if (state.budgets.isEmpty()) {
@@ -162,6 +192,63 @@ private fun BoxWithConstraintsScope.UI(
             onEvent(BudgetScreenEvent.OnBudgetModalData(null))
         }
     )
+
+    BufferModal(
+        modal = goalModal,
+        dismiss = { goalModal = null },
+        onBufferChanged = { onEvent(BudgetScreenEvent.OnSavingsGoalChange(it)) },
+    )
+}
+
+@Composable
+private fun SavingsGoalItem(
+    savingsGoal: SavingsGoal,
+    currency: String,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 8.dp)
+    ) {
+        // The amount goes under the title when they don't fit side by side
+        FlowRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 24.dp, end = 32.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                modifier = Modifier.padding(end = 8.dp),
+                text = stringResource(R.string.savings_goal),
+                style = UI.typo.b1.style(fontWeight = FontWeight.ExtraBold)
+            )
+            if (savingsGoal.goal > 0) {
+                AmountCurrencyB1(
+                    amount = savingsGoal.goal,
+                    currency = currency,
+                    amountFontWeight = FontWeight.ExtraBold
+                )
+            }
+        }
+        if (savingsGoal.goal > 0) {
+            BufferBattery(
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+                buffer = savingsGoal.goal,
+                balance = savingsGoal.balance,
+                currency = currency,
+                backgroundNotFilled = UI.colors.medium,
+            )
+        } else {
+            Text(
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 2.dp),
+                text = stringResource(R.string.savings_goal_empty),
+                style = UI.typo.nB2.style(color = secondaryTextColor)
+            )
+        }
+    }
 }
 
 @Composable

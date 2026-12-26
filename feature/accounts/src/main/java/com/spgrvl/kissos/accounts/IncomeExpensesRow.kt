@@ -77,7 +77,7 @@ fun IncomeExpensesRow(
 }
 
 @Composable
-private fun LabelAmountColumn(
+internal fun LabelAmountColumn(
     label: String,
     amount: Double,
     currency: String,
