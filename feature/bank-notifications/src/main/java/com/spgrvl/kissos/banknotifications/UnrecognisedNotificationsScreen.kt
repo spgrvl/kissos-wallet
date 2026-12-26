@@ -28,6 +28,7 @@ import com.spgrvl.kissos.design.l1_buildingBlocks.ColumnRoot
 import com.spgrvl.kissos.legacy.KissosWalletPreview
 import com.spgrvl.kissos.legacy.ui.SearchInput
 import com.spgrvl.kissos.legacy.utils.selectEndTextFieldValue
+import com.spgrvl.kissos.navigation.UnrecognisedNotificationsScreen
 import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.navigation.screenScopedViewModel
 import com.spgrvl.kissos.ui.R
@@ -53,6 +54,7 @@ private fun BoxWithConstraintsScope.UI(
     val context = LocalContext.current
     var reporting by remember { mutableStateOf<UnparsedUi?>(null) }
     var search by remember { mutableStateOf(selectEndTextFieldValue(state.query)) }
+    ClearSearchOnLeave(UnrecognisedNotificationsScreen) { onEvent(UnrecognisedNotificationsEvent.Search("")) }
 
     ColumnRoot {
         LazyColumn(
