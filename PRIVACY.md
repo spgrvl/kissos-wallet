@@ -34,7 +34,7 @@ If you report an unsupported receipt, Kissos opens your email app with a draft c
 
 ## Keeping and deleting your data
 
-Your data stays on your device until you delete it. You can erase it with **Settings > Delete all user data**, or by uninstalling the app. We hold no copy of it, so we can't restore it for you.
+Your data stays on your device until you delete it. You can erase it with **Settings > Advanced > Delete all user data**, or by uninstalling the app. We hold no copy of it, so we can't restore it for you.
 
 ## Changes
 
@@ -82,7 +82,7 @@ Kissos is not affiliated with AADE, the Greek government or any e-invoicing prov
 
 ## Διατήρηση και διαγραφή δεδομένων
 
-Τα δεδομένα σας παραμένουν στη συσκευή σας μέχρι να τα διαγράψετε. Μπορείτε να τα διαγράψετε από τις **Ρυθμίσεις > Διαγραφή όλων των δεδομένων** ή απεγκαθιστώντας την εφαρμογή. Δεν κρατάμε αντίγραφό τους, οπότε δεν μπορούμε να τα επαναφέρουμε για εσάς.
+Τα δεδομένα σας παραμένουν στη συσκευή σας μέχρι να τα διαγράψετε. Μπορείτε να τα διαγράψετε από τις **Ρυθμίσεις > Για προχωρημένους > Διαγραφή όλων των δεδομένων** ή απεγκαθιστώντας την εφαρμογή. Δεν κρατάμε αντίγραφό τους, οπότε δεν μπορούμε να τα επαναφέρουμε για εσάς.
 
 ## Αλλαγές
 
