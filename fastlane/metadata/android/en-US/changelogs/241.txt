@@ -1,0 +1,7 @@
+• Easier setup: fewer screens, each explaining what it is for
+• The same purchase is no longer added twice when two bank apps, or a receipt and your bank, report it
+• Search your payments from notifications and the notifications Kissos couldn't read
+• Notifications always use the language you chose
+• With large text, amounts stay on one line
+• Your account and category icons show correctly again
+• More iView receipts can be read
