@@ -36,7 +36,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -49,13 +48,11 @@ import com.spgrvl.kissos.base.legacy.Theme
 import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.design.utils.thenIf
-import com.spgrvl.kissos.legacy.Constants
 import com.spgrvl.kissos.legacy.kissosWalletCtx
 import com.spgrvl.kissos.legacy.utils.clickableNoIndication
 import com.spgrvl.kissos.legacy.utils.colorLerp
 import com.spgrvl.kissos.legacy.utils.lerp
 import com.spgrvl.kissos.legacy.utils.navigationBarInset
-import com.spgrvl.kissos.legacy.utils.openUrl
 import com.spgrvl.kissos.legacy.utils.rememberInteractionSource
 import com.spgrvl.kissos.legacy.utils.rememberSwipeListenerState
 import com.spgrvl.kissos.legacy.utils.springBounce
@@ -72,7 +69,6 @@ import com.spgrvl.kissos.navigation.SearchScreen
 import com.spgrvl.kissos.navigation.SettingsScreen
 import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.ui.R
-import com.spgrvl.kissos.wallet.ui.theme.Blue
 import com.spgrvl.kissos.wallet.ui.theme.Gray
 import com.spgrvl.kissos.wallet.ui.theme.components.BufferBattery
 import com.spgrvl.kissos.wallet.ui.theme.components.CircleButtonFilled
@@ -257,10 +253,6 @@ private fun ColumnScope.Content(
         onBufferClick = onBufferClick
     )
 
-    Spacer(Modifier.height(16.dp))
-
-    OpenSource()
-
     Spacer(Modifier.weight(1f))
 }
 
@@ -298,55 +290,6 @@ private fun SearchButton(
         )
 
         Spacer(Modifier.width(16.dp))
-    }
-}
-
-@Composable
-private fun ColumnScope.OpenSource() {
-    val uriHandler = LocalUriHandler.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .clip(UI.shapes.r4)
-            .background(UI.colors.pure)
-            .clickable {
-                openUrl(
-                    uriHandler = uriHandler,
-                    url = Constants.URL_KISSOS_REPO
-                )
-            }
-            .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Spacer(Modifier.width(16.dp))
-
-        KissosIcon(
-            icon = R.drawable.github_logo
-        )
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 24.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.kissos_open_source),
-                style = UI.typo.b2.style(
-                    fontWeight = FontWeight.ExtraBold
-                )
-            )
-
-            Spacer(Modifier.height(4.dp))
-
-            Text(
-                text = Constants.URL_KISSOS_REPO,
-                style = UI.typo.c.style(
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Blue
-                )
-            )
-        }
     }
 }
 

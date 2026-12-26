@@ -48,12 +48,16 @@ class ImportViewModel @Inject constructor(
     val importResult = _importResult.asLiveData()
 
     fun start(screen: ImportScreen) {
+        val notStarted = importStep.value.let { it == null || it == ImportStep.IMPORT_FROM }
+        if (screen.restoreBackup && notStarted) setImportType(ImportType.KISSOS)
+
         nav.onBackPressed[screen] = {
             when (importStep.value) {
                 ImportStep.IMPORT_FROM -> false
                 ImportStep.INSTRUCTIONS -> {
                     _importStep.value = ImportStep.IMPORT_FROM
-                    true
+                    // When restoring, there was no list of apps before this
+                    !screen.restoreBackup
                 }
 
                 ImportStep.LOADING -> {
@@ -63,7 +67,7 @@ class ImportViewModel @Inject constructor(
 
                 ImportStep.RESULT -> {
                     _importStep.value = ImportStep.IMPORT_FROM
-                    true
+                    !screen.restoreBackup
                 }
 
                 null -> false

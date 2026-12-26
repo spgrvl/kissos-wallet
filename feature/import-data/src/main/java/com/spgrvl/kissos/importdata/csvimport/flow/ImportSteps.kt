@@ -5,6 +5,7 @@ import com.spgrvl.kissos.importdata.csvimport.flow.instructions.DefaultImportSte
 import com.spgrvl.kissos.importdata.csvimport.flow.instructions.FinancistoSteps
 import com.spgrvl.kissos.importdata.csvimport.flow.instructions.FortuneCitySteps
 import com.spgrvl.kissos.importdata.csvimport.flow.instructions.IvyWalletSteps
+import com.spgrvl.kissos.importdata.csvimport.flow.instructions.KissosSteps
 import com.spgrvl.kissos.importdata.csvimport.flow.instructions.KTWMoneyManagerSteps
 import com.spgrvl.kissos.importdata.csvimport.flow.instructions.MonefySteps
 import com.spgrvl.kissos.importdata.csvimport.flow.instructions.MoneyManagerPraseSteps
@@ -18,8 +19,13 @@ fun ImportType.ImportSteps(
     onUploadClick: () -> Unit
 ) {
     when (this) {
-        // Same steps: Kissos kept Ivy Wallet's Settings → Backup data
-        ImportType.KISSOS, ImportType.IVY -> {
+        ImportType.KISSOS -> {
+            KissosSteps(
+                onUploadClick = onUploadClick
+            )
+        }
+
+        ImportType.IVY -> {
             IvyWalletSteps(
                 onUploadClick = onUploadClick
             )

@@ -98,8 +98,20 @@ data object SettingsScreen : Screen {
         get() = true
 }
 
+data object AdvancedSettingsScreen : Screen {
+    override val isLegacy: Boolean
+        get() = true
+}
+
+data object AboutScreen : Screen {
+    override val isLegacy: Boolean
+        get() = true
+}
+
 data class ImportScreen(
-    val launchedFromOnboarding: Boolean
+    val launchedFromOnboarding: Boolean,
+    /** Goes straight to restoring a Kissos backup, without asking which app the data is from. */
+    val restoreBackup: Boolean,
 ) : Screen {
     override val isLegacy: Boolean
         get() = true

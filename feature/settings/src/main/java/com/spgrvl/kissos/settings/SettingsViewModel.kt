@@ -1,11 +1,15 @@
 package com.spgrvl.kissos.settings
 
 import android.annotation.SuppressLint
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.viewModelScope
 import com.spgrvl.kissos.base.legacy.SharedPrefs
 import com.spgrvl.kissos.base.legacy.Theme
@@ -15,6 +19,7 @@ import com.spgrvl.kissos.data.db.dao.read.SettingsDao
 import com.spgrvl.kissos.data.db.dao.write.WriteSettingsDao
 import com.spgrvl.kissos.data.model.primitive.AssetCode
 import com.spgrvl.kissos.domain.RootScreen
+import com.spgrvl.kissos.domain.banknotification.BankNotificationPrefs
 import com.spgrvl.kissos.domain.usecase.csv.ExportCsvUseCase
 import com.spgrvl.kissos.domain.usecase.exchange.SyncExchangeRatesUseCase
 import com.spgrvl.kissos.frp.monad.Res
@@ -31,14 +36,19 @@ import com.spgrvl.kissos.wallet.domain.action.global.UpdateStartDayOfMonthAct
 import com.spgrvl.kissos.wallet.domain.action.settings.SettingsAct
 import com.spgrvl.kissos.widget.balance.WalletBalanceWidgetReceiver
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.time.Instant
 import javax.inject.Inject
 
 @Stable
 @SuppressLint("StaticFieldLeak")
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
+    @ApplicationContext
+    private val context: Context,
+    private val bankNotificationPrefs: BankNotificationPrefs,
     private val settingsDao: SettingsDao,
     private val kissosContext: KissosWalletCtx,
     private val logoutLogic: LogoutLogic,
@@ -64,6 +74,8 @@ class SettingsViewModel @Inject constructor(
     private val treatTransfersAsIncomeExpense = mutableStateOf(false)
     private val startDateOfMonth = mutableIntStateOf(1)
     private val progressState = mutableStateOf(false)
+    private val canReadNotifications = mutableStateOf(true)
+    private val lastBackupAt = mutableStateOf<Instant?>(null)
 
     @Composable
     override fun uiState(): SettingsState {
@@ -83,10 +95,18 @@ class SettingsViewModel @Inject constructor(
             startDateOfMonth = getStartDateOfMonth(),
             progressState = getProgressState(),
             hideIncome = getHideIncome(),
+            bankPayments = getBankPayments(),
+            lastBackupAt = lastBackupAt.value,
         )
     }
 
     private suspend fun onStart() {
+        // Checked again every time, as it's changed in the phone's settings
+        canReadNotifications.value =
+            context.packageName in NotificationManagerCompat.getEnabledListenerPackages(context)
+        lastBackupAt.value = sharedPrefs.getLong(SharedPrefs.LAST_BACKUP_AT, 0)
+            .takeIf { it > 0 }
+            ?.let(Instant::ofEpochMilli)
         initializeCurrency()
         initializeName()
         initializeCurrentTheme()
@@ -195,6 +215,16 @@ class SettingsViewModel @Inject constructor(
     }
 
     @Composable
+    private fun getBankPayments(): BankPaymentsStatus? {
+        val enabled by bankNotificationPrefs.enabled.collectAsState(null)
+        return when (enabled) {
+            null -> null
+            false -> BankPaymentsStatus.Off
+            true -> if (canReadNotifications.value) BankPaymentsStatus.On else BankPaymentsStatus.NeedsAccess
+        }
+    }
+
+    @Composable
     private fun getProgressState(): Boolean {
         return progressState.value
     }
@@ -205,7 +235,7 @@ class SettingsViewModel @Inject constructor(
             is SettingsEvent.SetName -> setName(event.newName)
             is SettingsEvent.ExportToCsv -> exportToCSV(event.rootScreen)
             is SettingsEvent.BackupData -> exportToZip(event.rootScreen)
-            SettingsEvent.SwitchTheme -> switchTheme()
+            is SettingsEvent.SetTheme -> setTheme(event.theme)
             is SettingsEvent.SetLockApp -> setLockApp(event.lockApp)
             is SettingsEvent.SetWidgetAmountsWhenLocked -> setWidgetAmountsWhenLocked(event.show)
             is SettingsEvent.SetShowNotifications -> setShowNotifications(event.showNotifications)
@@ -289,6 +319,9 @@ class SettingsViewModel @Inject constructor(
 
                 sharedPrefs.putBoolean(SharedPrefs.DATA_BACKUP_COMPLETED, true)
                 kissosContext.dataBackupCompleted = true
+                val now = Instant.now()
+                sharedPrefs.putLong(SharedPrefs.LAST_BACKUP_AT, now.toEpochMilli())
+                lastBackupAt.value = now
 
                 uiThread {
                     rootScreen.shareZipFile(
@@ -299,13 +332,11 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    private fun switchTheme() {
+    private fun setTheme(theme: Theme) {
         viewModelScope.launch {
-            settingsAct.getSettingsWithNextTheme().run {
-                updateSettingsAct(this)
-                kissosContext.switchTheme(this.theme)
-                currentTheme.value = this.theme
-            }
+            updateSettingsAct(settingsAct.getSettings().copy(theme = theme))
+            kissosContext.switchTheme(theme)
+            currentTheme.value = theme
         }
     }
 

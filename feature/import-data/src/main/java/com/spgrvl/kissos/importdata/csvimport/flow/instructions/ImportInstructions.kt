@@ -53,6 +53,7 @@ fun BoxWithConstraintsScope.ImportInstructions(
 
     onUploadClick: () -> Unit,
 ) {
+    val fromKissos = importType == ImportType.KISSOS
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -70,34 +71,15 @@ fun BoxWithConstraintsScope.ImportInstructions(
 
             Text(
                 modifier = Modifier.padding(start = 32.dp),
-                text = stringResource(R.string.how_to_import),
+                text = stringResource(if (fromKissos) R.string.backup_restore else R.string.how_to_import),
                 style = UI.typo.h2.style(
                     fontWeight = FontWeight.Black
                 )
             )
 
-            Spacer(Modifier.height(8.dp))
-
-            Text(
-                modifier = Modifier.padding(start = 32.dp),
-                text = stringResource(R.string.open),
-                style = UI.typo.b2.style(
-                    color = Gray,
-                    fontWeight = Bold
-                )
-            )
-
-            Spacer(Modifier.height(24.dp))
-
-            App(
-                importType = importType
-            )
-
-            Spacer(Modifier.height(24.dp))
-
-            KissosDividerLine(
-                modifier = Modifier.padding(horizontal = 32.dp)
-            )
+            if (!fromKissos) {
+                OpenApp(importType)
+            }
         }
 
         item {
@@ -123,6 +105,35 @@ fun BoxWithConstraintsScope.ImportInstructions(
     GradientCutBottom(
         height = 96.dp
     )
+}
+
+/** The other app, where the data has to be exported first. */
+@Composable
+private fun OpenApp(importType: ImportType) {
+    Column {
+        Spacer(Modifier.height(8.dp))
+
+        Text(
+            modifier = Modifier.padding(start = 32.dp),
+            text = stringResource(R.string.open),
+            style = UI.typo.b2.style(
+                color = Gray,
+                fontWeight = Bold
+            )
+        )
+
+        Spacer(Modifier.height(24.dp))
+
+        App(
+            importType = importType
+        )
+
+        Spacer(Modifier.height(24.dp))
+
+        KissosDividerLine(
+            modifier = Modifier.padding(horizontal = 32.dp)
+        )
+    }
 }
 
 @Composable

@@ -1,5 +1,6 @@
 package com.spgrvl.kissos.settings
 
+import com.spgrvl.kissos.base.legacy.Theme
 import com.spgrvl.kissos.domain.RootScreen
 
 sealed interface SettingsEvent {
@@ -7,7 +8,7 @@ sealed interface SettingsEvent {
     data class SetName(val newName: String) : SettingsEvent
     data class ExportToCsv(val rootScreen: RootScreen) : SettingsEvent
     data class BackupData(val rootScreen: RootScreen) : SettingsEvent
-    data object SwitchTheme : SettingsEvent
+    data class SetTheme(val theme: Theme) : SettingsEvent
     data class SetLockApp(val lockApp: Boolean) : SettingsEvent
     data class SetWidgetAmountsWhenLocked(val show: Boolean) : SettingsEvent
     data class SetShowNotifications(val showNotifications: Boolean) : SettingsEvent

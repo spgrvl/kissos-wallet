@@ -105,7 +105,7 @@ private fun BoxWithConstraintsScope.UI(
 private fun Preview() {
     com.spgrvl.kissos.legacy.KissosWalletPreview {
         UI(
-            screen = ImportScreen(launchedFromOnboarding = true),
+            screen = ImportScreen(launchedFromOnboarding = true, restoreBackup = false),
             importStep = ImportStep.IMPORT_FROM,
             importType = null,
             importProgressPercent = 0,
