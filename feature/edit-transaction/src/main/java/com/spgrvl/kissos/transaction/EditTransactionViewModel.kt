@@ -48,8 +48,11 @@ import com.spgrvl.kissos.data.repository.TransactionRepository
 import com.spgrvl.kissos.data.repository.mapper.TagMapper
 import com.spgrvl.kissos.data.repository.mapper.TransactionMapper
 import com.spgrvl.kissos.domain.banknotification.DetectedPaymentNotifications
+import com.spgrvl.kissos.domain.banknotification.DetectedPaymentRefresher
 import com.spgrvl.kissos.domain.banknotification.DetectedPayments
+import com.spgrvl.kissos.domain.banknotification.SamePurchase
 import com.spgrvl.kissos.domain.banknotification.SupportedBankApps
+import com.spgrvl.kissos.domain.banknotification.summary
 import com.spgrvl.kissos.domain.features.Features
 import com.spgrvl.kissos.domain.receipt.ReceiptLookupScheduler
 import com.spgrvl.kissos.legacy.data.EditTransactionDisplayLoan
@@ -63,6 +66,7 @@ import com.spgrvl.kissos.legacy.utils.uiThread
 import com.spgrvl.kissos.navigation.EditTransactionScreen
 import com.spgrvl.kissos.navigation.MainScreen
 import com.spgrvl.kissos.navigation.Navigation
+import com.spgrvl.kissos.ui.AppLanguage
 import com.spgrvl.kissos.ui.ComposeViewModel
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.ui.time.impl.DateTimePicker
@@ -96,11 +100,9 @@ import java.math.BigDecimal
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDateTime
-import java.time.ZoneId
 import java.util.Currency
 import java.util.UUID
 import javax.inject.Inject
-import kotlin.math.abs
 
 @Suppress("LargeClass")
 @Stable
@@ -138,6 +140,8 @@ class EditTransactionViewModel @Inject constructor(
     private val providerPageResolver: ProviderPageResolver,
     private val receiptLookupScheduler: ReceiptLookupScheduler,
     private val detectedPayments: DetectedPayments,
+    private val samePurchases: SamePurchaseFinder,
+    private val waitingPayments: DetectedPaymentRefresher,
 ) : ComposeViewModel<EditTransactionViewState, EditTransactionViewEvent>() {
 
     private var transactionType by mutableStateOf(TransactionType.EXPENSE)
@@ -195,8 +199,11 @@ class EditTransactionViewModel @Inject constructor(
     private var receiptLookupJob: Job? = null
     private var pendingScanText: String? = null
 
-    /** Whether the scanned receipt was checked against the expenses already added, e.g. from a bank notification. */
-    private var duplicateChecked = false
+    /** The expenses and waiting payments that the user said are other purchases than this one. */
+    private val otherPurchases = mutableSetOf<UUID>()
+
+    /** Saving waits for the answer to whether it's the same purchase as another; whether the screen closes then. */
+    private var saveAfterAnswer: Boolean? = null
 
     // Fields the user set themselves, which AADE's details mustn't overwrite
     private val editedFields = mutableSetOf<EditedField>()
@@ -287,6 +294,7 @@ class EditTransactionViewModel @Inject constructor(
         draft.account
             ?.let { detected -> accounts.find { it.id == detected.id.value } }
             ?.let { setAccountFromReceipt(it) }
+        askAboutSamePurchase()
     }
 
     @Composable
@@ -485,7 +493,11 @@ class EditTransactionViewModel @Inject constructor(
                 toaster.show(R.string.scanner_unavailable)
             }
 
-            EditTransactionViewEvent.ReceiptEvent.DismissDialog -> receiptDialog = null
+            EditTransactionViewEvent.ReceiptEvent.DismissDialog -> {
+                receiptDialog = null
+                saveAfterAnswer = null
+            }
+
             is EditTransactionViewEvent.ReceiptEvent.OpenDuplicate -> {
                 receiptDialog = null
                 nav.back()
@@ -499,6 +511,13 @@ class EditTransactionViewModel @Inject constructor(
 
             is EditTransactionViewEvent.ReceiptEvent.AttachToExisting -> viewModelScope.launch {
                 attachReceipt(event.transaction)
+            }
+
+            is EditTransactionViewEvent.ReceiptEvent.MarkSame -> viewModelScope.launch { onSamePurchase(event.same) }
+            is EditTransactionViewEvent.ReceiptEvent.AddAsNew -> {
+                otherPurchases += event.other
+                receiptDialog = null
+                resumeSaving()
             }
 
             is EditTransactionViewEvent.ReceiptEvent.AnswerRememberMerchant -> {
@@ -879,6 +898,11 @@ class EditTransactionViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
+            // Again, since it may have been added meanwhile, e.g. from its notification
+            if (askAboutSamePurchase()) {
+                saveAfterAnswer = closeScreen
+                return@launch
+            }
             if (shouldAskToRememberMerchant()) {
                 receiptDialog = ReceiptDialog.RememberMerchant(
                     merchantName = receipt?.merchantName
@@ -943,6 +967,7 @@ class EditTransactionViewModel @Inject constructor(
                     saveScannedReceipt()
                 }
                 saveDetectedPayment()
+                waitingPayments.refresh()
 
                 refreshWidget(WalletBalanceWidgetReceiver::class.java)
             }
@@ -1013,7 +1038,9 @@ class EditTransactionViewModel @Inject constructor(
         editedFields.clear()
         merchantPromptAnswered = false
         merchantDisplayName = null
-        duplicateChecked = false
+        otherPurchases.clear()
+        saveAfterAnswer = null
+        detectedPayment = null
         origin = null
 
         initialTitle = null
@@ -1273,44 +1300,99 @@ class EditTransactionViewModel @Inject constructor(
                     ReceiptLookupState.DONE
                 }
             )
-            checkPossibleDuplicate()
+            askAboutSamePurchase()
         }
     }
 
     /**
-     * Before a new expense is added for the receipt, looks for one already added for the same purchase: of the same
-     * amount, around the receipt's time and without a receipt, e.g. added from the bank's notification of the card
-     * payment. The user can attach the receipt to it instead.
+     * Before a new expense is added, asks about an expense or a waiting payment that looks like the same purchase.
+     * @return whether it asked; not again about one that the user said is another purchase, nor over another question
      */
-    private suspend fun checkPossibleDuplicate() {
-        val scanned = receipt?.takeIf { shouldCheckDuplicate() }
-        val total = scanned?.total?.toDouble()
-        val issuedAt = scanned?.issuedAt
-        if (total == null || issuedAt == null) return
-        duplicateChecked = true
-        val zone = ZoneId.systemDefault()
-        val window = receiptSearchWindow(issuedAt, zone)
-        val expenses = transactionRepo.findAllBetween(window.start, window.endInclusive)
-            .filterIsInstance<Expense>()
-            .filter {
-                it.id.value != loadedTransaction().id && it.value.asset.code == EUR &&
-                    abs(it.value.amount.value - total) < HALF_CENT &&
-                    receiptRepository.findByTransactionId(it.id) == null
+    private suspend fun askAboutSamePurchase(): Boolean {
+        if (editMode || transactionType != TransactionType.EXPENSE || receiptDialog != null) return false
+        val payment = detectedPayment
+        val same = if (payment != null) {
+            samePurchases.forPayment(payment, otherPurchases)
+        } else {
+            receipt?.let { samePurchases.forReceipt(it, otherPurchases) }
+        }
+        receiptDialog = when {
+            same is SamePurchase.Saved && payment == null ->
+                ReceiptDialog.PossibleDuplicate(same.expense.id, describe(same.expense))
+
+            same is SamePurchase.Saved -> ReceiptDialog.MaybeSame(same, describe(same.expense))
+            same is SamePurchase.Announced -> ReceiptDialog.MaybeSame(
+                same = same,
+                summary = listOf(
+                    formatEuros(BigDecimal.valueOf(same.payment.amount)),
+                    same.summary(AppLanguage.localized(context)),
+                ).joinToString(" · "),
+            )
+
+            else -> null
+        }
+        return same != null
+    }
+
+    private suspend fun onSamePurchase(same: SamePurchase) {
+        receiptDialog = null
+        val adding = detectedPayment
+        when (same) {
+            // Nothing new to add: the expense already there stands for the payment, and gets the receipt if any
+            is SamePurchase.Saved -> {
+                saveAfterAnswer = null
+                adding?.let {
+                    detectedPayments.markSame(it.id, same.expense.id)
+                    DetectedPaymentNotifications.cancel(context, it.id)
+                }
+                if (receipt != null) attachReceipt(same.expense.id) else closeScreen()
+                waitingPayments.refresh()
             }
-        val match = likelySameExpense(
-            candidates = expenses.map { SimilarExpense(it.id, it.time, detectedPayments.origin(it.id.value) != null) },
-            issuedAt = issuedAt,
-            zone = zone,
-        )
-        if (match != null) {
-            val expense = expenses.first { it.id == match.transaction }
-            receiptDialog = ReceiptDialog.PossibleDuplicate(match.transaction, describe(expense))
+
+            is SamePurchase.Announced -> {
+                if (adding == null) {
+                    joinDetectedPayment(same.payment)
+                } else if (same.payment.status != DetectedPaymentStatus.NEW) {
+                    // Decided before, e.g. an account debit for a card payment that was dismissed: so is this one
+                    saveAfterAnswer = null
+                    detectedPayments.markSame(adding.id)
+                    DetectedPaymentNotifications.cancel(context, adding.id)
+                    closeScreen()
+                    return
+                } else {
+                    // The expense being added stands for the other payment too
+                    detectedPayments.mergeInto(same.payment.id, into = adding.id)
+                    DetectedPaymentNotifications.cancel(context, same.payment.id)
+                    // Its own, or else the other app's
+                    detectedPayments.draft(adding).account?.let { useAccount(it.id) }
+                }
+                resumeSaving()
+            }
         }
     }
 
-    /** Only for a new expense, not one from a bank notification, once, and not over another question. */
-    private fun shouldCheckDuplicate(): Boolean =
-        !editMode && detectedPayment == null && !duplicateChecked && receiptDialog == null
+    /** The scanned receipt is of this payment: its account is the one that paid, the rest only fills the gaps. */
+    private suspend fun joinDetectedPayment(payment: DetectedPaymentEntity) {
+        detectedPayment = payment
+        origin = SupportedBankApps.label(context, payment.sourcePackage)
+        val draft = detectedPayments.draft(payment)
+        if (title.isNullOrBlank()) draft.title?.let(::setTitleFromReceipt)
+        if (category == null) {
+            draft.categoryId?.let { categoryRepository.findById(it) }?.let(::setCategoryFromReceipt)
+        }
+        draft.account?.let { useAccount(it.id) }
+    }
+
+    private suspend fun useAccount(id: AccountId) {
+        if (EditedField.ACCOUNT in editedFields) return
+        accounts.find { it.id == id.value }?.let { setAccountFromReceipt(it) }
+    }
+
+    private fun resumeSaving() {
+        val close = saveAfterAnswer ?: return
+        saveAfterAnswer = null
+        save(closeScreen = close)
+    }
 
     /** E.g. "Praktiker · 15,40 € · Bank · 2 Dec, 20:28". */
     private suspend fun describe(expense: Expense): String = listOfNotNull(
@@ -1487,7 +1569,6 @@ class EditTransactionViewModel @Inject constructor(
 
     private companion object {
         const val EUR = "EUR"
-        const val HALF_CENT = 0.005
     }
 
     private enum class EditedField { TITLE, CATEGORY, ACCOUNT, DATE }

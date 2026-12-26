@@ -83,6 +83,7 @@ import com.spgrvl.kissos.wallet.ui.theme.White
 import com.spgrvl.kissos.wallet.ui.theme.components.ItemIconSDefaultIcon
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosButton
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosIcon
+import com.spgrvl.kissos.wallet.ui.theme.components.SingleLineText
 import com.spgrvl.kissos.wallet.ui.theme.findContrastTextColor
 import com.spgrvl.kissos.wallet.ui.theme.gradientExpenses
 import com.spgrvl.kissos.wallet.ui.theme.toComposeColor
@@ -513,8 +514,9 @@ private fun TransferHeader(
 
         Spacer(Modifier.width(4.dp))
 
-        Text(
+        SingleLineText(
             modifier = Modifier
+                .weight(1f, fill = false)
                 .padding(vertical = 8.dp),
             // used toString() in case of null
             text = account?.name.toString(),
@@ -545,8 +547,9 @@ private fun TransferHeader(
 
         Spacer(Modifier.width(4.dp))
 
-        Text(
+        SingleLineText(
             modifier = Modifier
+                .weight(1f, fill = false)
                 .padding(vertical = 8.dp),
             // used toString() in case of null
             text = toAccount?.name.toString(),

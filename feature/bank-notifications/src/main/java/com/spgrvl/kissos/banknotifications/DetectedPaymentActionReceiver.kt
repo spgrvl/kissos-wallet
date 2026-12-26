@@ -3,6 +3,8 @@ package com.spgrvl.kissos.banknotifications
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.spgrvl.kissos.data.db.entity.DetectedPaymentStatus
+import com.spgrvl.kissos.domain.banknotification.DetectedPaymentRefresher
 import com.spgrvl.kissos.domain.banknotification.DetectedPayments
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -20,6 +22,9 @@ class DetectedPaymentActionReceiver : BroadcastReceiver() {
     @Inject
     lateinit var notifier: DetectedPaymentNotifier
 
+    @Inject
+    lateinit var refresher: DetectedPaymentRefresher
+
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.data?.lastPathSegment
             ?.let { runCatching { UUID.fromString(it) }.getOrNull() }
@@ -36,12 +41,10 @@ class DetectedPaymentActionReceiver : BroadcastReceiver() {
 
     private suspend fun handle(action: String?, id: UUID) {
         when (action) {
-            DetectedPaymentNotifier.ACTION_ADD -> {
-                notifier.cancel(id)
-                if (payments.add(id)) {
-                    payments.find(id)?.let { notifier.showAdded(payments.draft(it)) }
-                }
-            }
+            DetectedPaymentNotifier.ACTION_ADD -> showResult(id, payments.add(id))
+            DetectedPaymentNotifier.ACTION_ADD_AS_NEW -> showResult(id, payments.add(id, asNew = true))
+            DetectedPaymentNotifier.ACTION_SAME ->
+                if (payments.markSame(id)) notifier.cancel(id) else showResult(id, added = false)
 
             DetectedPaymentNotifier.ACTION_DISMISS -> {
                 payments.dismiss(id)
@@ -52,6 +55,18 @@ class DetectedPaymentActionReceiver : BroadcastReceiver() {
                 payments.undo(id)
                 payments.find(id)?.let { notifier.showDetected(payments.draft(it)) }
             }
+        }
+        refresher.refresh()
+    }
+
+    /** When it wasn't added, what changed since the notification was shown: it may be in Kissos by now. */
+    private suspend fun showResult(id: UUID, added: Boolean) {
+        val payment = payments.find(id)
+        when {
+            payment == null -> notifier.cancel(id)
+            added -> notifier.showAdded(payments.draft(payment))
+            payment.status == DetectedPaymentStatus.NEW -> notifier.showDetected(payments.draft(payment))
+            else -> notifier.cancel(id)
         }
     }
 }

@@ -10,6 +10,7 @@ import com.spgrvl.kissos.data.model.AccountId
 import com.spgrvl.kissos.data.model.CategoryId
 import com.spgrvl.kissos.data.model.Expense
 import com.spgrvl.kissos.data.model.PositiveValue
+import com.spgrvl.kissos.data.model.Transaction
 import com.spgrvl.kissos.data.model.TransactionId
 import com.spgrvl.kissos.data.model.TransactionMetadata
 import com.spgrvl.kissos.data.model.primitive.AssetCode
@@ -28,12 +29,18 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.CopyOnWriteArrayList
 
 class DetectedPaymentsTest {
     private val now = Instant.parse("2026-11-21T12:00:00Z")
@@ -95,6 +102,27 @@ class DetectedPaymentsTest {
             kind = DetectedPaymentKind.ACCOUNT_DEBIT,
         )
 
+    private fun curve(amount: Double = 3.20, postedAt: Instant = now) = payment(
+        amount = amount,
+        payee = "Test Shopping Testville",
+        hint = null,
+        postedAt = postedAt,
+        sourcePackage = SupportedBankApps.CURVE,
+    )
+
+    private fun expense(amount: Double) = Expense(
+        id = TransactionId(UUID.randomUUID()),
+        title = null,
+        description = null,
+        category = null,
+        time = now.minusSeconds(600),
+        settled = true,
+        metadata = TransactionMetadata(recurringRuleId = null, paidForDateTime = null, loanRecordId = null),
+        tags = emptyList(),
+        value = PositiveValue(PositiveDouble.from(amount).getOrNull()!!, account.asset),
+        account = AccountId(UUID.randomUUID()),
+    )
+
     private fun days(n: Long): Duration = Duration.ofDays(n)
 
     @Test
@@ -116,26 +144,16 @@ class DetectedPaymentsTest {
     @Test
     fun `a payment that may already be in, in any account, needs the user`() = runTest {
         // given: e.g. a scanned receipt, saved as cash
-        val receiptExpense = Expense(
-            id = TransactionId(UUID.randomUUID()),
-            title = null,
-            description = null,
-            category = null,
-            time = now.minusSeconds(600),
-            settled = true,
-            metadata = TransactionMetadata(recurringRuleId = null, paidForDateTime = null, loanRecordId = null),
-            tags = emptyList(),
-            value = PositiveValue(PositiveDouble.from(3.20).getOrNull()!!, account.asset),
-            account = AccountId(UUID.randomUUID()),
-        )
+        val receiptExpense = expense(3.20)
         coEvery { transactionRepository.findAllBetween(any(), any()) } returns listOf(receiptExpense)
 
         // when
         val draft = payments.draft(payment())
 
         // then
-        draft.possibleDuplicate.shouldBeTrue()
+        draft.sameAs shouldBe SamePurchase.Saved(receiptExpense)
         draft.canAddDirectly.shouldBeFalse()
+        draft.canAddAsNew.shouldBeTrue()
     }
 
     @Test
@@ -194,7 +212,7 @@ class DetectedPaymentsTest {
             val draft = payments.draft(debit(amount = 43.70, payee = "TEST FUEL"))
 
             // then
-            draft.possibleDuplicate.shouldBeTrue()
+            draft.sameAs.shouldBeInstanceOf<SamePurchase.Announced>()
             draft.canAddDirectly.shouldBeFalse()
         }
 
@@ -213,6 +231,181 @@ class DetectedPaymentsTest {
         val undone = dao.findPayment(matched.id)!!
         undone.status shouldBe DetectedPaymentStatus.NEW
         undone.matchedPaymentId.shouldBeNull()
+    }
+
+    @Test
+    fun `of two apps announcing the same amount, only the later one is asked about`() = runTest {
+        // given
+        val first = payment(sourcePackage = "gr.payzy")
+        val second = payment(postedAt = now.plusSeconds(5))
+        dao.insertPayment(first)
+        dao.insertPayment(second)
+
+        // then
+        payments.draft(first).sameAs.shouldBeNull()
+        payments.draft(second).sameAs shouldBe SamePurchase.Announced(first, first.payee)
+        payments.add(second.id).shouldBeFalse()
+        payments.add(second.id, asNew = true).shouldBeTrue()
+    }
+
+    @Test
+    fun `a payment isn't the same as itself, saved with less precise times`() = runTest {
+        // given
+        val payment = payment()
+        dao.insertPayment(payment)
+
+        // then
+        payments.draft(payment.copy(createdAt = payment.createdAt.plusNanos(500))).sameAs.shouldBeNull()
+    }
+
+    @Test
+    fun `the same app's daily coffee isn't the same purchase, while announcing one twice is`() = runTest {
+        val yesterday = payment(postedAt = now - Duration.ofHours(23))
+        val today = payment()
+        val again = payment(postedAt = now.plusSeconds(30))
+        dao.insertPayment(yesterday)
+        dao.insertPayment(today)
+        dao.insertPayment(again)
+
+        payments.draft(today).sameAs.shouldBeNull()
+        payments.draft(again).sameAs shouldBe SamePurchase.Announced(today, today.payee)
+    }
+
+    @Test
+    fun `the same purchase as a waiting payment leaves only that one waiting, with either app's account`() = runTest {
+        // given: the first app has no account
+        val first = payment(sourcePackage = "gr.payzy")
+        val second = payment(postedAt = now.plusSeconds(5))
+        dao.insertPayment(first)
+        dao.insertPayment(second)
+        payments.draft(first).canAddDirectly.shouldBeFalse()
+
+        // when
+        payments.markSame(second.id).shouldBeTrue()
+
+        // then
+        dao.findPayment(second.id)?.status shouldBe DetectedPaymentStatus.MATCHED
+        dao.findPayment(second.id)?.matchedPaymentId shouldBe first.id
+        payments.draft(first).account shouldBe account
+        payments.draft(first).canAddDirectly.shouldBeTrue()
+    }
+
+    @Test
+    fun `the same purchase as a receipt's expense shows the app on it, until undone`() = runTest {
+        // given
+        val expense = expense(3.20)
+        coEvery { transactionRepository.findAllBetween(any(), any()) } returns listOf(expense)
+        val payment = payment()
+        dao.insertPayment(payment)
+
+        // when
+        payments.markSame(payment.id).shouldBeTrue()
+
+        // then
+        dao.findPayment(payment.id)?.status shouldBe DetectedPaymentStatus.MATCHED
+        payments.origin(expense.id.value) shouldBe payment.sourcePackage
+        coVerify(exactly = 0) { transactionRepository.save(any()) }
+
+        // when
+        payments.undo(payment.id)
+
+        // then: waiting again, and the expense stays
+        dao.findPayment(payment.id)?.status shouldBe DetectedPaymentStatus.NEW
+        payments.origin(expense.id.value).shouldBeNull()
+        coVerify(exactly = 0) { transactionRepository.deleteById(any()) }
+    }
+
+    @Test
+    fun `Curve's payment and the card it charged wait as one, with the shop's name and the card's account`() =
+        runTest {
+            for (curveFirst in listOf(true, false)) {
+                // given
+                dao.deleteAllPayments()
+                val curve = curve()
+                val card = payment(payee = "CRV*TEST SHOPPIN", postedAt = now.plusSeconds(2))
+
+                // when
+                val received = (if (curveFirst) listOf(curve, card) else listOf(card, curve))
+                    .map { payments.receive(it) }
+
+                // then
+                received.last()?.id shouldBe card.id
+                dao.countPayments(DetectedPaymentStatus.NEW) shouldBe 1
+                val draft = payments.draft(received.last()!!)
+                draft.title shouldBe "Test Shopping Testville"
+                draft.canAddDirectly.shouldBeTrue()
+            }
+        }
+
+    @Test
+    fun `nothing new when Curve's payment or the card's was already added`() = runTest {
+        for (curveAdded in listOf(true, false)) {
+            dao.deleteAllPayments()
+            val card = payment(payee = "CRV*TEST SHOPPIN")
+            val (added, later) = if (curveAdded) curve() to card else card to curve()
+            dao.insertPayment(added)
+            payments.markAdded(added.id, UUID.randomUUID())
+
+            payments.receive(later).shouldBeNull()
+            dao.findPayment(later.id)?.status shouldBe DetectedPaymentStatus.MATCHED
+        }
+    }
+
+    @Test
+    fun `two equal purchases with Curve stay two`() = runTest {
+        // when
+        payments.receive(curve())
+        payments.receive(payment(payee = "CRV*TEST SHOPPIN"))
+        payments.receive(curve(postedAt = now.plusSeconds(60)))
+        payments.receive(payment(payee = "CRV*TEST SHOPPIN", postedAt = now.plusSeconds(61)))
+
+        // then
+        dao.countPayments(DetectedPaymentStatus.NEW) shouldBe 2
+        dao.countPayments(DetectedPaymentStatus.MATCHED) shouldBe 2
+    }
+
+    @Test
+    fun `payments that were waiting twice since before are merged`() = runTest {
+        // given
+        val curve = curve()
+        val card = payment(payee = "CRV*TEST SHOPPIN")
+        val other = payment(amount = 7.77, payee = "CRV*OTHER")
+        listOf(curve, card, other).forEach { dao.insertPayment(it) }
+
+        // then
+        payments.mergeWaiting() shouldBe listOf(curve.id)
+        dao.countPayments(DetectedPaymentStatus.NEW) shouldBe 2
+        payments.mergeWaiting() shouldBe emptyList()
+    }
+
+    @Test
+    fun `a card payment merged with Curve's still matches its own account debit`() = runTest {
+        // given
+        val card = payment(amount = 19.11, payee = "CRV*TEST SHOPPIN", postedAt = now - days(2))
+        payments.receive(card)
+        payments.receive(curve(amount = 19.11, postedAt = now - days(2)))
+
+        // then
+        payments.matchingPayment(debit())?.id shouldBe card.id
+    }
+
+    @Test
+    fun `the same purchase announced by two apps at once is added once`() = runBlocking<Unit> {
+        // given
+        val saved = CopyOnWriteArrayList<Expense>()
+        coEvery { transactionRepository.findAllBetween(any(), any()) } coAnswers { saved.toList().also { delay(1) } }
+        coEvery { transactionRepository.save(any()) } coAnswers {
+            delay(1)
+            saved.add(firstArg<Transaction>() as Expense)
+        }
+        val both = listOf(payment(), payment(payee = "TEST PHARMACY"))
+        both.forEach { dao.insertPayment(it) }
+
+        // when
+        both.map { launch(Dispatchers.Default) { payments.add(it.id) } }.joinAll()
+
+        // then
+        saved.size shouldBe 1
     }
 
     @Test

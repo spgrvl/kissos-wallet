@@ -133,17 +133,10 @@
     <string name="privacy_policy">Privacy policy</string>
     <string name="what_is_your_name">What\'s your name?</string>
     <string name="enter">Enter</string>
-    <string name="add_accounts">Add accounts</string>
     <string name="next">Next</string>
-    <string name="add_categories">Add categories</string>
-    <string name="suggestions">Suggestions</string>
     <string name="set">Set</string>
     <string name="your_personal_money_manager">Your personal money manager</string>
     <string name="import_csv_file">Import CSV file</string>
-    <string name="from_ivy_or_another_app">from Kissos, Ivy Wallet or another app</string>
-    <string name="importing_another_time_warning">Importing a backup file from another app may take up to 5 minutes. You can always import your data later if you wish.</string>
-    <string name="import_backup_file">Import backup file</string>
-    <string name="start_fresh">Start fresh</string>
     <string name="planned_payment_confirm_deletion_description">Deleting this planned payment will remove all related unpaid transactions, whether upcoming or overdue.</string>
     <string name="set_payment_type">Choose payment type</string>
     <string name="planned_start_at">Planned start at</string>
@@ -309,20 +302,6 @@
     <string name="gifts">Gifts</string>
     <string name="health">Health</string>
     <string name="investments">Investments</string>
-    <string name="car">Car</string>
-    <string name="work">Work</string>
-    <string name="restaurant">Restaurant</string>
-    <string name="family">Family</string>
-    <string name="social_life">Social life</string>
-    <string name="order_food">Order food</string>
-    <string name="travel">Travel</string>
-    <string name="fitness">Fitness</string>
-    <string name="self_development">Self-development</string>
-    <string name="clothes">Clothes</string>
-    <string name="beauty">Beauty</string>
-    <string name="education">Education</string>
-    <string name="pet">Pet</string>
-    <string name="sports">Sports</string>
     <string name="adjust_initial_balance">Adjust your initial balance</string>
     <string name="to_accounts">To accounts</string>
     <string name="adjust_initial_balance_description"><![CDATA[Let\'s get started. Go to \"Accounts\" → Tap an account → Tap its balance → Enter current balance. That\'s it!]]></string>
@@ -366,7 +345,6 @@
     <string name="year">year</string>
     <string name="transfers_as_income_expense"><![CDATA[Transfers as income & expenses]]></string>
     <string name="transfers_as_income_expense_description">Treat account transfers as income or expense in the Accounts screen</string>
-    <string name="home_category">Home</string>
     <string name="generating_report">Generating report…</string>
     <string name="sort_by">Sort by</string>
     <string name="skip_all">Skip all</string>
@@ -450,6 +428,8 @@
     <string name="open_it">Open it</string>
     <string name="possible_duplicate_title">Already added?</string>
     <string name="possible_duplicate_description">You already have an expense of the same amount around then:\n\n%1$s\n\nAttach the receipt to it instead of adding a new one?</string>
+    <string name="same_purchase_saved_description">You already have an expense like it:\n\n%1$s\n\nIs it the same purchase?</string>
+    <string name="same_purchase_waiting_description">There\'s also a payment of the same amount waiting to be added:\n\n%1$s\n\nIs it the same purchase?</string>
     <string name="attach_receipt">Attach</string>
     <string name="add_as_new">Add as new</string>
     <string name="bank_notification_origin">Bank notification · %1$s</string>
@@ -595,7 +575,7 @@
 
     <!-- User agreement -->
     <string name="agreement_title">Terms of use</string>
-    <string name="agreement_intro">Please read and accept the following before using Kissos:</string>
+    <string name="agreement_intro">By using Kissos, you accept the following:</string>
     <string name="agreement_as_is">I understand that Kissos is free, open-source software provided “as is”, without any warranty, express or implied, and that I use it entirely at my own risk.</string>
     <string name="agreement_data">I understand that Kissos keeps my data only on this device, with no account or cloud sync. Making backups is my responsibility, and the developers aren’t liable for any lost data.</string>
     <string name="agreement_accuracy">I understand that Kissos may show wrong or incomplete information, including amounts, dates and shops read from receipts, AADE or e-invoicing providers, and I will check my figures before relying on them. Kissos isn’t made or endorsed by AADE and isn’t an official record for tax purposes.</string>
@@ -645,7 +625,9 @@
     <string name="detected_payment_added_to">Added to %s</string>
     <string name="detected_payment_pick_account">Pick an account to add it to</string>
     <string name="detected_payment_other_currency">In another currency than its account</string>
-    <string name="detected_payment_possible_duplicate">Might already be in Kissos</string>
+    <string name="detected_payment_same_as_saved">Looks like one you already have: %s</string>
+    <string name="detected_payment_same_as_waiting">Looks like the same purchase as: %s</string>
+    <string name="same_purchase">Same purchase</string>
     <string name="detected_payment_added">Added</string>
     <string name="detected_payment_dismissed">Dismissed</string>
     <string name="detected_payment_matched">Same as the payment of %s</string>
@@ -658,9 +640,24 @@
     <string name="detected_payment_report_no_email">No email app found. The payment\'s details were copied, so you can send them to %1$s.</string>
     <string name="dismiss">Dismiss</string>
     <string name="undo">Undo</string>
+    <string name="bank_notifications_saved">Saved notifications (%1$s)</string>
+    <string name="bank_notifications_saved_description">Find one and send it to us by email</string>
+    <string name="search_payments">Search payments</string>
+    <string name="search_notifications">Search notifications</string>
+    <string name="search_nothing_found">Nothing found</string>
     <string name="detected_payments_review">Review</string>
+    <string name="onboarding_welcome_title">Welcome to Kissos</string>
+    <string name="onboarding_legal">By continuing, you accept the %1$s and the %2$s.</string>
+    <string name="onboarding_legal_terms">Terms of use</string>
+    <string name="onboarding_currency_title">Which currency?</string>
+    <string name="onboarding_currency_hint">Your totals will be shown in it.</string>
+    <string name="onboarding_restore_backup">Have a backup? Restore it</string>
+    <string name="onboarding_accounts_title">Where do you keep your money?</string>
+    <string name="onboarding_accounts_hint">Pick what you have. If you like, enter how much is in it now.</string>
+    <string name="onboarding_account_balance">How much is in it?</string>
+    <string name="onboarding_add_another">Add another</string>
+    <string name="onboarding_backup_hint">Your data stays only on this phone. Make backups from Settings.</string>
     <string name="choose_language">Choose your language</string>
-    <string name="choose_language_hint">You can change it anytime in Settings.</string>
     <string name="language_system">Phone\'s language</string>
     <string name="language_greek" translatable="false">Ελληνικά</string>
     <string name="language_english" translatable="false">English</string>

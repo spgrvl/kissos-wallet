@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -37,6 +38,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -412,21 +414,14 @@ fun AddedSpent(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (center) {
-            Spacer(Modifier.weight(1f))
-        }
-
         LabelAmount(
+            modifier = if (center) Modifier.weight(1f).padding(horizontal = 4.dp) else Modifier,
             textColor = textColor,
             label = stringResource(R.string.month_expenses),
             amount = monthlyExpenses,
             currency = currency,
             center = center
         )
-
-        if (center) {
-            Spacer(Modifier.weight(1f))
-        }
 
         if (dividerSpacer != null) {
             Spacer(modifier = Modifier.width(dividerSpacer))
@@ -440,25 +435,18 @@ fun AddedSpent(
                 .background(dividerColor, UI.shapes.rFull)
         )
 
-        if (center) {
-            Spacer(Modifier.weight(1f))
-        }
-
         if (dividerSpacer != null) {
             Spacer(modifier = Modifier.width(dividerSpacer))
         }
 
         LabelAmount(
+            modifier = if (center) Modifier.weight(1f).padding(horizontal = 4.dp) else Modifier,
             textColor = textColor,
             label = stringResource(R.string.month_income),
             amount = monthlyIncome,
             currency = currency,
             center = center
         )
-
-        if (center) {
-            Spacer(Modifier.weight(1f))
-        }
     }
 }
 
@@ -468,16 +456,19 @@ private fun LabelAmount(
     amount: Double,
     currency: String,
     textColor: Color,
-    center: Boolean
+    center: Boolean,
+    modifier: Modifier = Modifier,
 ) {
     Column(
+        modifier = modifier,
         horizontalAlignment = if (center) Alignment.CenterHorizontally else Alignment.Start
     ) {
         Text(
             text = label,
             style = UI.typo.c.style(
                 color = textColor,
-                fontWeight = FontWeight.ExtraBold
+                fontWeight = FontWeight.ExtraBold,
+                textAlign = if (center) TextAlign.Center else TextAlign.Start,
             )
         )
 
@@ -611,6 +602,8 @@ fun BoxWithConstraintsScope.SortModal(
     }
 }
 
+private const val LargeFontScale = 1.3f
+
 @Composable
 private fun SelectTypeButton(
     text: String,
@@ -624,7 +617,7 @@ private fun SelectTypeButton(
         modifier = Modifier
             .padding(horizontal = 16.dp)
             .fillMaxWidth()
-            .height(64.dp)
+            .heightIn(min = 64.dp)
             .clip(UI.shapes.r4)
             .background(
                 brush = if (selected) selectedGradient.asHorizontalBrush() else SolidColor(UI.colors.medium),
@@ -643,7 +636,6 @@ private fun SelectTypeButton(
         KissosIcon(
             icon = icon,
             tint = textColor,
-            modifier = Modifier.fillMaxHeight()
         )
 
         Spacer(Modifier.width(12.dp))
@@ -665,13 +657,16 @@ private fun SelectTypeButton(
                 tint = textSelectedColor
             )
 
-            Text(
-                text = stringResource(R.string.selected_text),
-                style = UI.typo.b2.style(
-                    fontWeight = FontWeight.SemiBold,
-                    color = textSelectedColor
+            // With a large font the check mark is enough: the word would squeeze the option's name
+            if (LocalDensity.current.fontScale < LargeFontScale) {
+                Text(
+                    text = stringResource(R.string.selected_text),
+                    style = UI.typo.b2.style(
+                        fontWeight = FontWeight.SemiBold,
+                        color = textSelectedColor
+                    )
                 )
-            )
+            }
 
             Spacer(Modifier.width(24.dp))
         }

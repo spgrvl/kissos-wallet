@@ -28,6 +28,7 @@ import com.spgrvl.kissos.legacy.utils.formatLocal
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.ui.theme.Gray
 import com.spgrvl.kissos.wallet.ui.theme.Green
+import com.spgrvl.kissos.wallet.ui.theme.components.SingleLineText
 import java.time.LocalDate
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
@@ -50,8 +51,8 @@ fun HistoryDateDivider(
 
         val today = dateNowLocal()
 
-        Column {
-            Text(
+        Column(modifier = Modifier.weight(1f)) {
+            SingleLineText(
                 text = date.formatLocal(
                     when {
                         !LocalConfiguration.current.locales[0].writesDayBeforeMonth() ->
@@ -89,7 +90,7 @@ fun HistoryDateDivider(
             )
         }
 
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.width(8.dp))
 
         val cashflow = income - expenses
         Text(

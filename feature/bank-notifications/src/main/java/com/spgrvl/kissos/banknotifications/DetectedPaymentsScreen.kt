@@ -7,8 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,9 +36,13 @@ import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.design.l1_buildingBlocks.ColumnRoot
 import com.spgrvl.kissos.legacy.KissosWalletPreview
+import com.spgrvl.kissos.legacy.ui.SearchInput
+import com.spgrvl.kissos.legacy.utils.selectEndTextFieldValue
+import com.spgrvl.kissos.navigation.DetectedPaymentsScreen
 import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.navigation.screenScopedViewModel
 import com.spgrvl.kissos.ui.R
+import com.spgrvl.kissos.wallet.ui.theme.Orange
 import com.spgrvl.kissos.ui.androidVersion
 import com.spgrvl.kissos.ui.kissosVersion
 import com.spgrvl.kissos.wallet.ui.theme.components.BackBottomBar
@@ -57,6 +61,10 @@ private fun BoxWithConstraintsScope.UI(
     val nav = navigation()
     val context = LocalContext.current
     var reporting by remember { mutableStateOf<DetectedPaymentUi?>(null) }
+    var search by remember { mutableStateOf(selectEndTextFieldValue(state.query)) }
+    val searching = state.query.isNotBlank()
+    val empty = state.waiting.isEmpty() && state.recent.isEmpty()
+    ClearSearchOnLeave(DetectedPaymentsScreen) { onEvent(DetectedPaymentsEvent.Search("")) }
 
     ColumnRoot {
         LazyColumn(
@@ -70,14 +78,14 @@ private fun BoxWithConstraintsScope.UI(
                     style = UI.typo.h2.style(fontWeight = FontWeight.ExtraBold)
                 )
                 Spacer(Modifier.height(8.dp))
-                if (state.waiting.isEmpty()) {
+                if (state.waiting.isEmpty() && !searching && !state.loading) {
                     Text(
                         modifier = Modifier.padding(horizontal = 24.dp),
                         text = stringResource(R.string.detected_payments_none_waiting),
                         style = UI.typo.b2.style(color = UI.colors.mediumInverse)
                     )
                 }
-                if (state.waiting.isNotEmpty() || state.recent.isNotEmpty()) {
+                if (!empty || searching) {
                     Text(
                         modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
                         text = stringResource(R.string.detected_payments_report_hint),
@@ -85,19 +93,29 @@ private fun BoxWithConstraintsScope.UI(
                     )
                 }
             }
+            if (state.loading) {
+                item { Loading() }
+                return@LazyColumn
+            }
+            if (!empty || searching) {
+                item(key = "search") {
+                    SearchInput(
+                        searchQueryTextFieldValue = search,
+                        hint = stringResource(R.string.search_payments),
+                        focus = false,
+                        showClearIcon = search.text.isNotEmpty(),
+                    ) {
+                        search = it
+                        onEvent(DetectedPaymentsEvent.Search(it.text))
+                    }
+                }
+            }
+            if (empty && searching) {
+                item { NothingFound() }
+            }
             items(items = state.waiting, key = { "waiting-${it.id}" }) { payment ->
                 Payment(payment, onClick = { reporting = payment }) {
-                    if (payment.canAddDirectly) {
-                        Action(stringResource(R.string.add), UI.colors.green) {
-                            onEvent(DetectedPaymentsEvent.Add(payment.id))
-                        }
-                    }
-                    Action(stringResource(R.string.edit), UI.colors.pureInverse) {
-                        onEvent(DetectedPaymentsEvent.Edit(payment.id))
-                    }
-                    Action(stringResource(R.string.dismiss), UI.colors.red) {
-                        onEvent(DetectedPaymentsEvent.Dismiss(payment.id))
-                    }
+                    WaitingActions(payment, onEvent)
                 }
             }
 
@@ -113,17 +131,8 @@ private fun BoxWithConstraintsScope.UI(
             items(items = state.recent, key = { "recent-${it.id}" }) { payment ->
                 Payment(payment, onClick = { reporting = payment }) {
                     Text(
-                        // Leaves room for Undo when the text is long
-                        modifier = Modifier.weight(1f, fill = false).padding(end = 16.dp),
-                        text = when (payment.status) {
-                            DetectedPaymentStatus.ADDED -> stringResource(R.string.detected_payment_added)
-                            // An account debit for a payment already detected (e.g. Eurobank's, days later)
-                            DetectedPaymentStatus.MATCHED ->
-                                payment.matchedPaymentTime
-                                    ?.let { stringResource(R.string.detected_payment_matched, it) }
-                                    ?: stringResource(R.string.detected_payment_matched_earlier)
-                            else -> stringResource(R.string.detected_payment_dismissed)
-                        },
+                        modifier = Modifier.align(Alignment.CenterVertically).padding(end = 16.dp),
+                        text = status(payment),
                         style = UI.typo.nB2.style(color = UI.colors.mediumInverse, fontWeight = FontWeight.Normal)
                     )
                     Action(stringResource(R.string.undo), UI.colors.pureInverse) {
@@ -147,6 +156,43 @@ private fun BoxWithConstraintsScope.UI(
     }
 }
 
+@Composable
+private fun WaitingActions(payment: DetectedPaymentUi, onEvent: (DetectedPaymentsEvent) -> Unit) {
+    if (payment.maybeSame) {
+        Action(stringResource(R.string.same_purchase), UI.colors.green) {
+            onEvent(DetectedPaymentsEvent.MarkSame(payment.id))
+        }
+    }
+    if (payment.canAddDirectly) {
+        Action(stringResource(R.string.add), UI.colors.green) {
+            onEvent(DetectedPaymentsEvent.Add(payment.id))
+        }
+    } else if (payment.canAddAsNew) {
+        Action(stringResource(R.string.add_as_new), UI.colors.pureInverse) {
+            onEvent(DetectedPaymentsEvent.AddAsNew(payment.id))
+        }
+    }
+    if (!payment.maybeSame || !payment.canAddAsNew) {
+        Action(stringResource(R.string.edit), UI.colors.pureInverse) {
+            onEvent(DetectedPaymentsEvent.Edit(payment.id))
+        }
+    }
+    Action(stringResource(R.string.dismiss), UI.colors.red) {
+        onEvent(DetectedPaymentsEvent.Dismiss(payment.id))
+    }
+}
+
+@Composable
+private fun status(payment: DetectedPaymentUi): String = when (payment.status) {
+    DetectedPaymentStatus.ADDED -> stringResource(R.string.detected_payment_added)
+    // An account debit for a payment already detected (e.g. Eurobank's, days later)
+    DetectedPaymentStatus.MATCHED ->
+        payment.matchedPaymentTime
+            ?.let { stringResource(R.string.detected_payment_matched, it) }
+            ?: stringResource(R.string.detected_payment_matched_earlier)
+    else -> stringResource(R.string.detected_payment_dismissed)
+}
+
 /** Emails what Kissos read to support, or copies it when there's no email app. */
 private fun report(context: Context, payment: DetectedPaymentUi) {
     context.sendReport(
@@ -166,7 +212,7 @@ private fun report(context: Context, payment: DetectedPaymentUi) {
 private fun Payment(
     payment: DetectedPaymentUi,
     onClick: () -> Unit,
-    actions: @Composable RowScope.() -> Unit,
+    actions: @Composable FlowRowScope.() -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -183,7 +229,16 @@ private fun Payment(
             text = payment.details,
             style = UI.typo.nB2.style(color = UI.colors.mediumInverse, fontWeight = FontWeight.Normal)
         )
-        Row(verticalAlignment = Alignment.CenterVertically) { actions() }
+        payment.reason?.let {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                modifier = Modifier.padding(end = 16.dp),
+                text = it,
+                style = UI.typo.nB2.style(color = Orange, fontWeight = FontWeight.Normal)
+            )
+        }
+        // Wraps when the buttons don't fit, e.g. with large text
+        FlowRow { actions() }
     }
 }
 

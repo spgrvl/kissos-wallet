@@ -36,7 +36,8 @@ class FakeBankNotificationDao : BankNotificationDao {
     override suspend fun findPayment(id: UUID): DetectedPaymentEntity? = payments.value[id]
 
     override suspend fun findPaymentByTransaction(transactionId: UUID): DetectedPaymentEntity? =
-        payments.value.values.find { it.transactionId == transactionId }
+        payments.value.values.filter { it.transactionId == transactionId }
+            .minByOrNull { if (it.status == DetectedPaymentStatus.ADDED) 0 else 1 }
 
     override suspend fun countPayments(status: DetectedPaymentStatus): Long =
         payments.value.values.count { it.status == status }.toLong()
@@ -51,6 +52,30 @@ class FakeBankNotificationDao : BankNotificationDao {
         payments.value[id]?.let { payments.value += id to it.copy(status = status, transactionId = transactionId) }
     }
 
+    override suspend fun match(id: UUID, matchedPaymentId: UUID?, transactionId: UUID?) {
+        payments.value[id]?.let {
+            payments.value += id to it.copy(
+                status = DetectedPaymentStatus.MATCHED,
+                matchedPaymentId = matchedPaymentId,
+                transactionId = transactionId,
+            )
+        }
+    }
+
+    override suspend fun findMatchedTo(id: UUID): List<DetectedPaymentEntity> =
+        payments.value.values.filter { it.matchedPaymentId == id }
+
+    override suspend fun findSimilarPayments(
+        currency: String,
+        direction: String,
+        amount: Double,
+        from: Instant,
+        to: Instant,
+    ): List<DetectedPaymentEntity> = payments.value.values.filter {
+        it.currency == currency && it.direction == direction && abs(it.amount - amount) < HALF_CENT &&
+            !it.postedAt.isBefore(from) && !it.postedAt.isAfter(to)
+    }
+
     override suspend fun findUnmatchedPayment(
         sourcePackage: String,
         direction: String,
@@ -59,7 +84,9 @@ class FakeBankNotificationDao : BankNotificationDao {
         from: Instant,
         to: Instant,
     ): DetectedPaymentEntity? {
-        val matched = payments.value.values.mapNotNull { it.matchedPaymentId }.toSet()
+        val matched = payments.value.values.filter { it.sourcePackage == sourcePackage }
+            .mapNotNull { it.matchedPaymentId }
+            .toSet()
         return payments.value.values
             .filter {
                 it.sourcePackage == sourcePackage && it.kind == DetectedPaymentKind.PAYMENT &&

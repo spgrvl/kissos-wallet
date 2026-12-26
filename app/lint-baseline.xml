@@ -565,61 +565,6 @@
     <issue
         id="ComposeModifierMissing"
         message="This @Composable function emits content but doesn&apos;t have a modifier parameter.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#when-should-i-expose-modifier-parameters for more information."
-        errorLine1="fun BoxWithConstraintsScope.OnboardingAccounts("
-        errorLine2="                            ~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/spgrvl/kissos/onboarding/steps/OnboardingAccounts.kt"
-            line="66"
-            column="29"/>
-    </issue>
-
-    <issue
-        id="ComposeModifierMissing"
-        message="This @Composable function emits content but doesn&apos;t have a modifier parameter.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#when-should-i-expose-modifier-parameters for more information."
-        errorLine1="fun BoxWithConstraintsScope.OnboardingCategories("
-        errorLine2="                            ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/spgrvl/kissos/onboarding/steps/OnboardingCategories.kt"
-            line="71"
-            column="29"/>
-    </issue>
-
-    <issue
-        id="ComposeModifierMissing"
-        message="This @Composable function emits content but doesn&apos;t have a modifier parameter.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#when-should-i-expose-modifier-parameters for more information."
-        errorLine1="fun BoxWithConstraintsScope.OnboardingSetCurrency("
-        errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/spgrvl/kissos/onboarding/steps/OnboardingSetCurrency.kt"
-            line="39"
-            column="29"/>
-    </issue>
-
-    <issue
-        id="ComposeModifierMissing"
-        message="This @Composable function emits content but doesn&apos;t have a modifier parameter.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#when-should-i-expose-modifier-parameters for more information."
-        errorLine1="fun OnboardingToolbar("
-        errorLine2="    ~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/spgrvl/kissos/onboarding/components/OnboardingToolbar.kt"
-            line="23"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="ComposeModifierMissing"
-        message="This @Composable function emits content but doesn&apos;t have a modifier parameter.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#when-should-i-expose-modifier-parameters for more information."
-        errorLine1="fun OnboardingType("
-        errorLine2="    ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/spgrvl/kissos/onboarding/steps/OnboardingType.kt"
-            line="39"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="ComposeModifierMissing"
-        message="This @Composable function emits content but doesn&apos;t have a modifier parameter.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#when-should-i-expose-modifier-parameters for more information."
         errorLine1="fun BoxWithConstraintsScope.PlannedPaymentsBottomBar("
         errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
@@ -746,17 +691,6 @@
         <location
             file="src/main/java/com/spgrvl/kissos/importdata/csvimport/flow/instructions/SpendeeSteps.kt"
             line="12"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="ComposeModifierMissing"
-        message="This @Composable function emits content but doesn&apos;t have a modifier parameter.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#when-should-i-expose-modifier-parameters for more information."
-        errorLine1="fun Suggestions("
-        errorLine2="    ~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/spgrvl/kissos/onboarding/components/Suggestions.kt"
-            line="35"
             column="5"/>
     </issue>
 
@@ -1120,28 +1054,6 @@
         <location
             file="src/main/java/com/spgrvl/kissos/importdata/csvimport/flow/instructions/MoneyManagerPraseSteps.kt"
             line="13"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="ComposeMultipleContentEmitters"
-        message="Composable functions should only be emitting content into the composition from one source at their top level.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#do-not-emit-multiple-pieces-of-content for more information."
-        errorLine1="@Composable"
-        errorLine2="^">
-        <location
-            file="src/main/java/com/spgrvl/kissos/onboarding/steps/OnboardingAccounts.kt"
-            line="210"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="ComposeMultipleContentEmitters"
-        message="Composable functions should only be emitting content into the composition from one source at their top level.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#do-not-emit-multiple-pieces-of-content for more information."
-        errorLine1="@Composable"
-        errorLine2="^">
-        <location
-            file="src/main/java/com/spgrvl/kissos/onboarding/steps/OnboardingCategories.kt"
-            line="207"
             column="1"/>
     </issue>
 
@@ -1704,17 +1616,6 @@
             file="src/main/java/com/spgrvl/kissos/legacy/legacy/ui/theme/components/KissosNumberTextField.kt"
             line="32"
             column="26"/>
-    </issue>
-
-    <issue
-        id="ComposeParameterOrder"
-        message="Parameters in a composable function should be ordered following this pattern: params without defaults, modifiers, params with defaults and optionally, a trailing function that might not have a default param.&#xA;Current params are: `[modifier: Modifier = Modifier, text: String, @DrawableRes iconStart: Int?, solidBackground: Boolean = false, minWidth: Dp = Dp.Unspecified, minHeight: Dp = Dp.Unspecified, iconTint: Color = UI.colors.pureInverse, borderColor: Color = UI.colors.medium, textColor: Color = UI.colors.pureInverse, padding: Dp = 12.dp, onClick: () -> Unit]` but should be `[text: String, @DrawableRes iconStart: Int?, modifier: Modifier = Modifier, solidBackground: Boolean = false, minWidth: Dp = Dp.Unspecified, minHeight: Dp = Dp.Unspecified, iconTint: Color = UI.colors.pureInverse, borderColor: Color = UI.colors.medium, textColor: Color = UI.colors.pureInverse, padding: Dp = 12.dp, onClick: () -> Unit]`.&#xA;See https://slackhq.github.io/compose-lints/rules/#ordering-composable-parameters-properly for more information."
-        errorLine1="fun KissosOutlinedButton("
-        errorLine2="                        ^">
-        <location
-            file="src/main/java/com/spgrvl/kissos/legacy/legacy/ui/theme/components/KissosOutlinedButton.kt"
-            line="33"
-            column="25"/>
     </issue>
 
     <issue

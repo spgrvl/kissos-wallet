@@ -3,6 +3,7 @@ package com.spgrvl.kissos.legacy.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -13,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.spgrvl.kissos.design.l0_system.Gray
@@ -33,18 +36,26 @@ fun SearchInput(
     showClearIcon: Boolean = true,
     onSetSearchQueryTextField: (TextFieldValue) -> Unit
 ) {
+    val searchFocus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .clip(UI.shapes.rFull)
             .background(UI.colors.pure)
-            .border(1.dp, Gray, UI.shapes.rFull),
+            .border(1.dp, Gray, UI.shapes.rFull)
+            // The text field is only as wide as its text: a tap anywhere on the bar should start typing
+            .pointerInput(Unit) {
+                detectTapGestures {
+                    searchFocus.requestFocus()
+                    keyboard?.show()
+                }
+            },
         verticalAlignment = Alignment.CenterVertically
     ) {
         KissosIcon(icon = R.drawable.ic_search, modifier = Modifier.weight(1f))
 
-        val searchFocus = remember { FocusRequester() }
         KissosBasicTextField(
             modifier = Modifier
                 .weight(5f)

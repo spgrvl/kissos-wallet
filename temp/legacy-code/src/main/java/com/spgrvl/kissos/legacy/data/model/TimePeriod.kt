@@ -13,6 +13,8 @@ import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.ui.time.TimeFormatter
 import java.time.Instant
 import java.time.LocalDate
+import java.time.format.TextStyle
+import java.util.Locale
 
 private const val MonthNameAbbreviationLength = 3
 
@@ -161,6 +163,23 @@ data class TimePeriod(
             }
 
             else -> stringRes(R.string.custom_period)
+        }
+    }
+
+    /** Like [toDisplayShort] with this year's month abbreviated ("Δεκ"), for when the space is tight. */
+    fun toDisplayCompact(
+        startDateOfMonth: Int,
+        timeConverter: TimeConverter,
+        timeProvider: TimeProvider,
+        timeFormatter: TimeFormatter,
+    ): String {
+        val month = month
+        val isThisYear = year == null || year == timeProvider.localNow().year
+        return if (month != null && startDateOfMonth == 1 && isThisYear) {
+            java.time.Month.of(month.monthValue)
+                .getDisplayName(TextStyle.SHORT_STANDALONE, Locale.getDefault())
+        } else {
+            toDisplayShort(startDateOfMonth, timeConverter, timeProvider, timeFormatter)
         }
     }
 

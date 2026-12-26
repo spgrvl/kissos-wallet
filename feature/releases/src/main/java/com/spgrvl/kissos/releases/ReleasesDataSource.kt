@@ -22,8 +22,6 @@ class ReleasesDataSource @Inject constructor(
     data class ReleaseDto(
         @SerialName("tag_name")
         val releaseName: String,
-        @SerialName("html_url")
-        val releaseUrl: String,
         @SerialName("published_at")
         val releaseDate: String,
         @SerialName("body")

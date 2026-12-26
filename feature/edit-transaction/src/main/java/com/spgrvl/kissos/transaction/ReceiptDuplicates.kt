@@ -27,14 +27,18 @@ internal fun receiptSearchWindow(issuedAt: Instant, zone: ZoneId): ClosedRange<I
     return minOf(dayStart, issuedAt - NEAR)..maxOf(dayEnd, issuedAt + NEAR)
 }
 
+/** Whether something at [time] can be the purchase of a receipt issued at [issuedAt]. */
+internal fun isNearReceipt(time: Instant, issuedAt: Instant, zone: ZoneId): Boolean =
+    time.atZone(zone).toLocalDate() == issuedAt.atZone(zone).toLocalDate() ||
+        Duration.between(time, issuedAt).abs() <= NEAR
+
 /**
  * Of [candidates], the expense a receipt issued at [issuedAt] is most likely for: on the same day or within [NEAR],
  * one added from a bank notification first, then the closest in time.
  */
 internal fun likelySameExpense(candidates: List<SimilarExpense>, issuedAt: Instant, zone: ZoneId): SimilarExpense? {
-    val day = issuedAt.atZone(zone).toLocalDate()
     return candidates
-        .filter { it.time.atZone(zone).toLocalDate() == day || Duration.between(it.time, issuedAt).abs() <= NEAR }
+        .filter { isNearReceipt(it.time, issuedAt, zone) }
         .minWithOrNull(
             compareByDescending<SimilarExpense> { it.fromBankNotification }
                 .thenBy { Duration.between(it.time, issuedAt).abs() }
