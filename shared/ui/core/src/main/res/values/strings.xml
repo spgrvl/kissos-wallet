@@ -640,6 +640,11 @@
     <string name="detected_payment_report_no_email">No email app found. The payment\'s details were copied, so you can send them to %1$s.</string>
     <string name="dismiss">Dismiss</string>
     <string name="undo">Undo</string>
+    <string name="bank_notifications_saved">Saved notifications (%1$s)</string>
+    <string name="bank_notifications_saved_description">Find one and send it to us by email</string>
+    <string name="search_payments">Search payments</string>
+    <string name="search_notifications">Search notifications</string>
+    <string name="search_nothing_found">Nothing found</string>
     <string name="detected_payments_review">Review</string>
     <string name="onboarding_welcome_title">Welcome to Kissos</string>
     <string name="onboarding_legal">By continuing, you accept the %1$s and the %2$s.</string>

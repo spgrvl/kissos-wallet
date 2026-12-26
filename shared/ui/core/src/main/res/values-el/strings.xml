@@ -640,6 +640,11 @@
     <string name="detected_payment_report_no_email">Δεν βρέθηκε εφαρμογή email. Τα στοιχεία της πληρωμής αντιγράφηκαν για να τα στείλεις στο %1$s.</string>
     <string name="dismiss">Απόρριψη</string>
     <string name="undo">Αναίρεση</string>
+    <string name="bank_notifications_saved">Αποθηκευμένες ειδοποιήσεις (%1$s)</string>
+    <string name="bank_notifications_saved_description">Βρες μία και στείλε μας τη με email</string>
+    <string name="search_payments">Αναζήτηση πληρωμών</string>
+    <string name="search_notifications">Αναζήτηση ειδοποιήσεων</string>
+    <string name="search_nothing_found">Δεν βρέθηκε τίποτα</string>
     <string name="detected_payments_review">Έλεγχος</string>
     <string name="onboarding_welcome_title">Καλώς ήρθες στο Kissos</string>
     <string name="onboarding_legal">Συνεχίζοντας, αποδέχεσαι τους %1$s και την %2$s.</string>
