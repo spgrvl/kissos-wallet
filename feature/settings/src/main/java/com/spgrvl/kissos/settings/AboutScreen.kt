@@ -11,6 +11,7 @@ import com.spgrvl.kissos.navigation.ReleasesScreen
 import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.ui.component.KissosPrivacyPolicyUrl
+import com.spgrvl.kissos.wallet.ui.theme.components.MenuPage
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuRow
 
 /** The version, what changed, the terms and the project's pages on GitHub. */
@@ -20,7 +21,7 @@ fun AboutScreen() {
     val uriHandler = LocalUriHandler.current
     val rootScreen = rootScreen()
 
-    SettingsPage(title = stringResource(R.string.about)) {
+    MenuPage(title = stringResource(R.string.about)) {
         item {
             MenuRow(
                 icon = R.drawable.ic_vue_support_star,

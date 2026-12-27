@@ -21,7 +21,9 @@ import com.spgrvl.kissos.navigation.ReportScreen
 import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.navigation.screenScopedViewModel
 import com.spgrvl.kissos.ui.R
+import com.spgrvl.kissos.wallet.ui.theme.components.MenuPage
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuRow
+import com.spgrvl.kissos.wallet.ui.theme.components.MenuSection
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuSwitchRow
 import com.spgrvl.kissos.wallet.ui.theme.modal.ChooseStartDateOfMonthModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.DeleteModal
@@ -44,7 +46,7 @@ private fun BoxWithConstraintsScope.UI(
     var dialog by rememberSaveable { mutableStateOf<AdvancedDialog?>(null) }
     val nav = navigation()
 
-    SettingsPage(title = stringResource(R.string.advanced_settings)) {
+    MenuPage(title = stringResource(R.string.advanced_settings)) {
         calculations(
             state = state,
             nav = nav,
@@ -87,7 +89,7 @@ private fun LazyListScope.calculations(
     onEvent: (SettingsEvent) -> Unit,
     onStartOfMonth: () -> Unit,
 ) {
-    item { SettingsSection(stringResource(R.string.advanced_calculations)) }
+    item { MenuSection(stringResource(R.string.advanced_calculations)) }
     item {
         MenuRow(
             icon = R.drawable.ic_vue_main_calendar,
@@ -120,7 +122,7 @@ private fun LazyListScope.display(
     nav: Navigation,
     onEvent: (SettingsEvent) -> Unit,
 ) {
-    item { SettingsSection(stringResource(R.string.advanced_display)) }
+    item { MenuSection(stringResource(R.string.advanced_display)) }
     item {
         MenuSwitchRow(
             icon = R.drawable.ic_vue_security_eye,
@@ -154,7 +156,7 @@ private fun LazyListScope.data(
     onCsv: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    item { SettingsSection(stringResource(R.string.advanced_data)) }
+    item { MenuSection(stringResource(R.string.advanced_data)) }
     item {
         MenuRow(
             icon = R.drawable.ic_vue_chart_chart,
@@ -188,7 +190,7 @@ private fun LazyListScope.data(
             onClick = onDelete,
         )
     }
-    item { SettingsSection(stringResource(R.string.product)) }
+    item { MenuSection(stringResource(R.string.product)) }
     item {
         MenuRow(
             icon = R.drawable.ic_vue_edu_note,

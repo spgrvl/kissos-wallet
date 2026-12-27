@@ -27,6 +27,8 @@ import com.spgrvl.kissos.ui.androidVersion
 import com.spgrvl.kissos.ui.emailSupport
 import com.spgrvl.kissos.ui.kissosVersion
 import com.spgrvl.kissos.wallet.domain.data.KissosCurrency
+import com.spgrvl.kissos.wallet.ui.theme.components.ChoiceDialog
+import com.spgrvl.kissos.wallet.ui.theme.components.MenuPage
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuRow
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuSwitchRow
 import com.spgrvl.kissos.wallet.ui.theme.modal.CurrencyModal
@@ -56,7 +58,7 @@ private fun BoxWithConstraintsScope.UI(
     val nav = navigation()
     val context = LocalContext.current
 
-    SettingsPage(title = stringResource(R.string.settings)) {
+    MenuPage(title = stringResource(R.string.settings)) {
         item {
             MenuRow(
                 icon = R.drawable.ic_vue_main_notification,

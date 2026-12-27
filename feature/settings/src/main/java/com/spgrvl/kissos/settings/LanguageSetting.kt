@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.spgrvl.kissos.ui.AppLanguage
 import com.spgrvl.kissos.ui.R
+import com.spgrvl.kissos.wallet.ui.theme.components.ChoiceDialog
 import kotlinx.collections.immutable.toImmutableList
 
 /** The language's name as shown in Settings. */
