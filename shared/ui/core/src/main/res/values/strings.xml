@@ -608,7 +608,7 @@
     <string name="detected_payment_same_as_waiting">Looks like the same purchase as: %s</string>
     <string name="same_purchase">Same purchase</string>
     <string name="detected_payment_added">Added</string>
-    <string name="detected_payment_dismissed">Dismissed</string>
+    <string name="detected_payment_dismissed">Ignored</string>
     <string name="detected_payment_matched">Same as the payment of %s</string>
     <string name="detected_payment_matched_earlier">Same as an earlier payment</string>
     <string name="detected_payments_report_hint">Is there something wrong with a payment? Tap it to report it.</string>
@@ -771,7 +771,7 @@
     <string name="new_card_account">New card “%1$s”</string>
     <string name="new_card_account_text">Kissos makes it for you</string>
     <string name="one_permission">One permission from Android</string>
-    <string name="one_permission_text">On the next page, turn on the switch next to Kissos.</string>
+    <string name="one_permission_text">On the next page, turn on the first switch.</string>
     <string name="all_notifications_title">It will say “all notifications”</string>
     <string name="all_notifications_text">Android can’t give access to only some, so Kissos receives them all and drops the others without reading them.</string>
     <string name="kissos_will_read">Kissos will read</string>

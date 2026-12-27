@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -313,7 +314,12 @@ private fun Listed(text: String, @DrawableRes icon: Int, color: Color) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(painterResource(icon), contentDescription = null, tint = color)
+        Icon(
+            modifier = Modifier.size(28.dp),
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = color,
+        )
         Text(text = text, style = UI.typo.nB2.style(fontWeight = FontWeight.Bold))
     }
 }

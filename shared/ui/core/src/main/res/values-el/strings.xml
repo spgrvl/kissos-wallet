@@ -608,7 +608,7 @@
     <string name="detected_payment_same_as_waiting">Μοιάζει με την ίδια αγορά: %s</string>
     <string name="same_purchase">Ίδια αγορά</string>
     <string name="detected_payment_added">Προστέθηκε</string>
-    <string name="detected_payment_dismissed">Απορρίφθηκε</string>
+    <string name="detected_payment_dismissed">Αγνοήθηκε</string>
     <string name="detected_payment_matched">Ίδια με την πληρωμή της %s</string>
     <string name="detected_payment_matched_earlier">Ίδια με παλαιότερη πληρωμή</string>
     <string name="detected_payments_report_hint">Υπάρχει κάποιο λάθος σε μια πληρωμή; Πάτησέ την για να μας το αναφέρεις.</string>
@@ -769,7 +769,7 @@
     <string name="new_card_account">Νέα κάρτα «%1$s»</string>
     <string name="new_card_account_text">Τη φτιάχνει το Kissos για σένα</string>
     <string name="one_permission">Μία άδεια από το Android</string>
-    <string name="one_permission_text">Στην επόμενη οθόνη άνοιξε τον διακόπτη δίπλα στο Kissos.</string>
+    <string name="one_permission_text">Στην επόμενη οθόνη άνοιξε τον πρώτο διακόπτη.</string>
     <string name="all_notifications_title">Θα γράφει «όλες οι ειδοποιήσεις»</string>
     <string name="all_notifications_text">Το Android δεν έχει επιλογή για λίγες μόνο. Γι’ αυτό το Kissos τις παίρνει όλες και αγνοεί τις υπόλοιπες χωρίς να τις διαβάσει.</string>
     <string name="kissos_will_read">Το Kissos θα διαβάζει</string>

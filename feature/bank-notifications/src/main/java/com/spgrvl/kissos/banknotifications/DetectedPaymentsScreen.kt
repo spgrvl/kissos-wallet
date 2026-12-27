@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -53,6 +54,9 @@ private fun UI(
     var asList by rememberSaveable { mutableStateOf<Boolean?>(null) }
     // A payment of the list opened on its own
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
+    // Kept here, so what the user unticked stays that way when they open a payment and come back
+    var unticked by rememberSaveable { mutableStateOf(emptyList<UUID>()) }
+    val listState = rememberLazyListState()
     var reporting by remember { mutableStateOf<DetectedPaymentUi?>(null) }
     ClearSearchOnLeave(DetectedPaymentsScreen) { onEvent(DetectedPaymentsEvent.Search("")) }
     LaunchedEffect(state.loading) {
@@ -72,6 +76,9 @@ private fun UI(
             state.waitingCount == 0 -> NoneWaiting(onHistory = { nav.navigateTo(DetectedPaymentsHistoryScreen) })
             list && openedPayment == null -> PaymentList(
                 state = state,
+                unticked = unticked,
+                onUnticked = { unticked = it },
+                listState = listState,
                 onEvent = onEvent,
                 onOpen = { opened = it.toString() },
             )

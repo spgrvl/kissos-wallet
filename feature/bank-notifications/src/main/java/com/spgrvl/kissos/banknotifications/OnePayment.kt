@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -204,14 +205,17 @@ private fun Choice(@DrawableRes icon: Int, text: String, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(painter = painterResource(icon), contentDescription = null, tint = UI.colors.primary)
-        Text(
-            modifier = Modifier.weight(1f),
-            text = text,
-            style = UI.typo.nB2.style(fontWeight = FontWeight.Bold)
-        )
-        Text(
-            text = stringResource(R.string.change),
-            style = UI.typo.nB2.style(color = UI.colors.primary, fontWeight = FontWeight.Bold)
-        )
+        // "Change" goes under the name when they don't fit side by side, e.g. with large text
+        FlowRow(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(
+                modifier = Modifier.padding(end = 12.dp),
+                text = text,
+                style = UI.typo.nB2.style(fontWeight = FontWeight.Bold)
+            )
+            Text(
+                text = stringResource(R.string.change),
+                style = UI.typo.nB2.style(color = UI.colors.primary, fontWeight = FontWeight.Bold)
+            )
+        }
     }
 }

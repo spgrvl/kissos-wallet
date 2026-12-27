@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
@@ -22,7 +23,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,15 +53,17 @@ import java.util.UUID
 @Suppress("LongMethod")
 internal fun ColumnScope.PaymentList(
     state: DetectedPaymentsState,
+    unticked: List<UUID>,
+    onUnticked: (List<UUID>) -> Unit,
+    listState: LazyListState,
     onEvent: (DetectedPaymentsEvent) -> Unit,
     onOpen: (UUID) -> Unit,
 ) {
     var search by remember { mutableStateOf(selectEndTextFieldValue(state.query)) }
-    var unticked by rememberSaveable { mutableStateOf(emptyList<UUID>()) }
     val (ready, toAnswer) = state.waiting.partition { it.canAddDirectly }
     val searching = state.query.isNotBlank()
 
-    LazyColumn(Modifier.weight(1f)) {
+    LazyColumn(modifier = Modifier.weight(1f), state = listState) {
         item {
             PageTitle(stringResource(R.string.new_payments))
             if (ready.isNotEmpty()) PageText(stringResource(R.string.new_payments_untick))
@@ -87,7 +89,7 @@ internal fun ColumnScope.PaymentList(
                 payment = payment,
                 state = state,
                 ticked = payment.id !in unticked,
-                onTick = { unticked = if (it) unticked - payment.id else unticked + payment.id },
+                onTick = { onUnticked(if (it) unticked - payment.id else unticked + payment.id) },
                 onOpen = { onOpen(payment.id) },
             )
         }
