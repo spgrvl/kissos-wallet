@@ -58,6 +58,10 @@ data class PaymentDraft(
     }
 }
 
+/** What the user chose for a payment before adding it, instead of what Kissos would fill in. */
+@Suppress("DataClassTypedIDs")
+data class PaymentChoice(val account: Account, val categoryId: CategoryId?)
+
 /** Turns detected payments into expenses, or sets them aside, and learns from what the user changes. */
 @Singleton
 class DetectedPayments @Inject constructor(
@@ -192,12 +196,19 @@ class DetectedPayments @Inject constructor(
 
     /**
      * @param asNew the user said it's a purchase of its own, not the one it looks the same as.
+     * @param choice the account and category the user picked; null for the ones in its draft.
      * @return false if it was already handled, or it needs the user to look at it first.
      */
-    suspend fun add(id: UUID, asNew: Boolean = false): Boolean = changing.withLock { addWaiting(id, asNew) }
+    suspend fun add(id: UUID, asNew: Boolean = false, choice: PaymentChoice? = null): Boolean =
+        changing.withLock { addWaiting(id, asNew, choice) }
 
-    private suspend fun addWaiting(id: UUID, asNew: Boolean): Boolean {
-        val draft = dao.findPayment(id)?.takeIf { it.isWaiting() }?.let { draft(it) }
+    private suspend fun addWaiting(id: UUID, asNew: Boolean, choice: PaymentChoice?): Boolean {
+        val filledIn = dao.findPayment(id)?.takeIf { it.isWaiting() }?.let { draft(it) }
+        val draft = if (choice == null) {
+            filledIn
+        } else {
+            filledIn?.copy(account = choice.account, categoryId = choice.categoryId)
+        }
         val account = draft?.account?.takeIf { draft.canAddDirectly || asNew && draft.canAddAsNew }
         val amount = draft?.payment?.amount?.let { PositiveDouble.from(it).getOrNull() }
         if (account == null || amount == null) return false
@@ -219,6 +230,9 @@ class DetectedPayments @Inject constructor(
         )
         dao.setStatus(id, DetectedPaymentStatus.ADDED, transactionId.value)
         dao.saveOrigin(TransactionOriginEntity(transactionId.value, payment.sourcePackage))
+        if (choice != null && draft.categoryId != filledIn?.categoryId) {
+            learn(payment, draft.title, draft.categoryId?.value)
+        }
         return true
     }
 

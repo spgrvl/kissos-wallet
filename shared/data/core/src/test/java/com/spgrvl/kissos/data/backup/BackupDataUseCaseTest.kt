@@ -207,7 +207,9 @@ class BackupDataUseCaseTest {
         oldPhone.edit {
             it[apps] = "[" +
                 "{\"packageName\":\"com.revolut.revolut\",\"accountId\":\"$account\",\"autoAdd\":true,\"addedAt\":5}," +
-                "{\"packageName\":\"com.example.missing\",\"accountId\":\"$account\",\"addedAt\":5}]"
+                "{\"packageName\":\"com.example.missing\",\"accountId\":\"$account\",\"addedAt\":5}," +
+                "{\"packageName\":\"email:card\",\"addedAt\":5,\"emailApp\":\"com.example.mail\"}," +
+                "{\"packageName\":\"email:other\",\"addedAt\":5,\"emailApp\":\"com.example.missing\"}]"
             it[booleanPreferencesKey("bank_notifications_enabled")] = true
         }
         val backup = newBackupDataUseCase(dataStore = oldPhone).generateJsonBackup()
@@ -218,6 +220,10 @@ class BackupDataUseCaseTest {
         val packageManager = mockk<PackageManager>(relaxed = true)
         every { packageManager.getApplicationInfo("com.example.missing", 0) } throws
             mockk<PackageManager.NameNotFoundException>()
+        // A card read from emails isn't an app itself, only its email app is
+        listOf("email:card", "email:other").forEach {
+            every { packageManager.getApplicationInfo(it, 0) } throws mockk<PackageManager.NameNotFoundException>()
+        }
         val context = mockk<Context>(relaxed = true)
         every { context.packageManager } returns packageManager
         val before = System.currentTimeMillis()
@@ -225,12 +231,13 @@ class BackupDataUseCaseTest {
         // when
         val result = newBackupDataUseCase(dataStore = newPhone, context = context).importJson(backup)
 
-        // then: Revolut is added with its account, as if picked now; bank notifications stay off
-        result.bankAppsRestored shouldBe 1
+        // then: Revolut and the card are added, as if picked now; bank notifications stay off
+        result.bankAppsRestored shouldBe 2
         val restored = KotlinxSerializationModule.provideJson()
             .parseToJsonElement(newPhone.data.first()[apps]!!).toString()
         restored shouldContain "\"packageName\":\"com.EurobankEFG\",\"addedAt\":7"
         restored shouldContain "\"packageName\":\"com.revolut.revolut\",\"accountId\":\"$account\",\"autoAdd\":true"
+        restored shouldContain "\"packageName\":\"email:card\""
         restored shouldNotContain "com.example.missing"
         restored shouldNotContain "\"addedAt\":5"
         val addedAt = Regex(""""addedAt":(\d+)""").findAll(restored).map { it.groupValues[1].toLong() }

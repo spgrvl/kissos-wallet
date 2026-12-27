@@ -16,6 +16,8 @@ import com.spgrvl.kissos.data.repository.TransactionRepository
 import com.spgrvl.kissos.domain.banknotification.BankApp
 import com.spgrvl.kissos.domain.banknotification.BankNotificationPrefs
 import com.spgrvl.kissos.domain.banknotification.DetectedPayments
+import com.spgrvl.kissos.domain.banknotification.EmailApps
+import com.spgrvl.kissos.domain.banknotification.EmailCards
 import com.spgrvl.kissos.domain.banknotification.PaymentDraft
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
@@ -23,6 +25,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
@@ -80,7 +83,34 @@ class BankNotificationProcessorTest {
         app.asked.last().canAddAsNew shouldBe true
     }
 
-    private inner class App(autoAdd: Boolean, curveAccount: Boolean = true) {
+    @Test
+    fun `an email that isn't a payment is never kept, unlike a bank app's notification`() = runBlocking<Unit> {
+        // given
+        val app = App(autoAdd = false, keepUnrecognised = true)
+
+        // when
+        app.upHellas("Your new password")
+        app.magentaText("Your new password")
+
+        // then
+        app.dao.observeUnparsed().first().map { it.sourcePackage } shouldBe listOf(MAGENTA)
+    }
+
+    @Test
+    fun `a payment by email goes to the card's account`() = runBlocking<Unit> {
+        // given
+        val app = App(autoAdd = false)
+
+        // when
+        app.upHellas("Hi MARIA, you have made a payment of 9.50€ with your Up Card at TEST CAFE (business).")
+
+        // then
+        app.asked.single().title shouldBe "TEST CAFE"
+        app.asked.single().payment.sourcePackage shouldBe EmailCards.UP_HELLAS
+        app.asked.single().canAddDirectly shouldBe true
+    }
+
+    private inner class App(autoAdd: Boolean, curveAccount: Boolean = true, keepUnrecognised: Boolean = false) {
         val saved = CopyOnWriteArrayList<Expense>()
         val asked = CopyOnWriteArrayList<PaymentDraft>()
         val dao = FakeBankNotificationDao()
@@ -99,9 +129,10 @@ class BankNotificationProcessorTest {
                 listOf(
                     BankApp(CURVE, id.takeIf { curveAccount }, autoAdd, 0),
                     BankApp(MAGENTA, id, autoAdd, 0),
+                    BankApp(EmailCards.UP_HELLAS, id, autoAdd, 0, EmailApps.GMAIL),
                 )
             )
-            every { keepUnparsed } returns flowOf(false)
+            every { keepUnparsed } returns flowOf(keepUnrecognised)
         }
         private val accounts = mockk<AccountRepository> { coEvery { findById(any()) } returns account }
 
@@ -134,11 +165,21 @@ class BankNotificationProcessorTest {
             NotificationText("Curve", "12.50€ - test shop     testville     grc", null),
         )
 
-        suspend fun magenta(shop: String, secondsLater: Long = 0): Unit = processor.process(
+        suspend fun magenta(shop: String, secondsLater: Long = 0): Unit =
+            magentaText("Πλήρωσες 12,50€ σε $shop.", secondsLater)
+
+        suspend fun magentaText(text: String, secondsLater: Long = 0): Unit = processor.process(
             MAGENTA,
             "magenta",
             now.plusSeconds(secondsLater),
-            NotificationText("Magenta Pay", "Πλήρωσες 12,50€ σε $shop.", null),
+            NotificationText("Magenta Pay", text, null),
+        )
+
+        suspend fun upHellas(text: String): Unit = processor.process(
+            EmailCards.UP_HELLAS,
+            "gmail",
+            now,
+            NotificationText("Up Hellas", text, null),
         )
     }
 

@@ -407,7 +407,7 @@ class BackupDataUseCase @Inject constructor(
      */
     private suspend fun restoreBankApps(prefs: Map<String, String>): Int {
         val backedUp = prefs[BANK_APPS.name]?.let(::decodeBankApps).orEmpty()
-            .filter { isInstalled(it.packageName()) }
+            .filter { isInstalled(it.emailApp() ?: it.packageName()) }
         if (backedUp.isEmpty()) return 0
 
         val now = JsonPrimitive(System.currentTimeMillis())
@@ -434,6 +434,8 @@ class BackupDataUseCase @Inject constructor(
     }
 
     private fun JsonObject.packageName(): String? = this["packageName"]?.jsonPrimitive?.contentOrNull
+
+    private fun JsonObject.emailApp(): String? = this[BANK_APP_EMAIL_APP]?.jsonPrimitive?.contentOrNull
 
     private fun isInstalled(packageName: String?): Boolean = packageName != null && try {
         context.packageManager.getApplicationInfo(packageName, 0)
@@ -530,5 +532,8 @@ class BackupDataUseCase @Inject constructor(
         /** As in BankNotificationPrefs (shared/domain), which this module can't depend on. */
         val BANK_APPS = stringPreferencesKey("bank_notifications_apps")
         const val BANK_APP_ADDED_AT = "addedAt"
+
+        /** For a card read from emails, the app that shows them. */
+        const val BANK_APP_EMAIL_APP = "emailApp"
     }
 }
