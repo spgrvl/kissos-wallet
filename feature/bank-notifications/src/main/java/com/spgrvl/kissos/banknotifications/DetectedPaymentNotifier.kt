@@ -173,15 +173,18 @@ class DetectedPaymentNotifier @Inject constructor(
         }
 
         /** "18,60 €" / "18.60 €": the symbol after the number, as everywhere in the app. */
-        fun money(context: Context, payment: DetectedPaymentEntity): String {
-            val digits = runCatching { Currency.getInstance(payment.currency).defaultFractionDigits }
+        fun money(context: Context, payment: DetectedPaymentEntity): String =
+            money(context, payment.amount, payment.currency)
+
+        fun money(context: Context, amount: Double, currency: String): String {
+            val digits = runCatching { Currency.getInstance(currency).defaultFractionDigits }
                 .getOrNull()?.takeIf { it >= 0 } ?: 2
             val locale = context.resources.configuration.locales[0]
             val number = NumberFormat.getNumberInstance(locale).apply {
                 minimumFractionDigits = digits
                 maximumFractionDigits = digits
-            }.format(payment.amount)
-            return CurrencyDisplay.format(number, payment.currency, locale)
+            }.format(amount)
+            return CurrencyDisplay.format(number, currency, locale)
         }
     }
 }

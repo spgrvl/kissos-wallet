@@ -7,8 +7,12 @@ import androidx.compose.runtime.Composable
 import com.spgrvl.kissos.accounts.AccountsScreen
 import com.spgrvl.kissos.attributions.AttributionsScreenImpl
 import com.spgrvl.kissos.balance.BalanceScreen
+import com.spgrvl.kissos.banknotifications.BankCardScreen
+import com.spgrvl.kissos.banknotifications.BankCardSetupScreen
 import com.spgrvl.kissos.banknotifications.BankNotificationsScreen
+import com.spgrvl.kissos.banknotifications.DetectedPaymentsHistoryScreen
 import com.spgrvl.kissos.banknotifications.DetectedPaymentsScreen
+import com.spgrvl.kissos.banknotifications.MissingBankCardScreen
 import com.spgrvl.kissos.banknotifications.UnrecognisedNotificationsScreen
 import com.spgrvl.kissos.budgets.BudgetScreen
 import com.spgrvl.kissos.categories.CategoriesScreen
@@ -26,10 +30,13 @@ import com.spgrvl.kissos.navigation.AccountsScreen
 import com.spgrvl.kissos.navigation.AdvancedSettingsScreen
 import com.spgrvl.kissos.navigation.AttributionsScreen
 import com.spgrvl.kissos.navigation.BalanceScreen
+import com.spgrvl.kissos.navigation.BankCardScreen
+import com.spgrvl.kissos.navigation.BankCardSetupScreen
 import com.spgrvl.kissos.navigation.BankNotificationsScreen
 import com.spgrvl.kissos.navigation.BudgetScreen
 import com.spgrvl.kissos.navigation.CSVScreen
 import com.spgrvl.kissos.navigation.CategoriesScreen
+import com.spgrvl.kissos.navigation.DetectedPaymentsHistoryScreen
 import com.spgrvl.kissos.navigation.DetectedPaymentsScreen
 import com.spgrvl.kissos.navigation.DisclaimerScreen
 import com.spgrvl.kissos.navigation.EditPlannedScreen
@@ -41,6 +48,7 @@ import com.spgrvl.kissos.navigation.LoanDetailsScreen
 import com.spgrvl.kissos.navigation.LoansScreen
 import com.spgrvl.kissos.navigation.MainScreen
 import com.spgrvl.kissos.navigation.MerchantsScreen
+import com.spgrvl.kissos.navigation.MissingBankCardScreen
 import com.spgrvl.kissos.navigation.OnboardingScreen
 import com.spgrvl.kissos.navigation.PieChartStatisticScreen
 import com.spgrvl.kissos.navigation.PlannedPaymentsScreen
@@ -80,7 +88,11 @@ fun BoxWithConstraintsScope.KissosNavGraph(screen: Screen?) {
         is ExchangeRatesScreen -> ExchangeRatesScreen()
         is MerchantsScreen -> MerchantsScreen()
         is BankNotificationsScreen -> BankNotificationsScreen()
+        is BankCardSetupScreen -> BankCardSetupScreen(screen = screen)
+        is BankCardScreen -> BankCardScreen(screen = screen)
+        is MissingBankCardScreen -> MissingBankCardScreen()
         is DetectedPaymentsScreen -> DetectedPaymentsScreen()
+        is DetectedPaymentsHistoryScreen -> DetectedPaymentsHistoryScreen()
         is UnrecognisedNotificationsScreen -> UnrecognisedNotificationsScreen()
         is EditTransactionScreen -> EditTransactionScreen(screen = screen)
         is TransactionsScreen -> TransactionsScreen(screen = screen)

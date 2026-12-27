@@ -159,7 +159,36 @@ data object BankNotificationsScreen : Screen {
         get() = true
 }
 
+/**
+ * Sets up a card whose payments Kissos should find.
+ *
+ * @param cardId the bank app's package, or the id of a card that's read from emails
+ */
+@Suppress("DataClassTypedIDs")
+data class BankCardSetupScreen(val cardId: String) : Screen {
+    override val isLegacy: Boolean
+        get() = true
+}
+
+/** A card that's set up: where its expenses go, and what Kissos kept from it. */
+@Suppress("DataClassTypedIDs")
+data class BankCardScreen(val cardId: String) : Screen {
+    override val isLegacy: Boolean
+        get() = true
+}
+
+data object MissingBankCardScreen : Screen {
+    override val isLegacy: Boolean
+        get() = true
+}
+
 data object DetectedPaymentsScreen : Screen {
+    override val isLegacy: Boolean
+        get() = true
+}
+
+/** What happened to the payments that don't wait any more. */
+data object DetectedPaymentsHistoryScreen : Screen {
     override val isLegacy: Boolean
         get() = true
 }

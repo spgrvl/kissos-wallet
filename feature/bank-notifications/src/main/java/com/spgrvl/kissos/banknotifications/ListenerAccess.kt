@@ -1,5 +1,6 @@
 package com.spgrvl.kissos.banknotifications
 
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -10,6 +11,7 @@ import android.os.Build
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import androidx.core.app.NotificationManagerCompat
+import timber.log.Timber
 
 /** Turns the notification listener on and off, and checks and asks for the system's notification access. */
 object ListenerAccess {
@@ -67,4 +69,16 @@ object ListenerAccess {
         } else {
             Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
         }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+}
+
+/** Opens the system page where the user lets Kissos read notifications, or the list of all such apps. */
+internal fun openAccessSettings(context: Context) {
+    try {
+        context.startActivity(ListenerAccess.settingsIntent(context))
+    } catch (e: ActivityNotFoundException) {
+        Timber.w(e, "No settings page for Kissos's notification access")
+        context.startActivity(
+            Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    }
 }
