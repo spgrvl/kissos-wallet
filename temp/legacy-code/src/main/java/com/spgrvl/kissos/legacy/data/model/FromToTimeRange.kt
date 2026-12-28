@@ -13,6 +13,7 @@ import com.spgrvl.kissos.ui.time.TimeFormatter
 import com.spgrvl.kissos.wallet.domain.pure.data.ClosedTimeRange
 import java.time.Instant
 import java.time.ZoneOffset
+import java.time.temporal.ChronoUnit
 
 @Suppress("DataClassFunctions")
 @Immutable
@@ -26,12 +27,10 @@ data class FromToTimeRange(
     fun to(): Instant =
         to ?: kissosMaxTime()
 
+    /** A day early, so that what's due today isn't missed: filterUpcoming leaves out what's late. */
     fun upcomingFrom(
         timeProvider: TimeProvider
-    ): Instant {
-        val startOfDayNowUTC = timeProvider.utcNow()
-        return if (includes(startOfDayNowUTC)) startOfDayNowUTC else from()
-    }
+    ): Instant = maxOf(from(), timeProvider.utcNow().minus(1, ChronoUnit.DAYS))
 
     fun overdueTo(
         timeProvider: TimeProvider
@@ -75,7 +74,7 @@ fun Iterable<Transaction>.filterUpcomingLegacy(
     val todayStartOfDayUtc = todayStartOfDayUtc(timeProvider, timeConverter)
     return filter {
         // make sure that it's in the future
-        it.dueDate != null && it.dueDate!!.isAfter(todayStartOfDayUtc)
+        it.dueDate != null && !it.dueDate!!.isBefore(todayStartOfDayUtc)
     }
 }
 
@@ -85,7 +84,7 @@ fun Iterable<com.spgrvl.kissos.data.model.Transaction>.filterUpcoming():
 
     return filter {
         // make sure that it's in the future
-        !it.settled && it.time.isAfter(todayStartOfDayUTC)
+        !it.settled && !it.time.isBefore(todayStartOfDayUTC)
     }
 }
 
