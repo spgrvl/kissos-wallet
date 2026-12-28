@@ -78,7 +78,6 @@
     <string name="confirm_account_change">Επιβεβαίωση αλλαγής λογαριασμού</string>
     <string name="confirm_account_change_description">Σημείωση: Πρόκειται να αλλάξεις τον λογαριασμό του δανείου σε λογαριασμό με διαφορετικό νόμισμα.\nΌλες οι εγγραφές του δανείου θα υπολογιστούν ξανά με τις σημερινές ισοτιμίες.</string>
     <string name="confirm">Επιβεβαίωση</string>
-    <string name="created_on">Ημερομηνία</string>
     <string name="hi">Γεια σου</string>
     <string name="hi_name">Γεια σου, %1$s</string>
     <string name="search_transactions">Αναζήτηση συναλλαγών…</string>
@@ -885,4 +884,23 @@
     <string name="home_balance">Στους λογαριασμούς σου τώρα</string>
     <string name="show_balance_on_home">Υπόλοιπο στην Αρχική</string>
     <string name="show_balance_on_home_description">Πόσα έχεις τώρα σε όλους τους λογαριασμούς. Κλείσ’ το αν γράφεις μόνο έξοδα.</string>
+    <string name="transaction_name">Όνομα</string>
+    <string name="add_a_name">Πρόσθεσε όνομα</string>
+    <string name="add_a_note">Πρόσθεσε σημείωση</string>
+    <string name="add_a_tag">Πρόσθεσε ετικέτα</string>
+    <string name="add_a_category">Πρόσθεσε κατηγορία</string>
+    <string name="pick_an_account">Διάλεξε λογαριασμό</string>
+    <string name="transaction_when">Πότε</string>
+    <string name="transaction_kind">Είδος</string>
+    <string name="pay_by">Πληρωμή ως</string>
+    <string name="expected_on">Αναμένεται</string>
+    <string name="mark_as_paid">Την πλήρωσα</string>
+    <string name="mark_as_received">Το έλαβα</string>
+    <string name="new_transfer">Νέα μεταφορά</string>
+    <string name="waiting_payment">Πληρωμή που περιμένει</string>
+    <string name="waiting_income">Έσοδο που περιμένει</string>
+    <string name="rate_and_amount">%1$s = %2$s, φτάνουν %3$s</string>
+    <string name="reset_rate">Επαναφορά ισοτιμίας</string>
+    <string name="make_a_copy">Αντίγραφο</string>
+    <string name="change_amount">Άλλαξε το ποσό</string>
 </resources>

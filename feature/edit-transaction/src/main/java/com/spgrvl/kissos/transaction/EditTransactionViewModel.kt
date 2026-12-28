@@ -147,7 +147,6 @@ class EditTransactionViewModel @Inject constructor(
 ) : ComposeViewModel<EditTransactionViewState, EditTransactionViewEvent>() {
 
     private var transactionType by mutableStateOf(TransactionType.EXPENSE)
-    private var initialTitle by mutableStateOf<String?>(null)
     private var titleSuggestions by mutableStateOf(persistentSetOf<String>())
     private var currency by mutableStateOf("")
     private var description by mutableStateOf<String?>(null)
@@ -184,7 +183,7 @@ class EditTransactionViewModel @Inject constructor(
     // Used for optimising in updating all loan/loanRecords
     private var accountsChanged = false
 
-    private var title: String? = null
+    private var title by mutableStateOf<String?>(null)
     private lateinit var baseUserCurrency: String
     private var tagSearchJob: Job? = null
     private val tagSearchDebounceTimeInMills: Long = 500
@@ -223,11 +222,7 @@ class EditTransactionViewModel @Inject constructor(
      * actions (such as opening the receipt scanner) don't run again.
      */
     fun onScreenShown(screen: EditTransactionScreen): Boolean {
-        if (screen === shownScreen) {
-            // The title field is filled from the initial title, so it shows what was typed
-            initialTitle = title
-            return false
-        }
+        if (screen === shownScreen) return false
         shownScreen = screen
         ready = false
         return true
@@ -308,7 +303,6 @@ class EditTransactionViewModel @Inject constructor(
     override fun uiState(): EditTransactionViewState {
         return EditTransactionViewState(
             transactionType = getTransactionType(),
-            initialTitle = getInitialTitle(),
             title = title,
             titleSuggestions = getTitleSuggestions(),
             currency = getCurrency(),
@@ -366,11 +360,6 @@ class EditTransactionViewModel @Inject constructor(
     @Composable
     private fun getTransactionType(): TransactionType {
         return transactionType
-    }
-
-    @Composable
-    private fun getInitialTitle(): String? {
-        return initialTitle
     }
 
     @Composable
@@ -586,7 +575,6 @@ class EditTransactionViewModel @Inject constructor(
         this.title = transaction.title
 
         transactionType = transaction.type
-        initialTitle = transaction.title
         dateTime = transaction.dateTime
         description = transaction.description
         dueDate = transaction.dueDate
@@ -1055,7 +1043,6 @@ class EditTransactionViewModel @Inject constructor(
         detectedPayment = null
         origin = null
 
-        initialTitle = null
         description = null
         dueDate = null
         category = null
@@ -1486,7 +1473,6 @@ class EditTransactionViewModel @Inject constructor(
     private fun setTitleFromReceipt(newTitle: String) {
         loadedTransaction = loadedTransaction().copy(title = newTitle)
         title = newTitle
-        initialTitle = newTitle
     }
 
     private fun setCategoryFromReceipt(newCategory: Category) {

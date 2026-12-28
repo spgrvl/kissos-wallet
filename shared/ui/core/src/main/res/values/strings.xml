@@ -78,7 +78,6 @@
     <string name="confirm_account_change">Confirm Account Change</string>
     <string name="confirm_account_change_description">Note: You are attempting to change the account associated with the loan to an account in a different currency.\nAll loan records will be recalculated based on today’s exchange rates.</string>
     <string name="confirm">Confirm</string>
-    <string name="created_on">Created on</string>
     <string name="hi">Hi</string>
     <string name="hi_name">Hi %1$s</string>
     <string name="search_transactions">Search transactions...</string>
@@ -887,4 +886,23 @@
     <string name="home_balance">In your accounts now</string>
     <string name="show_balance_on_home">Balance on Home</string>
     <string name="show_balance_on_home_description">How much is in all your accounts now. Turn it off if you only track expenses.</string>
+    <string name="transaction_name">Name</string>
+    <string name="add_a_name">Add a name</string>
+    <string name="add_a_note">Add a note</string>
+    <string name="add_a_tag">Add a tag</string>
+    <string name="add_a_category">Add a category</string>
+    <string name="pick_an_account">Choose an account</string>
+    <string name="transaction_when">When</string>
+    <string name="transaction_kind">Type</string>
+    <string name="pay_by">Pay by</string>
+    <string name="expected_on">Expected on</string>
+    <string name="mark_as_paid">I paid it</string>
+    <string name="mark_as_received">I received it</string>
+    <string name="new_transfer">New transfer</string>
+    <string name="waiting_payment">Upcoming payment</string>
+    <string name="waiting_income">Upcoming income</string>
+    <string name="rate_and_amount">%1$s = %2$s, %3$s arrives</string>
+    <string name="reset_rate">Reset the rate</string>
+    <string name="make_a_copy">Duplicate</string>
+    <string name="change_amount">Change the amount</string>
 </resources>

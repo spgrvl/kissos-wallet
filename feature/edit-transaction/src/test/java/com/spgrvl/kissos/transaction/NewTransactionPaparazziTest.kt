@@ -1,5 +1,6 @@
 package com.spgrvl.kissos.transaction
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -16,14 +17,22 @@ class NewTransactionPaparazziTest(
     private val theme: PaparazziTheme,
 ) : PaparazziScreenshotTest() {
     @Test
-    fun `new expense`(@TestParameter largestText: Boolean) {
+    fun `new expense`(@TestParameter largestText: Boolean) = snapshot(largestText) {
+        NewTransactionUiTest(dark = theme == PaparazziTheme.Dark)
+    }
+
+    @Test
+    fun details(@TestParameter preview: DetailsPreview, @TestParameter largestText: Boolean) = snapshot(largestText) {
+        TransactionDetailsUiTest(preview = preview, dark = theme == PaparazziTheme.Dark)
+    }
+
+    private fun snapshot(largestText: Boolean, content: @Composable () -> Unit) {
         snapshot(theme) {
             val density = LocalDensity.current
             CompositionLocalProvider(
                 LocalDensity provides Density(density.density, if (largestText) 2f else density.fontScale),
-            ) {
-                NewTransactionUiTest(dark = theme == PaparazziTheme.Dark)
-            }
+                content = content,
+            )
         }
     }
 }

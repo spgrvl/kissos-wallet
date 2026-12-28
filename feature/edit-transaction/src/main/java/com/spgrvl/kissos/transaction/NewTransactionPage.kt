@@ -3,9 +3,7 @@ package com.spgrvl.kissos.transaction
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -24,7 +22,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -61,7 +57,10 @@ import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.domain.data.CustomExchangeRateState
 import com.spgrvl.kissos.wallet.ui.theme.White
 import com.spgrvl.kissos.wallet.ui.theme.components.ChoiceDialog
+import com.spgrvl.kissos.wallet.ui.theme.components.IconChip
 import com.spgrvl.kissos.wallet.ui.theme.components.ItemIconSDefaultIcon
+import com.spgrvl.kissos.wallet.ui.theme.components.KeypadIconKey
+import com.spgrvl.kissos.wallet.ui.theme.components.KeypadKey
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
 import com.spgrvl.kissos.wallet.ui.theme.components.MainButton
 import com.spgrvl.kissos.wallet.ui.theme.components.PageTitle
@@ -80,7 +79,6 @@ private const val CategoriesShown = 5
 
 /** From this text size there are two categories in a row, so their names aren't cut into pieces. */
 private const val LargeText = 1.3f
-private const val ChipAlpha = 0.14f
 private const val Columns = 3
 private const val ColumnsLargeText = 2
 
@@ -119,7 +117,7 @@ internal fun BoxWithConstraintsScope.NewTransactionPage(
                 style = UI.typo.nH1.style(fontWeight = FontWeight.ExtraBold)
             )
             if (state.ready) {
-                Chip(
+                IconChip(
                     icon = R.drawable.ic_custom_calculator_m,
                     text = stringResource(R.string.calculator),
                     onClick = { calculating = true },
@@ -282,13 +280,13 @@ private fun AccountAndDate(
             .height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Chip(
+        IconChip(
             icon = R.drawable.ic_vue_money_wallet,
             text = state.account?.name.orEmpty(),
             onClick = { choosingAccount = true },
             modifier = Modifier.weight(1f),
         )
-        Chip(
+        IconChip(
             icon = R.drawable.ic_vue_main_calendar,
             text = dayText(state.dateTime),
             onClick = { onEvent(EditTransactionViewEvent.OnChangeDate) },
@@ -306,33 +304,6 @@ private fun AccountAndDate(
                 choosingAccount = false
                 account?.let { onEvent(EditTransactionViewEvent.OnAccountChanged(it)) }
             },
-        )
-    }
-}
-
-@Composable
-private fun Chip(@DrawableRes icon: Int, text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier
-            .fillMaxHeight()
-            .clip(RoundedCornerShape(16.dp))
-            .background(UI.colors.primary.copy(alpha = ChipAlpha))
-            .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 48.dp)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            modifier = Modifier.size(20.dp),
-            painter = painterResource(icon),
-            contentDescription = null,
-            tint = UI.colors.pureInverse,
-        )
-        Text(
-            modifier = Modifier.weight(1f, fill = false),
-            text = text,
-            style = UI.typo.nB2.style(fontWeight = FontWeight.Bold)
         )
     }
 }
@@ -362,26 +333,16 @@ private fun Keypad(standard: Boolean, onKey: (Key) -> Unit) {
 
 @Composable
 private fun KeyButton(key: Key, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(UI.colors.medium)
-            .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 54.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (key == Key.Backspace) {
-            Icon(
-                painter = painterResource(R.drawable.ic_backspace),
-                contentDescription = stringResource(R.string.backspace),
-                tint = UI.colors.pureInverse,
-            )
-        } else {
-            Text(
-                text = (key as? Key.Digit)?.digit ?: localDecimalSeparator(),
-                style = UI.typo.nH2.style(fontWeight = FontWeight.ExtraBold)
-            )
-        }
+    when (key) {
+        Key.Backspace -> KeypadIconKey(
+            icon = R.drawable.ic_backspace,
+            description = stringResource(R.string.backspace),
+            onClick = onClick,
+            modifier = modifier,
+        )
+
+        Key.DecimalPoint -> KeypadKey(text = localDecimalSeparator(), onClick = onClick, modifier = modifier)
+        is Key.Digit -> KeypadKey(text = key.digit, onClick = onClick, modifier = modifier)
     }
 }
 
@@ -396,6 +357,13 @@ private fun previewCategory(name: String, icon: String): Category = Category(
 /** For screenshot tests. */
 @Composable
 internal fun NewTransactionUiTest(dark: Boolean) {
+    KissosWalletPreview(if (dark) Theme.DARK else Theme.LIGHT) {
+        NewTransactionPage(state = previewState(TransactionType.EXPENSE), onEvent = {}, onMore = {})
+    }
+}
+
+/** For screenshot tests. */
+internal fun previewState(type: TransactionType): EditTransactionViewState {
     val categories = persistentListOf(
         previewCategory("Groceries", "groceries"),
         previewCategory("Food & Drinks", "restaurant"),
@@ -405,39 +373,32 @@ internal fun NewTransactionUiTest(dark: Boolean) {
         previewCategory("Gifts", "gift"),
     )
     val account = Account(name = "Bank", color = 0)
-    KissosWalletPreview(if (dark) Theme.DARK else Theme.LIGHT) {
-        NewTransactionPage(
-            state = EditTransactionViewState(
-                transactionType = TransactionType.EXPENSE,
-                initialTitle = null,
-                title = null,
-                titleSuggestions = persistentSetOf(),
-                currency = "EUR",
-                description = null,
-                dateTime = null,
-                dueDate = null,
-                accounts = persistentListOf(account),
-                categories = categories,
-                account = account,
-                toAccount = null,
-                category = categories.first(),
-                amount = 23.15,
-                hasChanges = false,
-                displayLoanHelper = EditTransactionDisplayLoan(),
-                backgroundProcessingStarted = false,
-                customExchangeRateState = CustomExchangeRateState(),
-                tags = persistentListOf(),
-                transactionAssociatedTags = persistentListOf(),
-                receiptCaption = null,
-                originCaption = null,
-                receiptProgress = null,
-                receiptDialog = null,
-                ready = true,
-                frequentCategories = categories,
-                standardKeypad = true,
-            ),
-            onEvent = {},
-            onMore = {},
-        )
-    }
+    return EditTransactionViewState(
+        transactionType = type,
+        title = null,
+        titleSuggestions = persistentSetOf(),
+        currency = "EUR",
+        description = null,
+        dateTime = null,
+        dueDate = null,
+        accounts = persistentListOf(account),
+        categories = categories,
+        account = account,
+        toAccount = null,
+        category = categories.first(),
+        amount = 23.15,
+        hasChanges = false,
+        displayLoanHelper = EditTransactionDisplayLoan(),
+        backgroundProcessingStarted = false,
+        customExchangeRateState = CustomExchangeRateState(),
+        tags = persistentListOf(),
+        transactionAssociatedTags = persistentListOf(),
+        receiptCaption = null,
+        originCaption = null,
+        receiptProgress = null,
+        receiptDialog = null,
+        ready = true,
+        frequentCategories = categories,
+        standardKeypad = true,
+    )
 }

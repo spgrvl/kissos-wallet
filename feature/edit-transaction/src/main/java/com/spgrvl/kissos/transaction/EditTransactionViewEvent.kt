@@ -22,8 +22,6 @@ import java.util.UUID
 @Immutable
 data class EditTransactionViewState(
     val transactionType: TransactionType,
-    val initialTitle: String?,
-    /** With what the user has typed so far, unlike [initialTitle]. */
     val title: String?,
     val titleSuggestions: ImmutableSet<String>,
     val currency: String,
