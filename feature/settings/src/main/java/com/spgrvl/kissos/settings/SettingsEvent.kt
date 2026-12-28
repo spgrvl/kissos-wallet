@@ -14,6 +14,7 @@ sealed interface SettingsEvent {
     data class SetWidgetAmountsWhenLocked(val show: Boolean) : SettingsEvent
     data class SetShowNotifications(val showNotifications: Boolean) : SettingsEvent
     data class SetHideCurrentBalance(val hideCurrentBalance: Boolean) : SettingsEvent
+    data class SetShowBalanceOnHome(val show: Boolean) : SettingsEvent
     data class SetHideIncome(val hideIncome: Boolean) : SettingsEvent
     data class SetTransfersAsIncomeExpense(val treatTransfersAsIncomeExpense: Boolean) :
         SettingsEvent

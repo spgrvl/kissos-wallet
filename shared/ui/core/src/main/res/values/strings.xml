@@ -874,11 +874,17 @@
     <string name="all_categories_short">All</string>
     <string name="backspace">Delete</string>
     <string name="close">Close</string>
-    <string name="home_spent_in">In %1$s you spent</string>
-    <string name="home_spent">You spent</string>
-    <string name="home_left">You still have %1$s in cards and cash</string>
-    <string name="home_balance">Your balance is %1$s</string>
-    <string name="home_received">You received %1$s</string>
     <string name="latest_transactions">Latest transactions</string>
     <string name="all_transactions">All transactions</string>
+    <string name="home_left_in">Left over in %1$s</string>
+    <string name="home_left">Left over</string>
+    <string name="home_over_in">Overspent in %1$s</string>
+    <string name="home_over">Overspent</string>
+    <string name="home_spent_in">In %1$s you spent</string>
+    <string name="home_spent_part">You spent %1$s%% of what you received</string>
+    <string name="home_received">Received</string>
+    <string name="home_spent">Spent</string>
+    <string name="home_balance">In your accounts now</string>
+    <string name="show_balance_on_home">Balance on Home</string>
+    <string name="show_balance_on_home_description">How much is in all your accounts now. Turn it off if you only track expenses.</string>
 </resources>

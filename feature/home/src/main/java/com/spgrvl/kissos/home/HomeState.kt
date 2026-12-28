@@ -26,6 +26,7 @@ data class HomeState(
     val overdue: LegacyDueSection,
 
     val customerJourneyCards: ImmutableList<CustomerJourneyCardModel>,
+    val showBalance: Boolean,
     val hideBalance: Boolean,
     val hideIncome: Boolean,
     /** All of the month's transactions, not only the latest. */

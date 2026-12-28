@@ -72,6 +72,7 @@ class SettingsViewModel @Inject constructor(
     private val showNotifications = mutableStateOf(true)
     private val hideCurrentBalance = mutableStateOf(false)
     private val hideIncome = mutableStateOf(false)
+    private val showBalanceOnHome = mutableStateOf(true)
     private val treatTransfersAsIncomeExpense = mutableStateOf(false)
     private val startDateOfMonth = mutableIntStateOf(1)
     private val progressState = mutableStateOf(false)
@@ -97,6 +98,7 @@ class SettingsViewModel @Inject constructor(
             startDateOfMonth = getStartDateOfMonth(),
             progressState = getProgressState(),
             hideIncome = getHideIncome(),
+            showBalanceOnHome = showBalanceOnHome.value,
             bankPayments = getBankPayments(),
             lastBackupAt = lastBackupAt.value,
             backupResult = backupResult.value,
@@ -117,6 +119,7 @@ class SettingsViewModel @Inject constructor(
         initializeShowNotifications()
         initializeHideCurrentBalance()
         initializeHideIncome()
+        showBalanceOnHome.value = sharedPrefs.getBoolean(SharedPrefs.SHOW_BALANCE_ON_HOME, true)
         initializeTransfersAsIncomeExpense()
         initializeStartDateOfMonth()
     }
@@ -246,6 +249,11 @@ class SettingsViewModel @Inject constructor(
             is SettingsEvent.SetHideCurrentBalance -> setHideCurrentBalance(
                 event.hideCurrentBalance
             )
+
+            is SettingsEvent.SetShowBalanceOnHome -> {
+                showBalanceOnHome.value = event.show
+                sharedPrefs.putBoolean(SharedPrefs.SHOW_BALANCE_ON_HOME, event.show)
+            }
 
             is SettingsEvent.SetHideIncome -> setHideIncome(
                 event.hideIncome

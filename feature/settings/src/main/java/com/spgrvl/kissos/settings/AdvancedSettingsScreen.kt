@@ -125,6 +125,15 @@ private fun LazyListScope.display(
     item { MenuSection(stringResource(R.string.advanced_display)) }
     item {
         MenuSwitchRow(
+            icon = R.drawable.ic_vue_money_wallet,
+            title = stringResource(R.string.show_balance_on_home),
+            description = stringResource(R.string.show_balance_on_home_description),
+            checked = state.showBalanceOnHome,
+            onCheckedChange = { onEvent(SettingsEvent.SetShowBalanceOnHome(it)) },
+        )
+    }
+    item {
+        MenuSwitchRow(
             icon = R.drawable.ic_vue_security_eye,
             title = stringResource(R.string.hide_balance),
             description = stringResource(R.string.hide_balance_description),

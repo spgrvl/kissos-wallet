@@ -319,6 +319,7 @@ internal val previewSettingsState = SettingsState(
     showNotifications = true,
     hideCurrentBalance = false,
     hideIncome = false,
+    showBalanceOnHome = true,
     treatTransfersAsIncomeExpense = false,
     startDateOfMonth = "1",
     progressState = false,

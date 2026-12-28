@@ -190,8 +190,8 @@ class BackupDataUseCase @Inject constructor(
         for (key in listOf(SharedPrefs.START_DATE_OF_MONTH, SharedPrefs.CATEGORY_SORT_ORDER)) {
             if (sharedPrefs.has(key)) hashmap[key] = sharedPrefs.getInt(key, 0).toString()
         }
-        if (sharedPrefs.has(SharedPrefs.HIDE_INCOME)) {
-            hashmap[SharedPrefs.HIDE_INCOME] = sharedPrefs.getBoolean(SharedPrefs.HIDE_INCOME, false).toString()
+        for (key in listOf(SharedPrefs.HIDE_INCOME, SharedPrefs.SHOW_BALANCE_ON_HOME)) {
+            if (sharedPrefs.has(key)) hashmap[key] = sharedPrefs.getBoolean(key, false).toString()
         }
 
         // The switches in Settings → Features, stored as "feature_<key>"
@@ -500,8 +500,8 @@ class BackupDataUseCase @Inject constructor(
         for (key in listOf(SharedPrefs.START_DATE_OF_MONTH, SharedPrefs.CATEGORY_SORT_ORDER)) {
             prefs[key]?.toIntOrNull()?.let { sharedPrefs.putInt(key, it) }
         }
-        prefs[SharedPrefs.HIDE_INCOME]?.toBooleanStrictOrNull()?.let {
-            sharedPrefs.putBoolean(SharedPrefs.HIDE_INCOME, it)
+        for (key in listOf(SharedPrefs.HIDE_INCOME, SharedPrefs.SHOW_BALANCE_ON_HOME)) {
+            prefs[key]?.toBooleanStrictOrNull()?.let { sharedPrefs.putBoolean(key, it) }
         }
         val features = prefs.filterKeys { it.startsWith(FEATURE_PREFIX) }
             .mapNotNull { (key, value) -> value.toBooleanStrictOrNull()?.let { key to it } }

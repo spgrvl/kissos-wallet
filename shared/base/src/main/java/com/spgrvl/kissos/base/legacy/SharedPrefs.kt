@@ -24,6 +24,7 @@ class SharedPrefs @Inject constructor(
         const val SHOW_NOTIFICATIONS = "show_notifications"
         const val HIDE_CURRENT_BALANCE = "hide_current_balance"
         const val HIDE_INCOME = "hide_income"
+        const val SHOW_BALANCE_ON_HOME = "show_balance_on_home"
 
         /** With the app lock on, the balance widget still shows the amounts (opt-in). */
         const val WIDGET_AMOUNTS_WHEN_LOCKED = "widget_amounts_when_locked"

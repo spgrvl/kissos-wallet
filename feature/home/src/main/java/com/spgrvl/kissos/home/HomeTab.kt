@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -38,15 +39,16 @@ import com.spgrvl.kissos.legacy.data.LegacyDueSection
 import com.spgrvl.kissos.legacy.data.model.MainTab
 import com.spgrvl.kissos.legacy.data.model.Month
 import com.spgrvl.kissos.legacy.data.model.TimePeriod
-import com.spgrvl.kissos.wallet.domain.data.TransactionHistoryDateDivider
 import com.spgrvl.kissos.legacy.kissosWalletCtx
 import com.spgrvl.kissos.legacy.ui.component.transaction.transactions
 import com.spgrvl.kissos.legacy.utils.horizontalSwipeListener
 import com.spgrvl.kissos.legacy.utils.rememberSwipeListenerState
 import com.spgrvl.kissos.navigation.KissosPreview
 import com.spgrvl.kissos.navigation.screenScopedViewModel
+import com.spgrvl.kissos.ui.CurrencyDisplay
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.ui.rememberScrollPositionListState
+import com.spgrvl.kissos.wallet.domain.data.TransactionHistoryDateDivider
 import com.spgrvl.kissos.wallet.domain.pure.data.IncomeExpensePair
 import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModalData
@@ -116,6 +118,7 @@ fun BoxWithConstraintsScope.HomeUi(
             onShowMonthModal = { choosePeriodModal = ChoosePeriodModalData(period = uiState.period) },
             onSelectNextMonth = { onEvent(HomeEvent.SelectNextMonth) },
             onSelectPreviousMonth = { onEvent(HomeEvent.SelectPreviousMonth) },
+            showBalance = uiState.showBalance,
             hideBalance = uiState.hideBalance,
             hideIncome = uiState.hideIncome,
             balance = uiState.balance,
@@ -197,6 +200,7 @@ fun HomeLazyColumn(
     onShowMonthModal: () -> Unit,
     onSelectNextMonth: () -> Unit,
     onSelectPreviousMonth: () -> Unit,
+    showBalance: Boolean,
     hideBalance: Boolean,
     hideIncome: Boolean,
     listState: LazyListState,
@@ -247,18 +251,23 @@ fun HomeLazyColumn(
             )
         }
         item {
-            MonthSpending(
+            MonthSummary(
                 period = period,
                 currency = baseData.baseCurrency,
                 spent = stats.expense.toDouble().absoluteValue,
                 income = stats.income.toDouble(),
-                balance = balance.toDouble(),
-                hideBalance = hideBalance,
                 hideIncome = hideIncome,
-                onBalanceClick = onBalanceClick,
-                onHiddenBalanceClick = onHiddenBalanceClick,
                 onHiddenIncomeClick = onHiddenIncomeClick,
             )
+        }
+        if (showBalance) {
+            item {
+                BalanceRow(
+                    balance = CurrencyDisplay.money(LocalContext.current, balance.toDouble(), baseData.baseCurrency)
+                        .takeUnless { hideBalance },
+                    onClick = if (hideBalance) onHiddenBalanceClick else onBalanceClick,
+                )
+            }
         }
 
         item {
@@ -346,6 +355,7 @@ private fun BoxWithConstraintsScope.PreviewHomeTab(isDark: Boolean = false) {
                     expanded = false,
                 ),
                 period = TimePeriod(month = Month.monthsList().last()),
+                showBalance = true,
                 hideBalance = false,
                 hideIncome = false,
                 showAll = false,

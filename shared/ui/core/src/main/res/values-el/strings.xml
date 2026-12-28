@@ -872,11 +872,17 @@
     <string name="all_categories_short">Όλες</string>
     <string name="backspace">Σβήσιμο</string>
     <string name="close">Κλείσιμο</string>
-    <string name="home_spent_in">Τον %1$s ξόδεψες</string>
-    <string name="home_spent">Ξόδεψες</string>
-    <string name="home_left">Έχεις ακόμα %1$s σε κάρτα και μετρητά</string>
-    <string name="home_balance">Το υπόλοιπό σου είναι %1$s</string>
-    <string name="home_received">Πήρες %1$s</string>
     <string name="latest_transactions">Τελευταίες κινήσεις</string>
     <string name="all_transactions">Όλες οι κινήσεις</string>
+    <string name="home_left_in">Τον %1$s σου έμειναν</string>
+    <string name="home_left">Σου έμειναν</string>
+    <string name="home_over_in">Τον %1$s ξόδεψες παραπάνω</string>
+    <string name="home_over">Ξόδεψες παραπάνω</string>
+    <string name="home_spent_in">Τον %1$s ξόδεψες</string>
+    <string name="home_spent_part">Ξόδεψες %1$s%% από όσα έλαβες</string>
+    <string name="home_received">Έλαβες</string>
+    <string name="home_spent">Ξόδεψες</string>
+    <string name="home_balance">Στους λογαριασμούς σου τώρα</string>
+    <string name="show_balance_on_home">Υπόλοιπο στην Αρχική</string>
+    <string name="show_balance_on_home_description">Πόσα έχεις τώρα σε όλους τους λογαριασμούς. Κλείσ’ το αν γράφεις μόνο έξοδα.</string>
 </resources>

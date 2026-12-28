@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
+import com.spgrvl.kissos.base.legacy.SharedPrefs
 import com.spgrvl.kissos.base.legacy.Transaction
 import com.spgrvl.kissos.base.legacy.TransactionHistoryItem
 import com.spgrvl.kissos.base.time.TimeConverter
@@ -81,7 +82,8 @@ class HomeViewModel @Inject constructor(
     private val transactionMapper: TransactionMapper,
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
-    private val features: Features
+    private val features: Features,
+    private val sharedPrefs: SharedPrefs,
 ) : ComposeViewModel<HomeState, HomeEvent>() {
     private var name by mutableStateOf("")
     private var period by mutableStateOf(kissosContext.selectedPeriod)
@@ -111,6 +113,7 @@ class HomeViewModel @Inject constructor(
     )
     private var customerJourneyCards by
     mutableStateOf<ImmutableList<CustomerJourneyCardModel>>(persistentListOf())
+    private var showBalance by mutableStateOf(true)
     private var hideBalance by mutableStateOf(false)
     private var hideIncome by mutableStateOf(false)
     private var showAll by mutableStateOf(false)
@@ -131,6 +134,7 @@ class HomeViewModel @Inject constructor(
             upcoming = getUpcoming(),
             overdue = getOverdue(),
             customerJourneyCards = getCustomerJourneyCards(),
+            showBalance = showBalance,
             hideBalance = getHideBalance(),
             hideIncome = getHideIncome(),
             showAll = showAll,
@@ -238,6 +242,7 @@ class HomeViewModel @Inject constructor(
         name = settings.name
         if (period != timePeriod) showAll = false
         period = timePeriod
+        showBalance = sharedPrefs.getBoolean(SharedPrefs.SHOW_BALANCE_ON_HOME, true)
         this.hideBalance = hideBalance
         this.hideIncome = hideIncome
 
