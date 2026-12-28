@@ -23,6 +23,8 @@ import java.util.UUID
 data class EditTransactionViewState(
     val transactionType: TransactionType,
     val initialTitle: String?,
+    /** With what the user has typed so far, unlike [initialTitle]. */
+    val title: String?,
     val titleSuggestions: ImmutableSet<String>,
     val currency: String,
     val description: String?,
@@ -45,6 +47,12 @@ data class EditTransactionViewState(
     val originCaption: String?,
     val receiptProgress: ReceiptProgress?,
     val receiptDialog: ReceiptDialog?,
+    /** False until the transaction is loaded: until then, what's shown may be of the one before. */
+    val ready: Boolean,
+    /** All the categories, with the ones used most lately first. */
+    val frequentCategories: ImmutableList<Category>,
+    /** Whether the keypad starts with 1, 2, 3, as on a phone, and not with 7, 8, 9. */
+    val standardKeypad: Boolean,
 )
 
 sealed interface EditTransactionViewEvent {

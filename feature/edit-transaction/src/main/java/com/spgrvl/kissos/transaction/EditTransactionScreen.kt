@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -103,13 +104,34 @@ fun BoxWithConstraintsScope.EditTransactionScreen(screen: EditTransactionScreen)
     }
 
     val view = LocalView.current
+    var onePage by remember(screen) { mutableStateOf(screen.fitsOnePage) }
+    val nav = navigation()
+    DisposableEffect(screen, onePage) {
+        // From everything there is to fill in, back goes to the one page first
+        if (screen.fitsOnePage && !onePage) {
+            nav.onBackPressed[screen] = {
+                onePage = true
+                true
+            }
+        }
+        onDispose { nav.onBackPressed.remove(screen) }
+    }
+
+    if (onePage) {
+        NewTransactionPage(state = uiState, onEvent = viewModel::onEvent, onMore = { onePage = false })
+        return
+    }
+
+    // Already typed here before going back to the one page
+    val titleSoFar = remember(uiState.initialTitle) { uiState.title }
 
     UI(
         screen = screen,
-        opened = opened,
+        // The keypad was on the one page
+        opened = opened && !screen.fitsOnePage,
         transactionType = uiState.transactionType,
         baseCurrency = uiState.currency,
-        initialTitle = uiState.initialTitle,
+        initialTitle = if (screen.fitsOnePage) titleSoFar else uiState.initialTitle,
         titleSuggestions = uiState.titleSuggestions,
         description = uiState.description,
         dateTime = uiState.dateTime,
@@ -197,6 +219,11 @@ fun BoxWithConstraintsScope.EditTransactionScreen(screen: EditTransactionScreen)
         },
     )
 }
+
+/** A new expense or income that the user types: the others come filled in, or need more than one page has. */
+private val EditTransactionScreen.fitsOnePage: Boolean
+    get() = initialTransactionId == null && type != TransactionType.TRANSFER &&
+        !scanReceipt && receiptQrText == null && detectedPaymentId == null
 
 @Suppress("LongParameterList", "LongMethod", "CyclomaticComplexMethod")
 @ExperimentalFoundationApi

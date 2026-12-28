@@ -119,9 +119,6 @@
     <string name="transactions">transactions</string>
     <string name="home">Home</string>
     <string name="add_planned_payment">Add planned payment</string>
-    <string name="add_income_uppercase">ADD INCOME</string>
-    <string name="add_expense_uppercase">ADD EXPENSE</string>
-    <string name="account_transfer">ACCOUNT TRANSFER</string>
     <string name="skip">Skip</string>
     <string name="add_new">Add new</string>
     <string name="from_date">From %1$s</string>
@@ -861,4 +858,20 @@
     <string name="backup_send">Send it somewhere</string>
     <string name="backup_failed">The backup wasn’t saved</string>
     <string name="backup_failed_description">Try again and choose another place, for example Downloads.</string>
+    <string name="what_to_add">What do you want to add?</string>
+    <string name="add_expense_description">Type how much and for what</string>
+    <string name="receipt">Receipt</string>
+    <string name="add_receipt_description">Scan its QR code and it fills itself in</string>
+    <string name="add_less_often">Less often</string>
+    <string name="add_income_title">Income</string>
+    <string name="add_income_description">Salary, pension, a refund</string>
+    <string name="add_transfer_title">From one account to another</string>
+    <string name="add_transfer_description">E.g. cash from an ATM</string>
+    <string name="add_monthly_title">Something you pay every month</string>
+    <string name="add_monthly_description">Rent, electricity, subscriptions</string>
+    <string name="new_expense">New expense</string>
+    <string name="new_income">New income</string>
+    <string name="name_note_and_more">Name, note and more</string>
+    <string name="all_categories_short">All</string>
+    <string name="backspace">Delete</string>
 </resources>

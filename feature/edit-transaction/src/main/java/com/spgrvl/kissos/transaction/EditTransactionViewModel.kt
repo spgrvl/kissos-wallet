@@ -53,6 +53,7 @@ import com.spgrvl.kissos.domain.banknotification.DetectedPayments
 import com.spgrvl.kissos.domain.banknotification.SamePurchase
 import com.spgrvl.kissos.domain.banknotification.SupportedBankApps
 import com.spgrvl.kissos.domain.banknotification.summary
+import com.spgrvl.kissos.domain.category.FrequentCategories
 import com.spgrvl.kissos.domain.features.Features
 import com.spgrvl.kissos.domain.receipt.ReceiptLookupScheduler
 import com.spgrvl.kissos.legacy.data.EditTransactionDisplayLoan
@@ -131,6 +132,7 @@ class EditTransactionViewModel @Inject constructor(
     private val tagRepository: TagRepository,
     private val tagMapper: TagMapper,
     private val features: Features,
+    private val frequentCategoriesUseCase: FrequentCategories,
     private val timeConverter: TimeConverter,
     private val timeProvider: TimeProvider,
     private val dateTimePicker: DateTimePicker,
@@ -196,6 +198,8 @@ class EditTransactionViewModel @Inject constructor(
     private var receiptSteps by mutableStateOf<List<ReceiptStep>>(emptyList())
     private var receiptStep by mutableStateOf<ReceiptStep?>(null)
     private var receiptDialog by mutableStateOf<ReceiptDialog?>(null)
+    private var ready by mutableStateOf(false)
+    private var frequentCategories by mutableStateOf<ImmutableList<Category>>(persistentListOf())
     private var receiptLookupJob: Job? = null
     private var pendingScanText: String? = null
 
@@ -225,6 +229,7 @@ class EditTransactionViewModel @Inject constructor(
             return false
         }
         shownScreen = screen
+        ready = false
         return true
     }
 
@@ -265,6 +270,8 @@ class EditTransactionViewModel @Inject constructor(
                 tagRepository.findByAssociatedId(AssociationId(loadedTransaction().id)).map(Tag::id)
                     .toImmutableList()
             display(loadedTransaction!!)
+            loadFrequentCategories()
+            ready = true
 
             if (editMode) {
                 receipt = receiptRepository.findByTransactionId(TransactionId(loadedTransaction().id))
@@ -302,6 +309,7 @@ class EditTransactionViewModel @Inject constructor(
         return EditTransactionViewState(
             transactionType = getTransactionType(),
             initialTitle = getInitialTitle(),
+            title = title,
             titleSuggestions = getTitleSuggestions(),
             currency = getCurrency(),
             description = getDescription(),
@@ -323,6 +331,9 @@ class EditTransactionViewModel @Inject constructor(
             originCaption = getOriginCaption(),
             receiptProgress = getReceiptProgress(),
             receiptDialog = getReceiptDialog(),
+            ready = ready,
+            frequentCategories = frequentCategories,
+            standardKeypad = features.standardKeypadLayout.asEnabledState(),
         )
     }
 
@@ -845,6 +856,7 @@ class EditTransactionViewModel @Inject constructor(
         viewModelScope.launch {
             categoryCreator.createCategory(data) {
                 categories = sortCategories()
+                loadFrequentCategories()
 
                 // Select the newly created category
                 onCategoryChanged(it)
@@ -1207,6 +1219,13 @@ class EditTransactionViewModel @Inject constructor(
             categories.sortedBy { it.name.value }.toImmutableList()
         } else {
             categories.toImmutableList()
+        }
+    }
+
+    /** Only needed on the page for a new expense or income. */
+    private suspend fun loadFrequentCategories() {
+        if (!editMode && transactionType != TransactionType.TRANSFER) {
+            frequentCategories = frequentCategoriesUseCase.sort(categories, transactionType).toImmutableList()
         }
     }
 

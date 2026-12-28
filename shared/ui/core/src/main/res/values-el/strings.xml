@@ -119,9 +119,6 @@
     <string name="transactions">συναλλαγές</string>
     <string name="home">Αρχική</string>
     <string name="add_planned_payment">Προσθήκη προγραμματισμένης πληρωμής</string>
-    <string name="add_income_uppercase">ΝΕΟ ΕΣΟΔΟ</string>
-    <string name="add_expense_uppercase">ΝΕΟ ΕΞΟΔΟ</string>
-    <string name="account_transfer">ΜΕΤΑΦΟΡΑ</string>
     <string name="skip">Παράλειψη</string>
     <string name="add_new">Προσθήκη νέου</string>
     <string name="from_date">Από %1$s</string>
@@ -859,4 +856,20 @@
     <string name="backup_send">Στείλ’ το κάπου</string>
     <string name="backup_failed">Το αντίγραφο δεν αποθηκεύτηκε</string>
     <string name="backup_failed_description">Δοκίμασε ξανά και διάλεξε άλλο σημείο, π.χ. τις Λήψεις.</string>
+    <string name="what_to_add">Τι θέλεις να βάλεις;</string>
+    <string name="add_expense_description">Γράψε πόσα και για τι</string>
+    <string name="receipt">Απόδειξη</string>
+    <string name="add_receipt_description">Σκάναρε το QR και μπαίνει μόνη της</string>
+    <string name="add_less_often">Λιγότερο συχνά</string>
+    <string name="add_income_title">Έσοδο</string>
+    <string name="add_income_description">Μισθός, σύνταξη, επιστροφή χρημάτων</string>
+    <string name="add_transfer_title">Από έναν λογαριασμό σε άλλον</string>
+    <string name="add_transfer_description">Π.χ. ανάληψη από ΑΤΜ</string>
+    <string name="add_monthly_title">Κάτι που πληρώνεις κάθε μήνα</string>
+    <string name="add_monthly_description">Ενοίκιο, ρεύμα, συνδρομές</string>
+    <string name="new_expense">Νέο έξοδο</string>
+    <string name="new_income">Νέο έσοδο</string>
+    <string name="name_note_and_more">Όνομα, σημείωση και άλλα</string>
+    <string name="all_categories_short">Όλες</string>
+    <string name="backspace">Σβήσιμο</string>
 </resources>
