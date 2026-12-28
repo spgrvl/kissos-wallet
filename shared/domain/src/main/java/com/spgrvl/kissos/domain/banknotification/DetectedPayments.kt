@@ -325,6 +325,20 @@ class DetectedPayments @Inject constructor(
         }
     }
 
+    /**
+     * Remembers only the shop's category, not the one for the bank's own category as [learn] does.
+     *
+     * @param payment the one the expense was added from, if it was
+     * @param title the expense's name
+     * @param categoryId null to forget it
+     */
+    suspend fun learnShop(payment: DetectedPaymentEntity?, title: String, categoryId: UUID?) {
+        val payee = normalisedPayee(payment?.let { payeeName(it, dao.findMatchedTo(it.id)) } ?: title)
+        // Without a payment, the title may be the bank's name for a shop the user renamed
+        val name = if (payment == null) dao.findPayee(payee)?.title ?: title else title
+        dao.savePayee(PayeeMemoryEntity(payee, name, categoryId, timeProvider.utcNow()))
+    }
+
     private suspend fun samePurchase(payment: DetectedPaymentEntity): SamePurchase? =
         similarExpense(payment)?.let(SamePurchase::Saved)
             ?: (paymentToSamePayee(payment) ?: similarWaiting(payment))?.let { announced(it) }

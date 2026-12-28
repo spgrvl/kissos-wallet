@@ -454,6 +454,31 @@ class DetectedPaymentsTest {
     }
 
     @Test
+    fun `learns only the shop's category, and keeps the name the user gave it`() = runTest {
+        payments.learn(payment(payee = "Test Pharmacy", hint = null), title = "Pharmacy", categoryId = null)
+
+        payments.learnShop(payment = null, title = "TEST PHARMACY", categoryId = health)
+
+        val samePayee = payments.draft(payment(payee = "Test Pharmacy"))
+        samePayee.title shouldBe "Pharmacy"
+        samePayee.categoryId shouldBe CategoryId(health)
+        payments.draft(payment(payee = "Another pharmacy")).categoryId shouldBe null
+    }
+
+    @Test
+    fun `learns the shop of a payment by the bank's name for it, until it's forgotten`() = runTest {
+        val payment = payment(payee = "Test Pharmacy")
+
+        payments.learnShop(payment, title = "Pharmacy", categoryId = health)
+        payments.draft(payment(payee = "Test Pharmacy")).title shouldBe "Pharmacy"
+        payments.draft(payment(payee = "Test Pharmacy")).categoryId shouldBe CategoryId(health)
+        payments.draft(payment(payee = "Another pharmacy")).categoryId shouldBe null
+
+        payments.learnShop(payment, title = "Pharmacy", categoryId = null)
+        payments.draft(payment(payee = "Test Pharmacy")).categoryId shouldBe null
+    }
+
+    @Test
     fun `adding saves an expense and marks the payment added, once`() = runTest {
         // given
         val payment = payment()

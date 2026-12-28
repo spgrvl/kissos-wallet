@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,14 +16,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.spgrvl.kissos.base.legacy.Theme
 import com.spgrvl.kissos.design.l0_system.UI
-import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.legacy.KissosWalletPreview
 import com.spgrvl.kissos.navigation.DetectedPaymentsHistoryScreen
 import com.spgrvl.kissos.navigation.DetectedPaymentsScreen
@@ -32,6 +27,9 @@ import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.navigation.screenScopedViewModel
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
+import com.spgrvl.kissos.wallet.ui.theme.components.PageText
+import com.spgrvl.kissos.wallet.ui.theme.components.PageTitle
+import com.spgrvl.kissos.wallet.ui.theme.components.QuietButton
 import java.util.UUID
 
 /** From this many payments on, they're reviewed in a list instead of one by one. */
@@ -56,6 +54,7 @@ private fun UI(
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
     // Kept here, so what the user unticked stays that way when they open a payment and come back
     var unticked by rememberSaveable { mutableStateOf(emptyList<UUID>()) }
+    var categories by rememberSaveable { mutableStateOf(emptyMap<UUID, UUID>()) }
     val listState = rememberLazyListState()
     var reporting by remember { mutableStateOf<DetectedPaymentUi?>(null) }
     ClearSearchOnLeave(DetectedPaymentsScreen) { onEvent(DetectedPaymentsEvent.Search("")) }
@@ -78,6 +77,8 @@ private fun UI(
                 state = state,
                 unticked = unticked,
                 onUnticked = { unticked = it },
+                categories = categories,
+                onCategory = { payments, category -> categories = categories + payments.associateWith { category } },
                 listState = listState,
                 onEvent = onEvent,
                 onOpen = { opened = it.toString() },
@@ -85,7 +86,7 @@ private fun UI(
 
             else -> (openedPayment ?: state.waiting.firstOrNull())?.let { payment ->
                 OnePayment(
-                    payment = payment,
+                    payment = payment.copy(categoryId = categories[payment.id] ?: payment.categoryId),
                     state = state,
                     after = if (list) 0 else state.waitingCount - 1,
                     onEvent = onEvent,
@@ -109,17 +110,6 @@ private fun NoneWaiting(onHistory: () -> Unit) {
             modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
         )
     }
-}
-
-@Composable
-internal fun PageTitle(text: String, modifier: Modifier = Modifier) {
-    Text(
-        modifier = modifier
-            .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 12.dp)
-            .semantics { heading() },
-        text = text,
-        style = UI.typo.h2.style(fontWeight = FontWeight.Black)
-    )
 }
 
 @Preview

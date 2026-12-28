@@ -37,6 +37,7 @@ import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.ui.androidVersion
 import com.spgrvl.kissos.ui.kissosVersion
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuPage
+import com.spgrvl.kissos.wallet.ui.theme.components.PageText
 import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
 
 /** What Kissos and the user did with the latest payments, to undo it or report a mistake. */

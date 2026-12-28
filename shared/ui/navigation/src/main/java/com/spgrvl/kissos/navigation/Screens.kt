@@ -4,6 +4,7 @@ import com.spgrvl.kissos.base.legacy.Transaction
 import com.spgrvl.kissos.base.model.TransactionType
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import java.time.Instant
 import java.util.UUID
 
 data object MainScreen : Screen {
@@ -53,6 +54,16 @@ data class TransactionsScreen(
     val transactionType: TransactionType? = null,
     val accountIdFilterList: List<UUID> = persistentListOf(),
     val transactions: List<Transaction> = persistentListOf()
+) : Screen {
+    override val isLegacy: Boolean
+        get() = true
+}
+
+/** Expenses that aren't in a category, from [from] to [to]; null for the current month. */
+@Suppress("DataClassDefaultValues")
+data class UncategorisedExpensesScreen(
+    val from: Instant? = null,
+    val to: Instant? = null,
 ) : Screen {
     override val isLegacy: Boolean
         get() = true

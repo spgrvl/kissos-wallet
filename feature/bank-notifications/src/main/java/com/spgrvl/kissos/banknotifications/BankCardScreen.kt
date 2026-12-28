@@ -32,6 +32,7 @@ import com.spgrvl.kissos.wallet.ui.theme.components.MenuPage
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuRow
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuSection
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuSwitchRow
+import com.spgrvl.kissos.wallet.ui.theme.components.PageText
 import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList

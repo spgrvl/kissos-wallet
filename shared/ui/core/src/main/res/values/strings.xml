@@ -819,4 +819,41 @@
         <item quantity="one">Ignore 1</item>
         <item quantity="other">Ignore %d</item>
     </plurals>
+    <string name="all_have_category">Everything has a category</string>
+    <string name="all_have_category_description">Now you can see where your money goes in Statistics.</string>
+    <string name="all_have_category_older">There are only older ones left.</string>
+    <string name="pick_once_per_shop">Pick once for each shop.</string>
+    <string name="expenses_without_name">Without a name</string>
+    <string name="show_older_too">Show older ones too</string>
+    <string name="which_category">Which category are they in?</string>
+    <string name="next_times_too">Next times too</string>
+    <string name="next_times_too_description">For payments and receipts from here</string>
+    <string name="not_all_same_category">Not all, show me one by one</string>
+    <string name="what_was_this">What was this?</string>
+    <string name="dont_know_next">I don’t know, next</string>
+    <string name="dont_know">I don’t know</string>
+    <string name="add_new_category">New category</string>
+    <string name="set_categories">Set categories</string>
+    <string name="uncategorised_card_title">%1$s expenses without a category</string>
+    <string name="uncategorised_card_description">Pick a category once for each shop, to see where your money went.</string>
+    <plurals name="expenses_count">
+        <item quantity="one">1 expense</item>
+        <item quantity="other">%d expenses</item>
+    </plurals>
+    <plurals name="expenses_moved">
+        <item quantity="one">1 expense is now in “%2$s”</item>
+        <item quantity="other">%1$d expenses are now in “%2$s”</item>
+    </plurals>
+    <plurals name="set_category_for">
+        <item quantity="one">Set it</item>
+        <item quantity="other">Set it for all %d</item>
+    </plurals>
+    <plurals name="expenses_after_this">
+        <item quantity="one">One more after this</item>
+        <item quantity="other">%d more after this</item>
+    </plurals>
+    <plurals name="payments_without_category">
+        <item quantity="one">One has no category. You can add it later too.</item>
+        <item quantity="other">%d have no category. You can add it later too.</item>
+    </plurals>
 </resources>

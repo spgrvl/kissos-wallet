@@ -817,4 +817,41 @@
         <item quantity="one">Αγνόησε 1</item>
         <item quantity="other">Αγνόησε %d</item>
     </plurals>
+    <string name="all_have_category">Όλα έχουν κατηγορία</string>
+    <string name="all_have_category_description">Τώρα βλέπεις στα Στατιστικά πού πάνε τα χρήματά σου.</string>
+    <string name="all_have_category_older">Έχουν μείνει μόνο παλιότερα.</string>
+    <string name="pick_once_per_shop">Διάλεξε μία φορά για κάθε κατάστημα.</string>
+    <string name="expenses_without_name">Χωρίς όνομα</string>
+    <string name="show_older_too">Δες και παλιότερα</string>
+    <string name="which_category">Σε ποια κατηγορία ανήκουν;</string>
+    <string name="next_times_too">Και για τις επόμενες φορές</string>
+    <string name="next_times_too_description">Για πληρωμές και αποδείξεις από εδώ</string>
+    <string name="not_all_same_category">Όχι σε όλα, δείξε μου ένα ένα</string>
+    <string name="what_was_this">Τι ήταν αυτό;</string>
+    <string name="dont_know_next">Δεν ξέρω, επόμενο</string>
+    <string name="dont_know">Δεν ξέρω</string>
+    <string name="add_new_category">Νέα κατηγορία</string>
+    <string name="set_categories">Βάλε κατηγορίες</string>
+    <string name="uncategorised_card_title">%1$s έξοδα χωρίς κατηγορία</string>
+    <string name="uncategorised_card_description">Διάλεξε μία φορά για κάθε κατάστημα και θα βλέπεις πού πήγαν τα χρήματά σου.</string>
+    <plurals name="expenses_count">
+        <item quantity="one">1 έξοδο</item>
+        <item quantity="other">%d έξοδα</item>
+    </plurals>
+    <plurals name="expenses_moved">
+        <item quantity="one">1 έξοδο μπήκε στην κατηγορία «%2$s»</item>
+        <item quantity="other">%1$d έξοδα μπήκαν στην κατηγορία «%2$s»</item>
+    </plurals>
+    <plurals name="set_category_for">
+        <item quantity="one">Βάλ’ την</item>
+        <item quantity="other">Βάλ’ την και στα %d</item>
+    </plurals>
+    <plurals name="expenses_after_this">
+        <item quantity="one">Άλλο ένα μετά από αυτό</item>
+        <item quantity="other">Άλλα %d μετά από αυτό</item>
+    </plurals>
+    <plurals name="payments_without_category">
+        <item quantity="one">Σε μία λείπει η κατηγορία. Μπορείς να τη βάλεις και αργότερα.</item>
+        <item quantity="other">Σε %d λείπει η κατηγορία. Μπορείς να τη βάλεις και αργότερα.</item>
+    </plurals>
 </resources>

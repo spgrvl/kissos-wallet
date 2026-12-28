@@ -20,8 +20,6 @@ import com.spgrvl.kissos.domain.banknotification.summary
 import com.spgrvl.kissos.ui.AppLanguage
 import com.spgrvl.kissos.ui.R
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.text.NumberFormat
-import java.util.Currency
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -176,15 +174,7 @@ class DetectedPaymentNotifier @Inject constructor(
         fun money(context: Context, payment: DetectedPaymentEntity): String =
             money(context, payment.amount, payment.currency)
 
-        fun money(context: Context, amount: Double, currency: String): String {
-            val digits = runCatching { Currency.getInstance(currency).defaultFractionDigits }
-                .getOrNull()?.takeIf { it >= 0 } ?: 2
-            val locale = context.resources.configuration.locales[0]
-            val number = NumberFormat.getNumberInstance(locale).apply {
-                minimumFractionDigits = digits
-                maximumFractionDigits = digits
-            }.format(amount)
-            return CurrencyDisplay.format(number, currency, locale)
-        }
+        fun money(context: Context, amount: Double, currency: String): String =
+            CurrencyDisplay.money(context, amount, currency)
     }
 }

@@ -1,4 +1,4 @@
-package com.spgrvl.kissos.banknotifications
+package com.spgrvl.kissos.wallet.ui.theme.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,6 +13,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -20,11 +22,10 @@ import androidx.compose.ui.unit.sp
 import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.wallet.ui.theme.White
-import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
 
 /** The one thing most people do on the page. */
 @Composable
-internal fun MainButton(
+fun MainButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -43,7 +44,7 @@ internal fun MainButton(
 
 /** The other answer. */
 @Composable
-internal fun SecondButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun SecondButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     OutlinedButton(
         modifier = modifier.fillMaxWidth().heightIn(min = 54.dp),
         border = BorderStroke(2.dp, UI.colors.medium),
@@ -56,7 +57,7 @@ internal fun SecondButton(text: String, onClick: () -> Unit, modifier: Modifier 
 
 /** For what few people need. */
 @Composable
-internal fun QuietButton(
+fun QuietButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -82,10 +83,22 @@ private fun ButtonText(text: String, color: Color) {
 
 /** What the page is about, under its title or between its parts. */
 @Composable
-internal fun PageText(text: String, modifier: Modifier = Modifier, color: Color = secondaryTextColor) {
+fun PageText(text: String, modifier: Modifier = Modifier, color: Color = secondaryTextColor) {
     Text(
         modifier = modifier.padding(horizontal = 24.dp),
         text = text,
         style = UI.typo.nB2.style(color = color, fontWeight = FontWeight.Normal)
+    )
+}
+
+/** The title of a page that isn't a [MenuPage]. */
+@Composable
+fun PageTitle(text: String, modifier: Modifier = Modifier) {
+    Text(
+        modifier = modifier
+            .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 12.dp)
+            .semantics { heading() },
+        text = text,
+        style = UI.typo.h2.style(fontWeight = FontWeight.Black)
     )
 }

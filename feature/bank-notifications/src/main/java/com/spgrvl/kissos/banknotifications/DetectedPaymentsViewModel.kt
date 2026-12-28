@@ -31,6 +31,7 @@ import com.spgrvl.kissos.ui.ComposeViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -112,7 +113,12 @@ sealed interface DetectedPaymentsEvent {
     ) : DetectedPaymentsEvent
 
     /** The user went through the list: [add] are their expenses, [dismiss] aren't. */
-    data class AddAll(val add: ImmutableList<UUID>, val dismiss: ImmutableList<UUID>) : DetectedPaymentsEvent
+    data class AddAll(
+        val add: ImmutableList<UUID>,
+        val dismiss: ImmutableList<UUID>,
+        /** The category the user picked for some of them. */
+        val categories: ImmutableMap<UUID, UUID>,
+    ) : DetectedPaymentsEvent
     data class MarkSame(val id: UUID) : DetectedPaymentsEvent
     data class Edit(val id: UUID) : DetectedPaymentsEvent
     data class Dismiss(val id: UUID) : DetectedPaymentsEvent
@@ -241,13 +247,18 @@ class DetectedPaymentsViewModel @Inject constructor(
     private suspend fun addAll(event: DetectedPaymentsEvent.AddAll) {
         event.add.forEach {
             // The user saw them together, so two of the same amount are two purchases
-            if (payments.add(it, asNew = true)) cancelNotification(it)
+            val choice = event.categories[it]?.let { category -> choice(it, category) }
+            if (payments.add(it, asNew = true, choice = choice)) cancelNotification(it)
         }
         event.dismiss.forEach {
             payments.dismiss(it)
             cancelNotification(it)
         }
     }
+
+    private suspend fun choice(payment: UUID, category: UUID): PaymentChoice? = payments.find(payment)
+        ?.let { payments.draft(it).account }
+        ?.let { PaymentChoice(it, CategoryId(category)) }
 
     private fun cancelNotification(id: UUID): Unit = DetectedPaymentNotifications.cancel(context, id)
 

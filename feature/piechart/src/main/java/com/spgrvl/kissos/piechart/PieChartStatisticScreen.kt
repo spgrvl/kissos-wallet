@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,6 +59,7 @@ import com.spgrvl.kissos.legacy.utils.rememberSwipeListenerState
 import com.spgrvl.kissos.navigation.EditTransactionScreen
 import com.spgrvl.kissos.navigation.PieChartStatisticScreen
 import com.spgrvl.kissos.navigation.TransactionsScreen
+import com.spgrvl.kissos.navigation.UncategorisedExpensesScreen
 import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.navigation.screenScopedViewModel
 import com.spgrvl.kissos.ui.R
@@ -115,6 +118,9 @@ private fun BoxWithConstraintsScope.UI(
         key = "item_pie_chart_lazy_column"
     )
     val expanded = lazyState.firstVisibleItemIndex < 1
+    val startDayOfMonth = kissosWalletCtx().startDayOfMonth
+    val timeConverter = LocalTimeConverter.current
+    val timeProvider = LocalTimeProvider.current
     val percentExpanded by animateFloatAsState(
         targetValue = if (expanded) 1f else 0f,
         animationSpec = com.spgrvl.kissos.legacy.utils.springBounce(),
@@ -213,7 +219,15 @@ private fun BoxWithConstraintsScope.UI(
                     categoryAmount = item,
                     currency = state.baseCurrency,
                     totalAmount = state.totalAmount,
-                    selectedCategory = state.selectedCategory
+                    selectedCategory = state.selectedCategory,
+                    // Only when it shows all the expenses of the period, as the page it opens does
+                    onSetCategories = {
+                        val range = state.period.toRange(startDayOfMonth, timeConverter, timeProvider)
+                        nav.navigateTo(UncategorisedExpensesScreen(from = range.from(), to = range.to()))
+                    }.takeIf {
+                        item.isCategoryUnspecified && state.transactionType == TransactionType.EXPENSE &&
+                            state.transactions.isEmpty() && state.accountIdFilterList.isEmpty()
+                    },
                 ) {
                     nav.navigateTo(
                         TransactionsScreen(
@@ -351,6 +365,7 @@ private fun CategoryAmountCard(
     totalAmount: Double,
 
     selectedCategory: SelectedCategory?,
+    onSetCategories: (() -> Unit)?,
 
     onClick: () -> Unit
 ) {
@@ -449,6 +464,18 @@ private fun CategoryAmountCard(
                 textColor = textColor,
                 amountFontWeight = FontWeight.ExtraBold
             )
+
+            onSetCategories?.let {
+                TextButton(contentPadding = PaddingValues(vertical = 8.dp), onClick = it) {
+                    Text(
+                        text = stringResource(R.string.set_categories),
+                        style = UI.typo.b2.style(
+                            color = if (selectedState) textColor else UI.colors.primary,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    )
+                }
+            }
         }
     }
 }

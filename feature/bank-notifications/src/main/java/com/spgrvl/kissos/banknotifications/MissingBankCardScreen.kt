@@ -28,6 +28,7 @@ import com.spgrvl.kissos.wallet.ui.theme.components.MenuPage
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuRow
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuSection
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuSwitchRow
+import com.spgrvl.kissos.wallet.ui.theme.components.PageText
 import kotlinx.collections.immutable.persistentListOf
 
 /** For a card Kissos can't read yet: how to send us an example of what it sends. */

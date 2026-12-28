@@ -26,6 +26,7 @@ import com.spgrvl.kissos.ui.androidVersion
 import com.spgrvl.kissos.ui.kissosVersion
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuPage
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuRow
+import com.spgrvl.kissos.wallet.ui.theme.components.PageText
 import kotlinx.collections.immutable.persistentListOf
 import java.util.UUID
 
