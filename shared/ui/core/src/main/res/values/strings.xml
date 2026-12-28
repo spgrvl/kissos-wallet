@@ -968,4 +968,13 @@
         <item quantity="one">%d expense without a category</item>
         <item quantity="other">%d expenses without a category</item>
     </plurals>
+    <string name="search_title">Search</string>
+    <string name="search_hint">Shop, category or amount</string>
+    <string name="search_try_this">Try fewer letters, or search for the amount, e.g. 23.15</string>
+    <string name="account_has_now">You have now</string>
+    <string name="no_transactions_in_account">There are no transactions in this account for this period.</string>
+    <plurals name="transactions_found">
+        <item quantity="one">%1$d transaction</item>
+        <item quantity="other">%1$d transactions</item>
+    </plurals>
 </resources>

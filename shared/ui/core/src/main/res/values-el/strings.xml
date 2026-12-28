@@ -966,4 +966,13 @@
         <item quantity="one">%d έξοδο χωρίς κατηγορία</item>
         <item quantity="other">%d έξοδα χωρίς κατηγορία</item>
     </plurals>
+    <string name="search_title">Αναζήτηση</string>
+    <string name="search_hint">Μαγαζί, κατηγορία ή ποσό</string>
+    <string name="search_try_this">Δοκίμασε λιγότερα γράμματα ή ψάξε με το ποσό, π.χ. 23,15</string>
+    <string name="account_has_now">Έχεις τώρα</string>
+    <string name="no_transactions_in_account">Δεν υπάρχουν κινήσεις σε αυτόν τον λογαριασμό για αυτό το διάστημα.</string>
+    <plurals name="transactions_found">
+        <item quantity="one">%1$d κίνηση</item>
+        <item quantity="other">%1$d κινήσεις</item>
+    </plurals>
 </resources>

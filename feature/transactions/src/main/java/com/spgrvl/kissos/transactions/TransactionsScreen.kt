@@ -123,6 +123,11 @@ fun BoxWithConstraintsScope.TransactionsScreen(screen: TransactionsScreen) {
         return
     }
 
+    if (screen.isAccountPage) {
+        AccountDetails(screen = screen, state = uiState, onEvent = viewModel::onEvent)
+        return
+    }
+
     UI(
         screen = screen,
         period = uiState.period,
@@ -216,6 +221,9 @@ fun BoxWithConstraintsScope.TransactionsScreen(screen: TransactionsScreen) {
 /** A category's own page, not the part of it that a report or a chart shows. */
 private val TransactionsScreen.isCategoryPage: Boolean
     get() = categoryId != null && transactions.isEmpty() && unspecifiedCategory != true
+
+private val TransactionsScreen.isAccountPage: Boolean
+    get() = accountId != null && transactions.isEmpty()
 
 @Suppress("LongMethod", "LongParameterList")
 @Composable

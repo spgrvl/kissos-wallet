@@ -12,13 +12,17 @@ import com.spgrvl.kissos.legacy.data.model.TimePeriod
 import com.spgrvl.kissos.legacy.kissosWalletCtx
 import com.spgrvl.kissos.ui.R
 import java.time.Instant
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 /** "Today", "Yesterday" or the date. No [time] means now. */
 @Composable
-fun dayText(time: Instant?): String {
-    val date = with(LocalTimeConverter.current) { time?.toLocalDate() }
+fun dayText(time: Instant?): String = dateText(with(LocalTimeConverter.current) { time?.toLocalDate() })
+
+/** "Today", "Yesterday" or the date. No [date] means today. */
+@Composable
+fun dateText(date: LocalDate?): String {
     val today = LocalTimeProvider.current.localDateNow()
     return when (date) {
         null, today -> stringResource(R.string.today)

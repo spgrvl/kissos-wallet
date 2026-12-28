@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.spgrvl.kissos.base.legacy.Transaction
 import com.spgrvl.kissos.base.model.TransactionType
+import com.spgrvl.kissos.data.model.Category
 import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.legacy.data.AppBaseData
@@ -30,19 +31,34 @@ import com.spgrvl.kissos.navigation.EditTransactionScreen
 import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.ui.CurrencyDisplay
 import com.spgrvl.kissos.ui.R
+import java.util.UUID
 
-/** A transaction in one short row; a tap opens it. */
+/**
+ * A transaction in one short row; a tap opens it.
+ * @param showDay false where the day is already above it
+ * @param accountId the account whose page it's on, so that a transfer to it counts as received
+ */
 @Composable
-fun TransactionRow(transaction: Transaction, baseData: AppBaseData) {
+fun TransactionRow(
+    transaction: Transaction,
+    baseData: AppBaseData,
+    modifier: Modifier = Modifier,
+    showDay: Boolean = true,
+    accountId: UUID? = null,
+) {
     val nav = navigation()
     val category = baseData.categories.find { it.id.value == transaction.categoryId }
-    val account = baseData.accounts.find { it.id == transaction.accountId }
+    val isTransferIn = transaction.type == TransactionType.TRANSFER && transaction.toAccountId == accountId &&
+        accountId != null
+    val account = baseData.accounts.find {
+        it.id == if (isTransferIn) transaction.toAccountId else transaction.accountId
+    }
     val amount = CurrencyDisplay.money(
         context = LocalContext.current,
-        amount = transaction.amount.toDouble(),
+        amount = (if (isTransferIn) transaction.toAmount else transaction.amount).toDouble(),
         code = account?.currency ?: baseData.baseCurrency,
     )
-    val isIncome = transaction.type == TransactionType.INCOME
+    val isIncome = transaction.type == TransactionType.INCOME || isTransferIn
     val largeText = LocalDensity.current.fontScale >= LargeText
     val amountText = @Composable {
         Text(
@@ -54,7 +70,7 @@ fun TransactionRow(transaction: Transaction, baseData: AppBaseData) {
         )
     }
     Column(
-        Modifier
+        modifier
             .fillMaxWidth()
             .clickable(role = Role.Button) {
                 nav.navigateTo(EditTransactionScreen(initialTransactionId = transaction.id, type = transaction.type))
@@ -85,19 +101,35 @@ fun TransactionRow(transaction: Transaction, baseData: AppBaseData) {
                         ?: stringResource(transaction.type.label),
                     style = UI.typo.b2.style(fontWeight = FontWeight.Bold)
                 )
-                Text(
-                    text = listOfNotNull(
+                val detail = if (showDay) {
+                    listOfNotNull(
                         dayText(transaction.dateTime ?: transaction.dueDate),
                         accounts(transaction, baseData),
-                    ).joinToString(),
-                    style = UI.typo.nC.style(color = secondaryTextColor, fontWeight = FontWeight.Normal)
-                )
+                    ).joinToString()
+                } else {
+                    kind(transaction, category, baseData)
+                }
+                if (detail != null) {
+                    Text(
+                        text = detail,
+                        style = UI.typo.nC.style(color = secondaryTextColor, fontWeight = FontWeight.Normal)
+                    )
+                }
                 if (largeText) amountText()
             }
             if (!largeText) amountText()
         }
         HorizontalDivider(color = UI.colors.medium)
     }
+}
+
+/** What it was for, when the name above it doesn't say so already. */
+@Composable
+private fun kind(transaction: Transaction, category: Category?, baseData: AppBaseData): String? = when {
+    transaction.type == TransactionType.TRANSFER -> accounts(transaction, baseData)
+    transaction.title.isNullOrBlank() && category == null -> null
+    transaction.title.isNullOrBlank() -> stringResource(transaction.type.label)
+    else -> category?.name?.value ?: stringResource(transaction.type.label)
 }
 
 /** The account it was made from, and for a transfer where it went. */

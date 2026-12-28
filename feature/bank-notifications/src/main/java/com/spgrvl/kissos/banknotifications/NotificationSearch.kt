@@ -26,22 +26,6 @@ import com.spgrvl.kissos.navigation.Screen
 import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.ui.R
 import kotlinx.coroutines.delay
-import java.text.Normalizer
-
-private val Accents = Regex("\\p{Mn}+")
-private val Spaces = Regex("\\s+")
-
-/** Without what people skip when they search: accents, capitals, the final sigma, € and the decimal comma. */
-internal fun String.forSearch(): String = Normalizer.normalize(this, Normalizer.Form.NFD)
-    .replace(Accents, "")
-    .lowercase()
-    .replace('ς', 'σ')
-    .replace(',', '.')
-    .replace('€', ' ')
-
-/** Whether every word of [query] is in [searchable], a text already prepared with [forSearch]. */
-internal fun matchesSearch(searchable: String, query: String): Boolean =
-    query.forSearch().split(Spaces).all { it.trim('.') in searchable }
 
 /** Clears the search when the user leaves [screen], but not when they only open a payment from it to edit it. */
 @Composable

@@ -114,6 +114,7 @@ internal fun BoxWithConstraintsScope.CategoryDetails(
             },
             onEdit = { edited = CategoryModalData(category = category, autoFocusKeyboard = false) },
             onDelete = { onEvent(TransactionsEvent.OnDeleteModal1Visible(true)) },
+            onSkipAll = { onEvent(TransactionsEvent.SetSkipAllModalVisible(true)) },
         )
         val isIncome = state.isIncome
         MainButton(
@@ -138,9 +139,10 @@ internal fun BoxWithConstraintsScope.CategoryDetails(
         updateAccountNameConfirmation = { onEvent(TransactionsEvent.UpdateAccountDeletionState(it)) },
         enableDeletionButton = state.enableDeletionButton,
         onDelete = { onEvent(TransactionsEvent.Delete(screen)) },
-        skipAllModalVisible = false,
-        onSkipAllModalVisible = {},
-        onSkipAllTransactions = {},
+        skipAllModalVisible = state.skipAllModalVisible,
+        onSkipAllModalVisible = { onEvent(TransactionsEvent.SetSkipAllModalVisible(it)) },
+        onSkipAllTransactions = { onEvent(TransactionsEvent.SkipTransactions(screen, it)) },
+        overdue = state.overdue,
         deleteModal1Visible = state.deleteModal1Visible,
         setDeleteModal1Visible = { onEvent(TransactionsEvent.OnDeleteModal1Visible(it)) },
     )
@@ -169,6 +171,7 @@ private fun CategoryContent(
     onPeriodClick: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    onSkipAll: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var showAll by rememberSaveable(category.id.value, state.period) { mutableStateOf(false) }
@@ -191,7 +194,7 @@ private fun CategoryContent(
                 )
             }
         }
-        rows(title = R.string.transactions_waiting, transactions = state.overdue + state.upcoming, baseData = baseData)
+        waiting(state = state, baseData = baseData, onSkipAll = onSkipAll)
         rows(
             title = R.string.transactions_done,
             transactions = if (showAll) history else history.take(FirstShown),
@@ -227,6 +230,21 @@ private fun CategoryContent(
                     background = UI.colors.red.copy(alpha = DeleteAlpha),
                 )
             }
+        }
+    }
+}
+
+/** The ones to pay, the late ones first. */
+internal fun LazyListScope.waiting(state: TransactionsState, baseData: AppBaseData, onSkipAll: () -> Unit) {
+    rows(title = R.string.transactions_waiting, transactions = state.overdue + state.upcoming, baseData = baseData)
+    if (state.overdue.size > 1) {
+        item {
+            QuietButton(
+                text = stringResource(R.string.skip_all),
+                onClick = onSkipAll,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp).testTag("skip_all"),
+                color = UI.colors.primary,
+            )
         }
     }
 }
@@ -277,8 +295,9 @@ private fun TotalCard(category: Category, state: TransactionsState) {
     }
 }
 
+/** "In December you spent", or without the month when the period isn't one. */
 @Composable
-private fun totalLabel(period: TimePeriod, isIncome: Boolean): String {
+internal fun totalLabel(period: TimePeriod, isIncome: Boolean): String {
     val month = period.month?.takeIf { kissosWalletCtx().startDayOfMonth == 1 }
         ?: return stringResource(if (isIncome) R.string.home_received else R.string.home_spent)
     val name = monthInSentence(month.monthValue)
@@ -315,7 +334,7 @@ private const val PreviewExpense = 23.15
 private const val PreviewMonth = 12
 private const val PreviewTotal = 90.0
 
-private fun previewState(category: Category, account: Account): TransactionsState {
+internal fun previewState(category: Category, account: Account): TransactionsState {
     val none: ImmutableList<Transaction> = persistentListOf()
     return TransactionsState(
         period = TimePeriod(

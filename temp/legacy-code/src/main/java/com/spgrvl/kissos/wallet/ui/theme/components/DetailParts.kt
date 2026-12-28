@@ -285,8 +285,10 @@ fun AccountDialog(
     onDismiss: () -> Unit,
     onAdd: () -> Unit,
     onPick: (Account) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     ChoiceDialog(
+        modifier = modifier,
         title = stringResource(R.string.pick_an_account),
         options = accounts,
         selected = accounts.find { it.id == selected?.id },

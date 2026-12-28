@@ -24,6 +24,8 @@ import com.spgrvl.kissos.domain.banknotification.DetectedPayments
 import com.spgrvl.kissos.domain.banknotification.PaymentChoice
 import com.spgrvl.kissos.domain.banknotification.PaymentDraft
 import com.spgrvl.kissos.domain.banknotification.SupportedBankApps
+import com.spgrvl.kissos.legacy.utils.forSearch
+import com.spgrvl.kissos.legacy.utils.matchesSearch
 import com.spgrvl.kissos.navigation.EditTransactionScreen
 import com.spgrvl.kissos.navigation.Navigation
 import com.spgrvl.kissos.ui.AppLanguage

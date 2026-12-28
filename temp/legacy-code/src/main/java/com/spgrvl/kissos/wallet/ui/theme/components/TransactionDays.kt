@@ -1,0 +1,63 @@
+package com.spgrvl.kissos.wallet.ui.theme.components
+
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.spgrvl.kissos.base.legacy.Transaction
+import com.spgrvl.kissos.base.legacy.TransactionHistoryItem
+import com.spgrvl.kissos.design.l0_system.UI
+import com.spgrvl.kissos.design.l0_system.style
+import com.spgrvl.kissos.ui.CurrencyDisplay
+import com.spgrvl.kissos.wallet.domain.data.TransactionHistoryDateDivider
+import java.time.LocalDate
+
+/** What happened on one day, with what was received and spent in the main currency. */
+@Immutable
+data class TransactionDay(
+    val date: LocalDate,
+    val income: Double,
+    val expenses: Double,
+    val transactions: List<Transaction>,
+)
+
+/** A history has each day's total and then its transactions. */
+fun List<TransactionHistoryItem>.byDay(): List<TransactionDay> {
+    val days = mutableListOf<TransactionDay>()
+    forEach { item ->
+        when (item) {
+            is TransactionHistoryDateDivider -> days += TransactionDay(
+                date = item.date,
+                income = item.income,
+                expenses = item.expenses,
+                transactions = emptyList(),
+            )
+            is Transaction -> days.lastOrNull()?.let { day ->
+                days[days.lastIndex] = day.copy(transactions = day.transactions + item)
+            }
+        }
+    }
+    return days
+}
+
+/** A section's title with what its transactions add up to; nothing when that's zero, e.g. for transfers. */
+@Composable
+fun AmountSection(text: String, amount: Double, currency: String, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth()) {
+        MenuSection(text = text, modifier = Modifier.weight(1f).alignByBaseline(), spaceAbove = 16.dp)
+        if (amount != 0.0) {
+            val money = CurrencyDisplay.money(LocalContext.current, amount, currency)
+            Text(
+                modifier = Modifier.alignByBaseline().padding(end = 24.dp),
+                text = if (amount > 0) "+$money" else money,
+                style = UI.typo.nB2.style(color = secondaryTextColor, fontWeight = FontWeight.Bold)
+            )
+        }
+    }
+}

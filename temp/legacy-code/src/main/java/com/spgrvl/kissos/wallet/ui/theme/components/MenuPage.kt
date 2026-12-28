@@ -94,10 +94,12 @@ fun <T> ChoiceDialog(
     selected: T,
     name: @Composable (T) -> String,
     onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
     more: @Composable () -> Unit = {},
     onPick: (T) -> Unit,
 ) {
     AlertDialog(
+        modifier = modifier,
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {

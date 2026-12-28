@@ -3,8 +3,10 @@ package com.spgrvl.kissos.wallet.ui.theme.modal.edit
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -42,6 +44,7 @@ import com.spgrvl.kissos.wallet.domain.data.KissosCurrency
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.spgrvl.kissos.wallet.ui.theme.Gray
 import com.spgrvl.kissos.wallet.ui.theme.Kissos
+import com.spgrvl.kissos.wallet.ui.theme.components.ActionButton
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosCheckboxWithText
 import com.spgrvl.kissos.wallet.ui.theme.modal.ChooseIconModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.CurrencyModal
@@ -50,6 +53,8 @@ import com.spgrvl.kissos.wallet.ui.theme.modal.ModalAddSave
 import com.spgrvl.kissos.wallet.ui.theme.modal.ModalAmountSection
 import com.spgrvl.kissos.wallet.ui.theme.modal.ModalTitle
 import java.util.UUID
+
+private const val DeleteAlpha = 0.1f
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 data class AccountModalData(
@@ -68,6 +73,7 @@ fun BoxWithConstraintsScope.AccountModal(
     modal: AccountModalData?,
     onCreateAccount: (CreateAccountData) -> Unit,
     onEditAccount: (Account, balance: Double) -> Unit,
+    onDelete: (() -> Unit)? = null,
     dismiss: () -> Unit,
 ) {
     val account = modal?.account
@@ -133,13 +139,7 @@ fun BoxWithConstraintsScope.AccountModal(
         Spacer(Modifier.height(32.dp))
 
         ModalTitle(
-            text = if (modal?.account != null) {
-                stringResource(
-                    R.string.edit_account
-                )
-            } else {
-                stringResource(R.string.new_account)
-            },
+            text = stringResource(if (modal?.account != null) R.string.edit_account else R.string.new_account),
         )
 
         Spacer(Modifier.height(24.dp))
@@ -170,25 +170,12 @@ fun BoxWithConstraintsScope.AccountModal(
 
         ModalAmountSection(
             Header = {
-                Spacer(Modifier.height(16.dp))
-
-                AccountCurrency(
-                    currencyCode = currencyCode
-                ) {
-                    currencyModalVisible = true
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                KissosCheckboxWithText(
-                    modifier = Modifier
-                        .padding(start = 16.dp)
-                        .align(Alignment.Start),
-                    text = stringResource(R.string.include_account),
-                    checked = includeInBalance
-                ) {
-                    includeInBalance = it
-                }
+                CurrencyAndInclude(
+                    currencyCode = currencyCode,
+                    includeInBalance = includeInBalance,
+                    onCurrencyClick = { currencyModalVisible = true },
+                    onInclude = { includeInBalance = it },
+                )
             },
             label = stringResource(R.string.enter_account_balance).uppercaseLocal(),
             currency = currencyCode,
@@ -197,6 +184,10 @@ fun BoxWithConstraintsScope.AccountModal(
             amountPaddingBottom = 40.dp,
         ) {
             amountModalVisible = true
+        }
+
+        if (onDelete != null) {
+            DeleteAccountButton(onDelete)
         }
     }
 
@@ -248,6 +239,41 @@ fun BoxWithConstraintsScope.AccountModal(
     ) {
         icon = it
     }
+}
+
+@Composable
+private fun ColumnScope.CurrencyAndInclude(
+    currencyCode: String,
+    includeInBalance: Boolean,
+    onCurrencyClick: () -> Unit,
+    onInclude: (Boolean) -> Unit,
+) {
+    Spacer(Modifier.height(16.dp))
+    AccountCurrency(currencyCode = currencyCode, onClick = onCurrencyClick)
+    Spacer(Modifier.height(16.dp))
+    KissosCheckboxWithText(
+        modifier = Modifier
+            .padding(start = 16.dp)
+            .align(Alignment.Start),
+        text = stringResource(R.string.include_account),
+        checked = includeInBalance,
+        onCheckedChange = onInclude,
+    )
+}
+
+@Composable
+private fun DeleteAccountButton(onClick: () -> Unit) {
+    ActionButton(
+        icon = R.drawable.ic_vue_main_trash,
+        text = stringResource(R.string.delete),
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 20.dp, bottom = 24.dp)
+            .testTag("delete_account"),
+        color = UI.colors.red,
+        background = UI.colors.red.copy(alpha = DeleteAlpha),
+    )
 }
 
 private fun save(
