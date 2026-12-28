@@ -50,6 +50,7 @@ import com.spgrvl.kissos.navigation.TransactionsScreen
 import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.ui.CurrencyDisplay
 import com.spgrvl.kissos.ui.R
+import com.spgrvl.kissos.wallet.ui.theme.cardTextColor
 import com.spgrvl.kissos.wallet.ui.theme.components.ActionButton
 import com.spgrvl.kissos.wallet.ui.theme.components.ButtonsRow
 import com.spgrvl.kissos.wallet.ui.theme.components.IconChip
@@ -62,7 +63,6 @@ import com.spgrvl.kissos.wallet.ui.theme.components.QuietButton
 import com.spgrvl.kissos.wallet.ui.theme.components.TransactionRow
 import com.spgrvl.kissos.wallet.ui.theme.components.monthInSentence
 import com.spgrvl.kissos.wallet.ui.theme.components.periodText
-import com.spgrvl.kissos.wallet.ui.theme.findContrastTextColor
 import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModalData
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.CategoryModal
@@ -261,7 +261,7 @@ private fun LazyListScope.rows(title: Int, transactions: List<Transaction>, base
 private fun TotalCard(category: Category, state: TransactionsState) {
     val context = LocalContext.current
     val background = category.color.value.toComposeColor()
-    val color = findContrastTextColor(background)
+    val color = cardTextColor(background)
     val isIncome = state.isIncome
     val total = state.totalExpenses ?: 0.0
     Column(

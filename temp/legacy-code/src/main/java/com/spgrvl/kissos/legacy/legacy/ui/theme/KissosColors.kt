@@ -179,6 +179,13 @@ fun findContrastTextColor(backgroundColor: Color): Color {
     return if (isDarkColor(backgroundColor.toArgb())) White else Black
 }
 
+/** From this contrast, large and bold text is easy to read. */
+private const val ReadableContrast = 3.0
+
+/** White where it's easy to read on a coloured card, or else black. */
+fun cardTextColor(background: Color): Color =
+    if (ColorUtils.calculateContrast(White.toArgb(), background.toArgb()) >= ReadableContrast) White else Black
+
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 fun isDarkColor(color: Color): Boolean {
     return isDarkColor(color.toArgb())

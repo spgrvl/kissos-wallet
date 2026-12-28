@@ -50,6 +50,7 @@ import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.ui.CurrencyDisplay
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.domain.data.TransactionHistoryDateDivider
+import com.spgrvl.kissos.wallet.ui.theme.cardTextColor
 import com.spgrvl.kissos.wallet.ui.theme.components.AmountSection
 import com.spgrvl.kissos.wallet.ui.theme.components.IconChip
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
@@ -60,7 +61,6 @@ import com.spgrvl.kissos.wallet.ui.theme.components.TransactionRow
 import com.spgrvl.kissos.wallet.ui.theme.components.byDay
 import com.spgrvl.kissos.wallet.ui.theme.components.dateText
 import com.spgrvl.kissos.wallet.ui.theme.components.periodText
-import com.spgrvl.kissos.wallet.ui.theme.findContrastTextColor
 import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModalData
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AccountModal
@@ -230,7 +230,7 @@ private fun AccountContent(
 private fun BalanceCard(account: Account, state: TransactionsState, onClick: () -> Unit) {
     val context = LocalContext.current
     val background = account.color.toComposeColor()
-    val color = findContrastTextColor(background)
+    val color = cardTextColor(background)
     val line = @Composable { text: String ->
         Text(text = text, style = UI.typo.nB2.style(color = color, fontWeight = FontWeight.Medium))
     }

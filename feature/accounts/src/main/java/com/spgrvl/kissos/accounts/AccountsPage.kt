@@ -58,6 +58,7 @@ import com.spgrvl.kissos.ui.rememberScrollPositionListState
 import com.spgrvl.kissos.wallet.ui.theme.Green
 import com.spgrvl.kissos.wallet.ui.theme.Kissos
 import com.spgrvl.kissos.wallet.ui.theme.Orange
+import com.spgrvl.kissos.wallet.ui.theme.cardTextColor
 import com.spgrvl.kissos.wallet.ui.theme.components.IconChip
 import com.spgrvl.kissos.wallet.ui.theme.components.ItemIconSDefaultIcon
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
@@ -69,7 +70,6 @@ import com.spgrvl.kissos.wallet.ui.theme.components.PageTitle
 import com.spgrvl.kissos.wallet.ui.theme.components.ReorderModalSingleType
 import com.spgrvl.kissos.wallet.ui.theme.components.monthInSentence
 import com.spgrvl.kissos.wallet.ui.theme.components.periodText
-import com.spgrvl.kissos.wallet.ui.theme.findContrastTextColor
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AccountModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AccountModalData
 import com.spgrvl.kissos.wallet.ui.theme.toComposeColor
@@ -238,7 +238,7 @@ private fun AccountCard(data: AccountData, state: AccountsState) {
     val nav = navigation()
     val account = data.account
     val background = account.color.value.toComposeColor()
-    val color = findContrastTextColor(background)
+    val color = cardTextColor(background)
     val currency = account.asset.code
     val largeText = LocalDensity.current.fontScale >= LargeText
     val balance = @Composable { modifier: Modifier -> Balance(data, state.baseCurrency, color, modifier) }
