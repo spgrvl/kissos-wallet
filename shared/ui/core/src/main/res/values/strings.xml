@@ -856,4 +856,9 @@
         <item quantity="one">One has no category. You can add it later too.</item>
         <item quantity="other">%d have no category. You can add it later too.</item>
     </plurals>
+    <string name="backup_saved">Your backup is saved</string>
+    <string name="backup_saved_description">Keep it somewhere else too, for example in your email, so you have it if you lose this phone.</string>
+    <string name="backup_send">Send it somewhere</string>
+    <string name="backup_failed">The backup wasn’t saved</string>
+    <string name="backup_failed_description">Try again and choose another place, for example Downloads.</string>
 </resources>

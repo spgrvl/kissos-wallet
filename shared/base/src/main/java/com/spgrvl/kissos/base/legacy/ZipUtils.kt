@@ -7,6 +7,7 @@ import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.IOException
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -16,10 +17,9 @@ private const val MODE_READ = "r"
 
 fun zip(context: Context, zipFile: Uri, files: List<File>) {
     context.contentResolver.openFileDescriptor(zipFile, MODE_WRITE).use { descriptor ->
-        descriptor?.fileDescriptor?.let {
-            ZipOutputStream(BufferedOutputStream(FileOutputStream(it))).use { outStream ->
-                zip(outStream, files)
-            }
+        val file = descriptor?.fileDescriptor ?: throw IOException("Can't write to the zip file")
+        ZipOutputStream(BufferedOutputStream(FileOutputStream(file))).use { outStream ->
+            zip(outStream, files)
         }
     }
 }

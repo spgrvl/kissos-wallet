@@ -29,7 +29,6 @@ import com.spgrvl.kissos.legacy.domain.action.settings.UpdateSettingsAct
 import com.spgrvl.kissos.legacy.utils.getISOFormattedDateTime
 import com.spgrvl.kissos.legacy.utils.ioThread
 import com.spgrvl.kissos.legacy.utils.timeNowUTC
-import com.spgrvl.kissos.legacy.utils.uiThread
 import com.spgrvl.kissos.ui.ComposeViewModel
 import com.spgrvl.kissos.wallet.domain.action.global.StartDayOfMonthAct
 import com.spgrvl.kissos.wallet.domain.action.global.UpdateStartDayOfMonthAct
@@ -37,8 +36,10 @@ import com.spgrvl.kissos.wallet.domain.action.settings.SettingsAct
 import com.spgrvl.kissos.widget.balance.WalletBalanceWidgetReceiver
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import java.time.Instant
 import javax.inject.Inject
 
@@ -76,6 +77,7 @@ class SettingsViewModel @Inject constructor(
     private val progressState = mutableStateOf(false)
     private val canReadNotifications = mutableStateOf(true)
     private val lastBackupAt = mutableStateOf<Instant?>(null)
+    private val backupResult = mutableStateOf<BackupResult?>(null)
 
     @Composable
     override fun uiState(): SettingsState {
@@ -97,6 +99,7 @@ class SettingsViewModel @Inject constructor(
             hideIncome = getHideIncome(),
             bankPayments = getBankPayments(),
             lastBackupAt = lastBackupAt.value,
+            backupResult = backupResult.value,
         )
     }
 
@@ -234,7 +237,8 @@ class SettingsViewModel @Inject constructor(
             is SettingsEvent.SetCurrency -> setCurrency(event.newCurrency)
             is SettingsEvent.SetName -> setName(event.newName)
             is SettingsEvent.ExportToCsv -> exportToCSV(event.rootScreen)
-            is SettingsEvent.BackupData -> exportToZip(event.rootScreen)
+            SettingsEvent.BackupData -> exportToZip()
+            SettingsEvent.BackupResultSeen -> backupResult.value = null
             is SettingsEvent.SetTheme -> setTheme(event.theme)
             is SettingsEvent.SetLockApp -> setLockApp(event.lockApp)
             is SettingsEvent.SetWidgetAmountsWhenLocked -> setWidgetAmountsWhenLocked(event.show)
@@ -306,7 +310,7 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    private fun exportToZip(rootScreen: RootScreen) {
+    private fun exportToZip() {
         kissosContext.createNewFile(
             "KissosBackup_${
                 timeNowUTC().getISOFormattedDateTime()
@@ -314,20 +318,21 @@ class SettingsViewModel @Inject constructor(
         ) { fileUri ->
             viewModelScope.launch(Dispatchers.IO) {
                 progressState.value = true
-                backupDataUseCase.exportToFile(zipFileUri = fileUri)
+                val saved = runCatching { backupDataUseCase.exportToFile(zipFileUri = fileUri) }
                 progressState.value = false
+                saved.onFailure {
+                    if (it is CancellationException) throw it
+                    Timber.e(it, "Saving a backup failed")
+                    backupResult.value = BackupResult.Failed
+                    return@launch
+                }
 
                 sharedPrefs.putBoolean(SharedPrefs.DATA_BACKUP_COMPLETED, true)
                 kissosContext.dataBackupCompleted = true
                 val now = Instant.now()
                 sharedPrefs.putLong(SharedPrefs.LAST_BACKUP_AT, now.toEpochMilli())
                 lastBackupAt.value = now
-
-                uiThread {
-                    rootScreen.shareZipFile(
-                        fileUri = fileUri
-                    )
-                }
+                backupResult.value = BackupResult.Saved(fileUri)
             }
         }
     }

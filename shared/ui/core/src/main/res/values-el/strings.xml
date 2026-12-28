@@ -854,4 +854,9 @@
         <item quantity="one">Σε μία λείπει η κατηγορία. Μπορείς να τη βάλεις και αργότερα.</item>
         <item quantity="other">Σε %d λείπει η κατηγορία. Μπορείς να τη βάλεις και αργότερα.</item>
     </plurals>
+    <string name="backup_saved">Το αντίγραφο αποθηκεύτηκε</string>
+    <string name="backup_saved_description">Κράτησέ το και αλλού, π.χ. στο email σου, για να το έχεις αν χάσεις το κινητό.</string>
+    <string name="backup_send">Στείλ’ το κάπου</string>
+    <string name="backup_failed">Το αντίγραφο δεν αποθηκεύτηκε</string>
+    <string name="backup_failed_description">Δοκίμασε ξανά και διάλεξε άλλο σημείο, π.χ. τις Λήψεις.</string>
 </resources>

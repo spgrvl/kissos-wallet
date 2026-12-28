@@ -3,6 +3,9 @@ package com.spgrvl.kissos.settings
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -157,6 +160,7 @@ private fun BoxWithConstraintsScope.UI(
     }
 
     Dialogs(state = state, dialog = dialog, onEvent = onEvent, onDismiss = { dialog = null })
+    state.backupResult?.let { BackupDone(result = it, onDismiss = { onEvent(SettingsEvent.BackupResultSeen) }) }
 
     CurrencyModal(
         title = stringResource(R.string.set_currency),
@@ -187,7 +191,6 @@ private fun Dialogs(
 ) {
     val nav = navigation()
     val context = LocalContext.current
-    val rootScreen = rootScreen()
     when (dialog) {
         SettingsDialog.Backup -> ActionsDialog(
             title = stringResource(R.string.settings_backup),
@@ -195,7 +198,7 @@ private fun Dialogs(
                 SettingsAction(
                     title = stringResource(R.string.backup_save),
                     description = stringResource(R.string.backup_save_description),
-                    onClick = { onEvent(SettingsEvent.BackupData(rootScreen)) },
+                    onClick = { onEvent(SettingsEvent.BackupData) },
                 ),
                 SettingsAction(
                     title = stringResource(R.string.backup_restore),
@@ -232,6 +235,37 @@ private fun Dialogs(
 
         SettingsDialog.Currency, SettingsDialog.Name, null -> Unit
     }
+}
+
+/** Says how saving a backup went, and offers to also keep it somewhere other than this phone. */
+@Composable
+private fun BackupDone(result: BackupResult, onDismiss: () -> Unit) {
+    val rootScreen = rootScreen()
+    val saved = result as? BackupResult.Saved
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(if (saved != null) R.string.backup_saved else R.string.backup_failed)) },
+        text = {
+            Text(
+                stringResource(
+                    if (saved != null) R.string.backup_saved_description else R.string.backup_failed_description
+                )
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.done)) }
+        },
+        dismissButton = saved?.let {
+            {
+                TextButton(
+                    onClick = {
+                        onDismiss()
+                        rootScreen.shareZipFile(it.file)
+                    }
+                ) { Text(stringResource(R.string.backup_send)) }
+            }
+        },
+    )
 }
 
 /** What the row says about reading bank notifications; blank, not missing, until it's known, so nothing moves. */
@@ -290,6 +324,7 @@ internal val previewSettingsState = SettingsState(
     progressState = false,
     bankPayments = BankPaymentsStatus.On,
     lastBackupAt = null,
+    backupResult = null,
 )
 
 @Preview

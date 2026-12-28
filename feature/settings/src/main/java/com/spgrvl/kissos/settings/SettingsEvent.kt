@@ -7,7 +7,8 @@ sealed interface SettingsEvent {
     data class SetCurrency(val newCurrency: String) : SettingsEvent
     data class SetName(val newName: String) : SettingsEvent
     data class ExportToCsv(val rootScreen: RootScreen) : SettingsEvent
-    data class BackupData(val rootScreen: RootScreen) : SettingsEvent
+    data object BackupData : SettingsEvent
+    data object BackupResultSeen : SettingsEvent
     data class SetTheme(val theme: Theme) : SettingsEvent
     data class SetLockApp(val lockApp: Boolean) : SettingsEvent
     data class SetWidgetAmountsWhenLocked(val show: Boolean) : SettingsEvent
