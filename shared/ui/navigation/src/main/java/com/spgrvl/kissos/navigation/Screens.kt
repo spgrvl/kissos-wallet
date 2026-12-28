@@ -22,6 +22,12 @@ data object OnboardingScreen : Screen {
         get() = true
 }
 
+/** What the "+" opens: an expense, a receipt, or something less common. */
+data object AddScreen : Screen {
+    override val isLegacy: Boolean
+        get() = true
+}
+
 data class CSVScreen(
     val launchedFromOnboarding: Boolean
 ) : Screen {

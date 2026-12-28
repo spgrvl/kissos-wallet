@@ -6,13 +6,12 @@ import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.spgrvl.kissos.base.model.TransactionType
 import com.spgrvl.kissos.home.HomeTab
 import com.spgrvl.kissos.legacy.KissosWalletPreview
 import com.spgrvl.kissos.legacy.data.model.MainTab
 import com.spgrvl.kissos.legacy.kissosWalletCtx
 import com.spgrvl.kissos.legacy.utils.onScreenStart
-import com.spgrvl.kissos.navigation.EditPlannedScreen
+import com.spgrvl.kissos.navigation.AddScreen
 import com.spgrvl.kissos.navigation.EditTransactionScreen
 import com.spgrvl.kissos.navigation.MainScreen
 import com.spgrvl.kissos.navigation.navigation
@@ -54,47 +53,9 @@ private fun BoxWithConstraintsScope.UI(
         tab = tab,
         selectTab = selectTab,
 
-        onAddIncome = {
-            nav.navigateTo(
-                EditTransactionScreen(
-                    initialTransactionId = null,
-                    type = TransactionType.INCOME
-                )
-            )
-        },
-        onAddExpense = {
-            nav.navigateTo(
-                EditTransactionScreen(
-                    initialTransactionId = null,
-                    type = TransactionType.EXPENSE
-                )
-            )
-        },
-        onAddTransfer = {
-            nav.navigateTo(
-                EditTransactionScreen(
-                    initialTransactionId = null,
-                    type = TransactionType.TRANSFER
-                )
-            )
-        },
-        onAddPlannedPayment = {
-            nav.navigateTo(
-                EditPlannedScreen(
-                    type = TransactionType.EXPENSE,
-                    plannedPaymentRuleId = null,
-                    typeChosen = false
-                )
-            )
-        },
-        onScanReceipt = {
-            nav.navigateTo(
-                EditTransactionScreen(
-                    initialTransactionId = null,
-                    type = TransactionType.EXPENSE,
-                    scanReceipt = true,
-                )
-            )
+        onAdd = { nav.navigateTo(AddScreen) },
+        onAddDirectly = { type ->
+            nav.navigateTo(EditTransactionScreen(initialTransactionId = null, type = type))
         },
     )
 }

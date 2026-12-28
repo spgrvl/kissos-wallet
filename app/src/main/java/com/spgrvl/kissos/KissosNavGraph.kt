@@ -24,10 +24,12 @@ import com.spgrvl.kissos.importdata.csv.CSVScreen
 import com.spgrvl.kissos.importdata.csvimport.ImportCSVScreen
 import com.spgrvl.kissos.loans.loan.LoansScreen
 import com.spgrvl.kissos.loans.loandetails.LoanDetailsScreen
+import com.spgrvl.kissos.main.AddScreen
 import com.spgrvl.kissos.main.MainScreen
 import com.spgrvl.kissos.merchants.MerchantsScreen
 import com.spgrvl.kissos.navigation.AboutScreen
 import com.spgrvl.kissos.navigation.AccountsScreen
+import com.spgrvl.kissos.navigation.AddScreen
 import com.spgrvl.kissos.navigation.AdvancedSettingsScreen
 import com.spgrvl.kissos.navigation.AttributionsScreen
 import com.spgrvl.kissos.navigation.BalanceScreen
@@ -85,6 +87,7 @@ fun BoxWithConstraintsScope.KissosNavGraph(screen: Screen?) {
         }
 
         is MainScreen -> MainScreen(screen = screen)
+        is AddScreen -> AddScreen()
         is AccountsScreen -> AccountsScreen()
         is OnboardingScreen -> OnboardingScreen(screen = screen)
         is ExchangeRatesScreen -> ExchangeRatesScreen()
