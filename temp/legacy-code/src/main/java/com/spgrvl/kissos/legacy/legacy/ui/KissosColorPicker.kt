@@ -11,16 +11,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -63,6 +66,15 @@ fun ColumnScope.KissosColorPicker(
     ColorRow(selectedColor = selectedColor, onColorSelected = onColorSelected)
 }
 
+private val EdgeSpace = 48.dp
+
+/** True also before the row is laid out, when there's nothing to move yet. */
+private fun LazyListState.showsWhole(index: Int): Boolean {
+    val shown = layoutInfo.visibleItemsInfo
+    val end = layoutInfo.viewportEndOffset
+    return shown.isEmpty() || shown.any { it.index == index && it.offset >= 0 && it.offset + it.size <= end }
+}
+
 /** All the colours, side by side. */
 @Suppress("ParameterNaming")
 @Composable
@@ -76,6 +88,14 @@ fun ColorRow(
 
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
+    // The one before stays in sight, so the row doesn't look like it starts there
+    val edge = with(LocalDensity.current) { -EdgeSpace.roundToPx() }
+    LaunchedEffect(selectedColor) {
+        val index = kissosColors.indexOfFirst { it.color == selectedColor }
+        if (!TestingContext.inTest && index != -1 && !listState.showsWhole(index)) {
+            listState.animateScrollToItem(index = index, scrollOffset = edge)
+        }
+    }
 
     densityScope {
         onScreenStart {
@@ -87,7 +107,7 @@ fun ColorRow(
                 coroutineScope.launch {
                     listState.scrollToItem(
                         index = selectedColorIndex,
-                        scrollOffset = 0
+                        scrollOffset = edge,
                     )
                 }
             }

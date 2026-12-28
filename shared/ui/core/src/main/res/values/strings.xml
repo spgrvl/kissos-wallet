@@ -977,4 +977,18 @@
         <item quantity="one">%1$d transaction</item>
         <item quantity="other">%1$d transactions</item>
     </plurals>
+    <string name="add_card_or_cash">Add a card or cash</string>
+    <string name="have_now_in_total">You have now in total</string>
+    <string name="not_in_total">Not counted in the total</string>
+    <string name="total_with_them">With them you have %1$s</string>
+    <string name="about_amount">About %1$s</string>
+    <string name="account_what_to_add">What do you want to add?</string>
+    <string name="account_kind_bank">Bank or card</string>
+    <string name="account_kind_meals">Meal card</string>
+    <string name="account_kind_other">Something else</string>
+    <string name="account_amount_new">How much is there now? You can leave it at 0.</string>
+    <string name="account_amount_change">You have now. If it\'s not right, tap the amount.</string>
+    <string name="icon_wallet">Wallet</string>
+    <string name="counts_in_total">Counts in the total</string>
+    <string name="counts_in_total_description">Turn it off for money you don\'t want to see together with the rest</string>
 </resources>

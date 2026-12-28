@@ -1,22 +1,24 @@
 package com.spgrvl.kissos.accounts
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,14 +30,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.spgrvl.kissos.base.legacy.Theme
 import com.spgrvl.kissos.data.model.Account
 import com.spgrvl.kissos.data.model.AccountId
@@ -47,139 +48,74 @@ import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.legacy.KissosWalletPreview
 import com.spgrvl.kissos.legacy.data.model.AccountData
-import com.spgrvl.kissos.legacy.utils.clickableNoIndication
-import com.spgrvl.kissos.legacy.utils.rememberInteractionSource
+import com.spgrvl.kissos.legacy.data.model.TimePeriod
 import com.spgrvl.kissos.navigation.TransactionsScreen
 import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.navigation.screenScopedViewModel
+import com.spgrvl.kissos.ui.CurrencyDisplay
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.ui.rememberScrollPositionListState
 import com.spgrvl.kissos.wallet.ui.theme.Green
-import com.spgrvl.kissos.wallet.ui.theme.GreenLight
-import com.spgrvl.kissos.wallet.ui.theme.components.BalanceRow
-import com.spgrvl.kissos.wallet.ui.theme.components.BalanceRowMini
+import com.spgrvl.kissos.wallet.ui.theme.Kissos
+import com.spgrvl.kissos.wallet.ui.theme.Orange
+import com.spgrvl.kissos.wallet.ui.theme.components.IconChip
 import com.spgrvl.kissos.wallet.ui.theme.components.ItemIconSDefaultIcon
-import com.spgrvl.kissos.wallet.ui.theme.components.KissosOutlinedButton
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
-import com.spgrvl.kissos.wallet.ui.theme.components.ReorderButton
+import com.spgrvl.kissos.wallet.ui.theme.components.LargeText
+import com.spgrvl.kissos.wallet.ui.theme.components.MainButton
+import com.spgrvl.kissos.wallet.ui.theme.components.MenuSection
+import com.spgrvl.kissos.wallet.ui.theme.components.PageText
+import com.spgrvl.kissos.wallet.ui.theme.components.PageTitle
 import com.spgrvl.kissos.wallet.ui.theme.components.ReorderModalSingleType
-import com.spgrvl.kissos.wallet.ui.theme.dynamicContrast
+import com.spgrvl.kissos.wallet.ui.theme.components.monthInSentence
+import com.spgrvl.kissos.wallet.ui.theme.components.periodText
 import com.spgrvl.kissos.wallet.ui.theme.findContrastTextColor
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AccountModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AccountModalData
 import com.spgrvl.kissos.wallet.ui.theme.toComposeColor
-import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import java.util.UUID
+
+private const val CardAlpha = 0.14f
+private const val LineAlpha = 0.35f
 
 @Composable
 fun BoxWithConstraintsScope.AccountsScreen() {
     val viewModel: AccountsViewModel = screenScopedViewModel()
-    val uiState = viewModel.uiState()
-
-    UI(
-        state = uiState,
-        onEvent = viewModel::onEvent
-    )
+    UI(state = viewModel.uiState(), onEvent = viewModel::onEvent)
 }
 
 @Composable
-private fun BoxWithConstraintsScope.UI(
-    state: AccountsState,
-    onEvent: (AccountsEvent) -> Unit = {}
-) {
+private fun BoxWithConstraintsScope.UI(state: AccountsState, onEvent: (AccountsEvent) -> Unit) {
     val nav = navigation()
-    val kissosContext = com.spgrvl.kissos.legacy.kissosWalletCtx()
-    var newAccount: AccountModalData? by remember { mutableStateOf(null) }
-    var listState = rememberLazyListState()
-    if (!state.accountsData.isEmpty()) {
-        listState = rememberScrollPositionListState(
-            key = "accounts_lazy_column",
-            initialFirstVisibleItemIndex = kissosContext.accountsListState?.firstVisibleItemIndex ?: 0,
-            initialFirstVisibleItemScrollOffset = kissosContext.accountsListState?.firstVisibleItemScrollOffset
-                ?: 0
+    var newAccount by remember { mutableStateOf<AccountModalData?>(null) }
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        KissosToolbar(onBack = { nav.onBackPressed() }, paddingBottom = 8.dp)
+        LazyColumn(
+            modifier = Modifier.weight(1f).testTag("accounts"),
+            state = if (state.accountsData.isEmpty()) {
+                rememberLazyListState()
+            } else {
+                rememberScrollPositionListState(key = "accounts_lazy_column")
+            },
+        ) {
+            accounts(state = state, onReorder = { onEvent(AccountsEvent.OnReorderModalVisible(true)) })
+        }
+        MainButton(
+            text = stringResource(R.string.add_card_or_cash),
+            onClick = {
+                newAccount = AccountModalData(account = null, baseCurrency = state.baseCurrency, balance = 0.0)
+            },
+            modifier = Modifier
+                .padding(horizontal = 20.dp, vertical = 12.dp)
+                .testTag("new_account"),
         )
     }
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding(),
-        state = listState
-    ) {
-        stickyHeader {
-            KissosToolbar(onBack = { nav.onBackPressed() })
-        }
-        item {
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 24.dp)
-                        .semantics { heading() },
-                    text = stringResource(R.string.more_accounts),
-                    style = UI.typo.h2.style(fontWeight = FontWeight.Black)
-                )
-
-                ReorderButton {
-                    onEvent(
-                        AccountsEvent.OnReorderModalVisible(reorderVisible = true)
-                    )
-                }
-
-                Spacer(Modifier.width(24.dp))
-            }
-            if (!state.hideTotalBalance) {
-                Spacer(Modifier.height(16.dp))
-                TotalBalance(state)
-                Spacer(Modifier.height(16.dp))
-            }
-        }
-        items(state.accountsData) {
-            Spacer(Modifier.height(16.dp))
-            AccountCard(
-                baseCurrency = state.baseCurrency,
-                accountData = it,
-                compactModeEnabled = state.compactAccountsModeEnabled,
-                onBalanceClick = {
-                    nav.navigateTo(
-                        TransactionsScreen(
-                            accountId = it.account.id.value,
-                            categoryId = null
-                        )
-                    )
-                }
-            ) {
-                nav.navigateTo(
-                    TransactionsScreen(
-                        accountId = it.account.id.value,
-                        categoryId = null
-                    )
-                )
-            }
-        }
-
-        item {
-            KissosOutlinedButton(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp),
-                iconStart = R.drawable.ic_plus,
-                text = stringResource(R.string.add_account),
-            ) {
-                newAccount = AccountModalData(account = null, baseCurrency = state.baseCurrency, balance = 0.0)
-            }
-        }
-    }
-
     ReorderModalSingleType(
         visible = state.reorderVisible,
         initialItems = state.accountsData,
-        dismiss = {
-            onEvent(AccountsEvent.OnReorderModalVisible(reorderVisible = false))
-        },
-        onReordered = {
-            onEvent(AccountsEvent.OnReorder(reorderedList = it))
-        }
+        dismiss = { onEvent(AccountsEvent.OnReorderModalVisible(reorderVisible = false)) },
+        onReordered = { onEvent(AccountsEvent.OnReorder(reorderedList = it)) },
     ) { _, item ->
         Text(
             modifier = Modifier
@@ -187,13 +123,9 @@ private fun BoxWithConstraintsScope.UI(
                 .padding(end = 24.dp)
                 .padding(vertical = 8.dp),
             text = item.account.name.value,
-            style = UI.typo.b1.style(
-                color = item.account.color.value.toComposeColor(),
-                fontWeight = FontWeight.Bold
-            )
+            style = UI.typo.b1.style(fontWeight = FontWeight.Bold)
         )
     }
-
     AccountModal(
         modal = newAccount,
         onCreateAccount = { onEvent(AccountsEvent.OnCreateAccount(it)) },
@@ -202,352 +134,224 @@ private fun BoxWithConstraintsScope.UI(
     )
 }
 
-/** The total, and the one with the accounts left out of it when there are any. */
-@Composable
-private fun TotalBalance(state: AccountsState) {
-    val total = state.totalBalanceWithoutExcluded.toDoubleOrNull() ?: 0.0
-    val withExcluded = state.totalBalanceWithExcluded.toDoubleOrNull() ?: 0.0
-    if (total == withExcluded) {
-        LabelAmountColumn(
-            modifier = Modifier.padding(horizontal = 24.dp),
-            label = stringResource(R.string.total_balance),
-            amount = total,
-            currency = state.baseCurrency,
-            textColor = UI.colors.pureInverse,
-            center = false,
-        )
-    } else {
-        IncomeExpensesRow(
-            currency = state.baseCurrency,
-            incomeLabel = stringResource(R.string.total_balance),
-            income = total,
-            expensesLabel = stringResource(R.string.total_balance_excluded),
-            expenses = withExcluded,
-        )
+private fun LazyListScope.accounts(state: AccountsState, onReorder: () -> Unit) {
+    val (counted, others) = state.accountsData.partition { it.account.includeInBalance }
+    item { PageTitle(stringResource(R.string.more_accounts)) }
+    if (!state.hideTotalBalance) {
+        item { TotalCard(amount = state.totalBalanceWithoutExcluded.toDoubleOrNull() ?: 0.0, state.baseCurrency) }
     }
-}
-
-@Composable
-private fun AccountCard(
-    baseCurrency: String,
-    accountData: AccountData,
-    compactModeEnabled: Boolean,
-    onBalanceClick: () -> Unit,
-    onClick: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .padding(horizontal = 16.dp)
-            .fillMaxWidth()
-            .clip(UI.shapes.r4)
-            .border(2.dp, UI.colors.medium, UI.shapes.r4)
-            .clickable(
-                onClick = onClick
-            )
-    ) {
-        val account = accountData.account
-        val contrastColor = findContrastTextColor(account.color.value.toComposeColor())
-        val currency = account.asset.code
-
-        AccountHeader(
-            accountData = accountData,
-            currency = currency,
-            baseCurrency = baseCurrency,
-            contrastColor = contrastColor,
-            onBalanceClick = onBalanceClick
-        )
-
-        if (!compactModeEnabled) {
-            Spacer(Modifier.height(12.dp))
-
-            IncomeExpensesRow(
-                currency = currency,
-                incomeLabel = stringResource(R.string.month_income),
-                income = accountData.monthlyIncome,
-                expensesLabel = stringResource(R.string.month_expenses),
-                expenses = accountData.monthlyExpenses
-            )
-
-            Spacer(Modifier.height(12.dp))
-        }
-    }
-}
-
-@Composable
-private fun AccountHeader(
-    accountData: AccountData,
-    currency: String,
-    baseCurrency: String,
-    contrastColor: Color,
-    onBalanceClick: () -> Unit
-) {
-    val account = accountData.account
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(account.color.value.toComposeColor(), UI.shapes.r4Top)
-    ) {
-        Spacer(Modifier.height(16.dp))
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Spacer(Modifier.width(20.dp))
-
-            ItemIconSDefaultIcon(
-                iconName = account.icon?.id,
-                defaultIcon = R.drawable.ic_custom_account_s,
-                tint = contrastColor
-            )
-
-            Spacer(Modifier.width(8.dp))
-
-            Text(
-                text = account.name.value,
-                style = UI.typo.b1.style(
-                    color = contrastColor,
-                    fontWeight = FontWeight.ExtraBold
-                )
-            )
-
-            if (!account.includeInBalance) {
-                Spacer(Modifier.width(8.dp))
-
-                Text(
-                    text = stringResource(R.string.excluded),
-                    style = UI.typo.c.style(
-                        color = account.color.value.toComposeColor().dynamicContrast()
-                    )
+    if (state.accountsData.size > 1) {
+        item {
+            Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+                IconChip(
+                    icon = R.drawable.ic_reorder,
+                    text = stringResource(R.string.reorder),
+                    onClick = onReorder,
+                    modifier = Modifier.testTag("reorder_button"),
                 )
             }
         }
-
-        Spacer(Modifier.height(4.dp))
-
-        BalanceRow(
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .clickableNoIndication(rememberInteractionSource()) {
-                    onBalanceClick()
-                },
-            textColor = contrastColor,
-            currency = currency,
-            balance = accountData.balance,
-
-            balanceFontSize = 30.sp,
-            currencyFontSize = 30.sp,
-
-        )
-
-        if (currency != baseCurrency && accountData.balanceBaseCurrency != null) {
-            BalanceRowMini(
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .clickableNoIndication(rememberInteractionSource()) {
-                        onBalanceClick()
-                    }
-                    .testTag("baseCurrencyEquivalent"),
-                textColor = account.color.value.toComposeColor().dynamicContrast(),
-                currency = baseCurrency,
-                balance = accountData.balanceBaseCurrency!!,
+    }
+    if (counted.isNotEmpty()) {
+        item { ListHeader(state.period) }
+        items(items = counted, key = { it.account.id.value.toString() }) { AccountCard(data = it, state = state) }
+    }
+    if (others.isNotEmpty()) {
+        item {
+            MenuSection(
+                text = stringResource(R.string.not_in_total),
+                modifier = Modifier.padding(bottom = 4.dp),
+                spaceAbove = 16.dp,
             )
         }
-
-        Spacer(Modifier.height(16.dp))
+        items(items = others, key = { it.account.id.value.toString() }) { AccountCard(data = it, state = state) }
+        if (!state.hideTotalBalance) {
+            item {
+                PageText(
+                    text = stringResource(
+                        R.string.total_with_them,
+                        money(state.totalBalanceWithExcluded.toDoubleOrNull() ?: 0.0, state.baseCurrency),
+                    ),
+                    modifier = Modifier.padding(vertical = 4.dp),
+                )
+            }
+        }
     }
 }
 
-@Preview
 @Composable
-private fun PreviewAccountsTabCompactModeDisabled(theme: Theme = Theme.LIGHT) {
-    KissosWalletPreview(theme = theme) {
-        val acc1 = Account(
-            id = AccountId(UUID.randomUUID()),
-            name = NotBlankTrimmedString.unsafe("Phyre"),
-            color = ColorInt(Green.toArgb()),
-            asset = AssetCode.unsafe("USD"),
-            icon = null,
-            includeInBalance = true,
-            orderNum = 0.0,
-        )
+private fun money(amount: Double, currency: String): String =
+    CurrencyDisplay.money(LocalContext.current, amount, currency)
 
-        val acc2 = Account(
-            id = AccountId(UUID.randomUUID()),
-            name = NotBlankTrimmedString.unsafe("DSK"),
-            color = ColorInt(GreenLight.toArgb()),
-            asset = AssetCode.unsafe("USD"),
-            icon = null,
-            includeInBalance = true,
-            orderNum = 0.0,
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TotalCard(amount: Double, currency: String) {
+    FlowRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 4.dp)
+            .background(UI.colors.primary.copy(alpha = CardAlpha), RoundedCornerShape(24.dp))
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            modifier = Modifier.padding(end = 12.dp),
+            text = stringResource(R.string.have_now_in_total),
+            style = UI.typo.nB2.style(fontWeight = FontWeight.Bold)
         )
+        Text(
+            modifier = Modifier.testTag("accounts_total"),
+            text = money(amount, currency),
+            style = UI.typo.nB1.style(fontWeight = FontWeight.ExtraBold)
+        )
+    }
+}
 
-        val acc3 = Account(
-            id = AccountId(UUID.randomUUID()),
-            name = NotBlankTrimmedString.unsafe("Revolut"),
-            color = ColorInt(Green.toArgb()),
-            asset = AssetCode.unsafe("USD"),
-            icon = IconAsset.unsafe("revolut"),
-            includeInBalance = true,
-            orderNum = 0.0,
+/** What the two parts of each card are: this month's below, and what's there now on the right. */
+@Composable
+private fun ListHeader(period: TimePeriod) {
+    Row(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+        val month = period.month
+        MenuSection(
+            text = if (month != null) {
+                stringResource(R.string.in_month, monthInSentence(month.monthValue))
+            } else {
+                periodText(period)
+            },
+            modifier = Modifier.weight(1f).alignByBaseline(),
+            spaceAbove = 8.dp,
         )
+        if (LocalDensity.current.fontScale < LargeText) {
+            MenuSection(
+                text = stringResource(R.string.account_has_now),
+                modifier = Modifier.alignByBaseline(),
+                spaceAbove = 8.dp,
+            )
+        }
+    }
+}
 
-        val acc4 = Account(
-            id = AccountId(UUID.randomUUID()),
-            name = NotBlankTrimmedString.unsafe("Cash"),
-            color = ColorInt(Green.toArgb()),
-            asset = AssetCode.unsafe("USD"),
-            icon = IconAsset.unsafe("cash"),
-            includeInBalance = true,
-            orderNum = 0.0,
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AccountCard(data: AccountData, state: AccountsState) {
+    val nav = navigation()
+    val account = data.account
+    val background = account.color.value.toComposeColor()
+    val color = findContrastTextColor(background)
+    val currency = account.asset.code
+    val largeText = LocalDensity.current.fontScale >= LargeText
+    val balance = @Composable { modifier: Modifier -> Balance(data, state.baseCurrency, color, modifier) }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 20.dp, bottom = 10.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(background)
+            .clickable(role = Role.Button) { nav.navigateTo(TransactionsScreen(accountId = account.id.value)) }
+            .testTag("account_card")
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ItemIconSDefaultIcon(
+                iconName = account.icon?.id,
+                defaultIcon = R.drawable.ic_custom_account_s,
+                tint = color,
+            )
+            Text(
+                modifier = Modifier.weight(1f),
+                text = account.name.value,
+                style = UI.typo.b1.style(color = color, fontWeight = FontWeight.Bold)
+            )
+            if (!largeText) balance(Modifier)
+        }
+        if (largeText) balance(Modifier.padding(top = 4.dp))
+        if (!state.compactAccountsModeEnabled) {
+            HorizontalDivider(Modifier.padding(vertical = 8.dp), color = color.copy(alpha = LineAlpha))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                MonthPart(R.string.home_received, data.monthlyIncome, currency, color)
+                MonthPart(R.string.home_spent, data.monthlyExpenses, currency, color)
+            }
+        }
+    }
+}
+
+/** What's in it now, and about how much that is in the main currency. */
+@Composable
+private fun Balance(data: AccountData, baseCurrency: String, color: Color, modifier: Modifier = Modifier) {
+    val currency = data.account.asset.code
+    val largeText = LocalDensity.current.fontScale >= LargeText
+    Column(modifier, horizontalAlignment = if (largeText) Alignment.Start else Alignment.End) {
+        Text(
+            text = money(data.balance, currency),
+            style = UI.typo.nB1.style(color = color, fontWeight = FontWeight.ExtraBold)
         )
-        val state = AccountsState(
-            baseCurrency = "BGN",
-            accountsData = persistentListOf(
-                AccountData(
-                    account = acc1,
-                    balance = 2125.0,
-                    balanceBaseCurrency = null,
-                    monthlyExpenses = 920.0,
-                    monthlyIncome = 3045.0
-                ),
-                AccountData(
-                    account = acc2,
-                    balance = 12125.21,
-                    balanceBaseCurrency = null,
-                    monthlyExpenses = 1350.50,
-                    monthlyIncome = 8000.48
-                ),
-                AccountData(
-                    account = acc3,
-                    balance = 1200.0,
-                    balanceBaseCurrency = 1979.64,
-                    monthlyExpenses = 750.0,
-                    monthlyIncome = 1000.30
-                ),
-                AccountData(
-                    account = acc4,
-                    balance = 820.0,
-                    balanceBaseCurrency = null,
-                    monthlyExpenses = 340.0,
-                    monthlyIncome = 400.0
-                ),
+        val inBase = data.balanceBaseCurrency
+        if (currency != baseCurrency && inBase != null) {
+            Text(
+                modifier = Modifier.testTag("baseCurrencyEquivalent"),
+                text = stringResource(R.string.about_amount, money(inBase, baseCurrency)),
+                style = UI.typo.nC.style(color = color, fontWeight = FontWeight.Medium)
+            )
+        }
+    }
+}
+
+@Composable
+private fun MonthPart(label: Int, amount: Double, currency: String, color: Color) {
+    Text(
+        text = stringResource(label) + " " + money(amount, currency),
+        style = UI.typo.nC.style(color = color, fontWeight = FontWeight.Medium)
+    )
+}
+
+private fun previewAccount(
+    name: String,
+    color: Color,
+    icon: String?,
+    counts: Boolean = true,
+): AccountData = AccountData(
+    account = Account(
+        id = AccountId(UUID.randomUUID()),
+        name = NotBlankTrimmedString.unsafe(name),
+        color = ColorInt(color.toArgb()),
+        asset = AssetCode.unsafe(if (counts) "EUR" else "JPY"),
+        icon = icon?.let(IconAsset::unsafe),
+        includeInBalance = counts,
+        orderNum = 0.0,
+    ),
+    balance = 842.3,
+    balanceBaseCurrency = 66.0.takeUnless { counts },
+    monthlyExpenses = 604.95,
+    monthlyIncome = 1450.0,
+)
+
+/** For screenshot tests. */
+@Composable
+fun AccountsUiTest(dark: Boolean, compact: Boolean) {
+    KissosWalletPreview(if (dark) Theme.DARK else Theme.LIGHT) {
+        UI(
+            state = AccountsState(
+                baseCurrency = "EUR",
+                period = TimePeriod(year = 2025),
+                accountsData = listOf(
+                    previewAccount("Bank", Kissos, "bank"),
+                    previewAccount("Cash", Green, "cash"),
+                    previewAccount("Meal card", Orange, null),
+                    previewAccount("Trip", Kissos, null, counts = false),
+                ).toImmutableList(),
+                totalBalanceWithExcluded = "2592.9",
+                totalBalanceWithExcludedText = "",
+                totalBalanceWithoutExcluded = "2526.9",
+                totalBalanceWithoutExcludedText = "",
+                reorderVisible = false,
+                compactAccountsModeEnabled = compact,
+                hideTotalBalance = false,
             ),
-            totalBalanceWithExcluded = "25.54",
-            totalBalanceWithExcludedText = "BGN 25.54",
-            totalBalanceWithoutExcluded = "25.54",
-            totalBalanceWithoutExcludedText = "BGN 25.54",
-            reorderVisible = false,
-            compactAccountsModeEnabled = false,
-            hideTotalBalance = false
+            onEvent = {},
         )
-        UI(state = state)
     }
-}
-
-@Preview
-@Composable
-private fun PreviewAccountsTabCompactModeEnabled(theme: Theme = Theme.LIGHT) {
-    KissosWalletPreview(theme = theme) {
-        val acc1 = Account(
-            id = AccountId(UUID.randomUUID()),
-            name = NotBlankTrimmedString.unsafe("Phyre"),
-            color = ColorInt(Green.toArgb()),
-            asset = AssetCode.unsafe("USD"),
-            icon = null,
-            includeInBalance = true,
-            orderNum = 0.0,
-        )
-
-        val acc2 = Account(
-            id = AccountId(UUID.randomUUID()),
-            name = NotBlankTrimmedString.unsafe("DSK"),
-            color = ColorInt(GreenLight.toArgb()),
-            asset = AssetCode.unsafe("USD"),
-            icon = null,
-            includeInBalance = true,
-            orderNum = 0.0,
-        )
-
-        val acc3 = Account(
-            id = AccountId(UUID.randomUUID()),
-            name = NotBlankTrimmedString.unsafe("Revolut"),
-            color = ColorInt(Green.toArgb()),
-            asset = AssetCode.unsafe("USD"),
-            icon = IconAsset.unsafe("revolut"),
-            includeInBalance = true,
-            orderNum = 0.0,
-        )
-
-        val acc4 = Account(
-            id = AccountId(UUID.randomUUID()),
-            name = NotBlankTrimmedString.unsafe("Cash"),
-            color = ColorInt(Green.toArgb()),
-            asset = AssetCode.unsafe("USD"),
-            icon = IconAsset.unsafe("cash"),
-            includeInBalance = true,
-            orderNum = 0.0,
-        )
-        val state = AccountsState(
-            baseCurrency = "BGN",
-            accountsData = persistentListOf(
-                AccountData(
-                    account = acc1,
-                    balance = 2125.0,
-                    balanceBaseCurrency = null,
-                    monthlyExpenses = 920.0,
-                    monthlyIncome = 3045.0
-                ),
-                AccountData(
-                    account = acc2,
-                    balance = 12125.21,
-                    balanceBaseCurrency = null,
-                    monthlyExpenses = 1350.50,
-                    monthlyIncome = 8000.48
-                ),
-                AccountData(
-                    account = acc3,
-                    balance = 1200.0,
-                    balanceBaseCurrency = 1979.64,
-                    monthlyExpenses = 750.0,
-                    monthlyIncome = 1000.30
-                ),
-                AccountData(
-                    account = acc4,
-                    balance = 820.0,
-                    balanceBaseCurrency = null,
-                    monthlyExpenses = 340.0,
-                    monthlyIncome = 400.0
-                ),
-            ),
-            totalBalanceWithExcluded = "25.54",
-            totalBalanceWithExcludedText = "BGN 25.54",
-            totalBalanceWithoutExcluded = "25.54",
-            totalBalanceWithoutExcludedText = "BGN 25.54",
-            reorderVisible = false,
-            compactAccountsModeEnabled = true,
-            hideTotalBalance = false
-        )
-        UI(state = state)
-    }
-}
-
-/** For screen shot testing **/
-@Composable
-fun AccountsTabNonCompactUITest(dark: Boolean) {
-    val theme = when (dark) {
-        true -> Theme.DARK
-        false -> Theme.LIGHT
-    }
-    PreviewAccountsTabCompactModeDisabled(theme)
-}
-
-/** For screen shot testing **/
-@Composable
-fun AccountsTabCompactUITest(dark: Boolean) {
-    val theme = when (dark) {
-        true -> Theme.DARK
-        false -> Theme.LIGHT
-    }
-    PreviewAccountsTabCompactModeEnabled(theme)
 }

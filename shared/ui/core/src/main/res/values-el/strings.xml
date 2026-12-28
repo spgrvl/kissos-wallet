@@ -975,4 +975,18 @@
         <item quantity="one">%1$d κίνηση</item>
         <item quantity="other">%1$d κινήσεις</item>
     </plurals>
+    <string name="add_card_or_cash">Πρόσθεσε κάρτα ή μετρητά</string>
+    <string name="have_now_in_total">Έχεις τώρα συνολικά</string>
+    <string name="not_in_total">Δεν μετράνε στο σύνολο</string>
+    <string name="total_with_them">Μαζί με αυτά έχεις %1$s</string>
+    <string name="about_amount">Περίπου %1$s</string>
+    <string name="account_what_to_add">Τι θέλεις να προσθέσεις;</string>
+    <string name="account_kind_bank">Τράπεζα ή κάρτα</string>
+    <string name="account_kind_meals">Κάρτα σίτισης</string>
+    <string name="account_kind_other">Κάτι άλλο</string>
+    <string name="account_amount_new">Πόσα έχεις τώρα; Μπορείς να το αφήσεις 0.</string>
+    <string name="account_amount_change">Έχεις τώρα. Αν δεν είναι σωστό, πάτα το ποσό.</string>
+    <string name="icon_wallet">Πορτοφόλι</string>
+    <string name="counts_in_total">Μετράει στο σύνολο</string>
+    <string name="counts_in_total_description">Κλείσ\' το για λεφτά που δεν θες να βλέπεις μαζί με τα άλλα</string>
 </resources>
