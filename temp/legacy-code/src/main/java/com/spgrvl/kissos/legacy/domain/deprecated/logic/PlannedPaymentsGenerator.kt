@@ -1,77 +1,63 @@
 package com.spgrvl.kissos.wallet.domain.deprecated.logic
 
 import com.spgrvl.kissos.base.legacy.Transaction
+import com.spgrvl.kissos.data.model.IntervalType
 import com.spgrvl.kissos.data.repository.TransactionRepository
 import com.spgrvl.kissos.data.repository.mapper.TransactionMapper
 import com.spgrvl.kissos.legacy.datamodel.PlannedPaymentRule
 import com.spgrvl.kissos.legacy.datamodel.temp.toDomain
 import com.spgrvl.kissos.legacy.incrementDate
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 import javax.inject.Inject
+
+private const val GeneratedInstancesLimit = 72
+private const val GeneratedSeconds = 94_608_000L
+private const val DaysMonthsDiffer = 3L
+
+/**
+ * When it's paid, from the [next] payment on. The later ones follow the rule's start, so that something paid on the
+ * 31st is paid on the 28th only in February, also when [next] was moved.
+ */
+internal fun PlannedPaymentRule.dueDates(next: Instant): List<Instant> {
+    val start = startDate ?: next
+    val every = intervalN?.toLong() ?: 0
+    val type = intervalType
+    if (oneTime || type == null || every <= 0) return listOf(next)
+
+    val daysDiffer = if (type == IntervalType.MONTH || type == IntervalType.YEAR) DaysMonthsDiffer else 0
+    val nextInRule = next.plus(daysDiffer, ChronoUnit.DAYS)
+    val end = next.plusSeconds(GeneratedSeconds)
+    val later = generateSequence(1L) { it + 1 }
+        .map { type.incrementDate(date = start, intervalN = it * every) }
+        .dropWhile { it <= nextInRule }
+        .takeWhile { it < end }
+        .take(GeneratedInstancesLimit - 1)
+    return listOf(next) + later
+}
+
+/** Its first date from [now] on, for when none of its payments is left. */
+fun PlannedPaymentRule.firstDateFrom(now: Instant): Instant? {
+    val start = startDate
+    val every = intervalN?.toLong() ?: 0
+    val type = intervalType
+    val repeats = !oneTime && type != null && every > 0
+    if (start == null || !repeats) return start
+    return generateSequence(0L) { it + 1 }
+        .mapNotNull { type?.incrementDate(date = start, intervalN = it * every) }
+        .first { it >= now }
+}
 
 class PlannedPaymentsGenerator @Inject constructor(
     private val transactionMapper: TransactionMapper,
     private val transactionRepository: TransactionRepository
 ) {
-    companion object {
-        private const val GENERATED_INSTANCES_LIMIT = 72
-    }
-
-    suspend fun generate(rule: PlannedPaymentRule) {
-        // delete all not happened transactions
+    /** Makes the payments that haven't happened yet again, starting with the [next] one. */
+    suspend fun generate(rule: PlannedPaymentRule, next: Instant) {
         transactionRepository.deletedByRecurringRuleIdAndNoDateTime(
             recurringRuleId = rule.id
         )
-
-        if (rule.oneTime) {
-            generateOneTime(rule)
-        } else {
-            generateRecurring(rule)
-        }
-    }
-
-    private suspend fun generateOneTime(rule: PlannedPaymentRule) {
-        val trns = transactionRepository.findAllByRecurringRuleId(recurringRuleId = rule.id)
-
-        if (trns.isEmpty()) {
-            generateTransaction(rule, rule.startDate!!)
-        }
-    }
-
-    @Suppress("MagicNumber")
-    private suspend fun generateRecurring(rule: PlannedPaymentRule) {
-        val startDate = rule.startDate!!
-        val endDate = startDate.plusSeconds(94_608_000)
-
-        val trns = transactionRepository.findAllByRecurringRuleId(recurringRuleId = rule.id)
-        var trnsToSkip = trns.size
-
-        var generatedTransactions = 0
-
-        var date = startDate
-        while (date.isBefore(endDate)) {
-            if (generatedTransactions >= GENERATED_INSTANCES_LIMIT) {
-                break
-            }
-
-            if (trnsToSkip > 0) {
-                // skip first N happened transactions
-                trnsToSkip--
-            } else {
-                // generate transaction
-                generateTransaction(
-                    rule = rule,
-                    dueDate = date
-                )
-                generatedTransactions++
-            }
-
-            val intervalN = rule.intervalN!!.toLong()
-            date = rule.intervalType!!.incrementDate(
-                date = date,
-                intervalN = intervalN
-            )
-        }
+        rule.dueDates(next).forEach { generateTransaction(rule = rule, dueDate = it) }
     }
 
     private suspend fun generateTransaction(rule: PlannedPaymentRule, dueDate: Instant) {

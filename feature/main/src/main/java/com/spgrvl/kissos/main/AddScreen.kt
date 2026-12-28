@@ -112,7 +112,6 @@ fun AddScreen(modifier: Modifier = Modifier) {
                         EditPlannedScreen(
                             type = TransactionType.EXPENSE,
                             plannedPaymentRuleId = null,
-                            typeChosen = true,
                         )
                     )
                 },

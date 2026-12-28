@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -40,7 +39,6 @@ import com.spgrvl.kissos.design.api.LocalTimeProvider
 import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.design.utils.thenIf
-import com.spgrvl.kissos.legacy.data.model.Month
 import com.spgrvl.kissos.legacy.data.model.TimePeriod
 import com.spgrvl.kissos.legacy.kissosWalletCtx
 import com.spgrvl.kissos.legacy.utils.horizontalSwipeListener
@@ -54,6 +52,7 @@ import com.spgrvl.kissos.wallet.ui.theme.GreenDark
 import com.spgrvl.kissos.wallet.ui.theme.White
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosIcon
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosOutlinedButton
+import com.spgrvl.kissos.wallet.ui.theme.components.monthInSentence
 import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
@@ -335,9 +334,7 @@ internal fun BalanceRow(balance: String?, onClick: () -> Unit) {
 private fun monthLabel(period: TimePeriod, @StringRes inMonth: Int, @StringRes otherwise: Int): String {
     val month = period.month?.takeIf { kissosWalletCtx().startDayOfMonth == 1 }
         ?: return stringResource(otherwise)
-    val name = Month.fromMonthValue(month.monthValue).name
-    // "Δεκέμβριος" is "τον Δεκέμβριο" in a sentence, like every month
-    val inSentence = if (LocalConfiguration.current.locales[0].language == "el") name.removeSuffix("ς") else name
+    val inSentence = monthInSentence(month.monthValue)
     val year = period.year?.takeIf { it != LocalTimeProvider.current.localDateNow().year }
     return stringResource(inMonth, if (year == null) inSentence else "$inSentence $year")
 }

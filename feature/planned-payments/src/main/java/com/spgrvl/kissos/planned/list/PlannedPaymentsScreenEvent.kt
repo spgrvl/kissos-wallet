@@ -1,6 +1,8 @@
 package com.spgrvl.kissos.planned.list
 
+import com.spgrvl.kissos.base.legacy.Transaction
+
 sealed interface PlannedPaymentsScreenEvent {
-    data class OnOneTimePaymentsExpanded(val isExpanded: Boolean) : PlannedPaymentsScreenEvent
-    data class OnRecurringPaymentsExpanded(val isExpanded: Boolean) : PlannedPaymentsScreenEvent
+    data class OnPaid(val transaction: Transaction) : PlannedPaymentsScreenEvent
+    data class OnSkip(val transaction: Transaction) : PlannedPaymentsScreenEvent
 }
