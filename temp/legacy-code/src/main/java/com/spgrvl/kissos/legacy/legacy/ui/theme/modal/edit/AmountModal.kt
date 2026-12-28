@@ -249,7 +249,7 @@ fun AmountInput(
                 firstInput = false
             } else {
                 if (amount.isNotEmpty()) {
-                    val formattedNumber = formatNumber(amount.dropLast(1))
+                    val formattedNumber = formatNumber(amount.dropLast(1), decimalCountMax)
                     setAmount(formattedNumber ?: "")
                 }
             }
@@ -257,7 +257,7 @@ fun AmountInput(
     )
 }
 
-private fun formatNumber(number: String): String? {
+private fun formatNumber(number: String, decimalCountMax: Int): String? {
     val decimalPartString = number
         .split(localDecimalSeparator())
         .getOrNull(1)
@@ -265,7 +265,7 @@ private fun formatNumber(number: String): String? {
 
     val amountDouble = number.amountToDoubleOrNull()
 
-    if (newDecimalCount <= 2 && amountDouble != null) {
+    if (newDecimalCount <= decimalCountMax && amountDouble != null) {
         val intPart = truncate(amountDouble).toInt()
         val decimalFormatted = if (decimalPartString != null) {
             "${localDecimalSeparator()}$decimalPartString"

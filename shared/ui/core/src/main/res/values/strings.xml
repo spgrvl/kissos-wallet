@@ -901,6 +901,8 @@
     <string name="new_transfer">New transfer</string>
     <string name="waiting_payment">Upcoming payment</string>
     <string name="waiting_income">Upcoming income</string>
+    <string name="pay_later">Pay later</string>
+    <string name="receive_later">Receive later</string>
     <string name="rate_and_amount">%1$s = %2$s, %3$s arrives</string>
     <string name="reset_rate">Reset the rate</string>
     <string name="make_a_copy">Duplicate</string>

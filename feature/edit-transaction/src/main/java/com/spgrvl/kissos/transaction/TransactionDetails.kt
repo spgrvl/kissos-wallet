@@ -77,7 +77,6 @@ import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.ui.CurrencyDisplay
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.domain.data.CustomExchangeRateState
-import com.spgrvl.kissos.wallet.domain.data.KissosCurrency
 import com.spgrvl.kissos.wallet.ui.theme.components.ChoiceDialog
 import com.spgrvl.kissos.wallet.ui.theme.components.IconChip
 import com.spgrvl.kissos.wallet.ui.theme.components.ItemIconSDefaultIcon
@@ -358,7 +357,7 @@ private fun RateRow(state: EditTransactionViewState, onClick: () -> Unit) {
         value = stringResource(
             R.string.rate_and_amount,
             CurrencyDisplay.format("1", state.currency),
-            CurrencyDisplay.format(rate.exchangeRate.format(KissosCurrency.getDecimalPlaces(toCurrency)), toCurrency),
+            CurrencyDisplay.format(rate.exchangeRate.format(rateDecimals(rate.exchangeRate, toCurrency)), toCurrency),
             CurrencyDisplay.money(LocalContext.current, rate.convertedAmount ?: 0.0, toCurrency),
         ),
         onClick = onClick,
@@ -500,7 +499,13 @@ private fun Actions(
             if (state.dueDate == null && state.dateTime == null) {
                 ActionButton(
                     icon = R.drawable.ic_planned_payments,
-                    text = stringResource(R.string.add_planned_date_payment),
+                    text = stringResource(
+                        if (state.transactionType == TransactionType.INCOME) {
+                            R.string.receive_later
+                        } else {
+                            R.string.pay_later
+                        }
+                    ),
                     onClick = {
                         nav.back()
                         nav.navigateTo(state.asPlanned())
@@ -809,7 +814,7 @@ private fun BoxWithConstraintsScope.Sheets(
         currency = "",
         initialAmount = rate.exchangeRate,
         dismiss = onClose,
-        decimalCountMax = KissosCurrency.getDecimalPlaces(rate.toCurrencyCode ?: state.currency),
+        decimalCountMax = rateDecimals(rate.exchangeRate, rate.toCurrencyCode ?: state.currency),
         Header = {
             QuietButton(
                 text = stringResource(R.string.reset_rate),
