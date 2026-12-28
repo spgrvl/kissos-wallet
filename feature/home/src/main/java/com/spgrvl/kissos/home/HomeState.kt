@@ -28,6 +28,7 @@ data class HomeState(
     val customerJourneyCards: ImmutableList<CustomerJourneyCardModel>,
     val hideBalance: Boolean,
     val hideIncome: Boolean,
-    val expanded: Boolean,
+    /** All of the month's transactions, not only the latest. */
+    val showAll: Boolean,
     val shouldShowAccountSpecificColorInTransactions: Boolean
 )

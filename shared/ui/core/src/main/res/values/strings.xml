@@ -81,7 +81,6 @@
     <string name="created_on">Created on</string>
     <string name="hi">Hi</string>
     <string name="hi_name">Hi %1$s</string>
-    <string name="cashflow">Cashflow: %1$s</string>
     <string name="search_transactions">Search transactions...</string>
     <string name="savings_goal">Savings goal</string>
     <string name="settings">Settings</string>
@@ -595,7 +594,7 @@
     <string name="bank_notifications_setup">Set up</string>
     <string name="detected_payments">Card payments</string>
     <string name="detected_payments_channel_description">Payments found in your bank apps\' notifications</string>
-    <string name="detected_payments_waiting">%s waiting for you</string>
+    <string name="detected_payments_waiting">Waiting for you to check: %1$s</string>
     <string name="detected_payments_none_waiting">None is waiting</string>
     <string name="detected_payment_add_to">Add it to %s?</string>
     <string name="detected_payment_added_to">Added to %s</string>
@@ -874,4 +873,12 @@
     <string name="name_note_and_more">Name, note and more</string>
     <string name="all_categories_short">All</string>
     <string name="backspace">Delete</string>
+    <string name="close">Close</string>
+    <string name="home_spent_in">In %1$s you spent</string>
+    <string name="home_spent">You spent</string>
+    <string name="home_left">You still have %1$s in cards and cash</string>
+    <string name="home_balance">Your balance is %1$s</string>
+    <string name="home_received">You received %1$s</string>
+    <string name="latest_transactions">Latest transactions</string>
+    <string name="all_transactions">All transactions</string>
 </resources>

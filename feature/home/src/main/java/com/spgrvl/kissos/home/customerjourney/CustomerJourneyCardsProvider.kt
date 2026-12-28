@@ -11,13 +11,6 @@ import com.spgrvl.kissos.data.db.dao.read.PlannedPaymentRuleDao
 import com.spgrvl.kissos.data.db.dao.write.BankNotificationDao
 import com.spgrvl.kissos.data.db.entity.DetectedPaymentStatus
 import com.spgrvl.kissos.data.repository.TransactionRepository
-import com.spgrvl.kissos.design.l0_system.Gradient
-import com.spgrvl.kissos.design.l0_system.Green
-import com.spgrvl.kissos.design.l0_system.GreenLight
-import com.spgrvl.kissos.design.l0_system.Kissos
-import com.spgrvl.kissos.design.l0_system.Orange
-import com.spgrvl.kissos.design.l0_system.Purple
-import com.spgrvl.kissos.design.l0_system.Red
 import com.spgrvl.kissos.domain.banknotification.BankNotificationPrefs
 import com.spgrvl.kissos.domain.banknotification.SupportedBankApps
 import com.spgrvl.kissos.domain.category.UncategorisedExpenses
@@ -89,7 +82,6 @@ class CustomerJourneyCardsProvider @Inject constructor(
       description = stringRes(R.string.bank_notifications_setup_description, apps.joinToString(", ")),
       cta = stringRes(R.string.bank_notifications_setup),
       ctaIcon = R.drawable.ic_custom_bank_s,
-      background = Gradient.solid(Purple),
       hasDismiss = true,
       onAction = { navigation, _, _ ->
         navigation.navigateTo(BankNotificationsScreen)
@@ -109,7 +101,6 @@ class CustomerJourneyCardsProvider @Inject constructor(
       description = stringRes(R.string.uncategorised_card_description),
       cta = stringRes(R.string.set_categories),
       ctaIcon = R.drawable.ic_custom_category_s,
-      background = Gradient.solid(Purple),
       hasDismiss = true,
       onAction = { navigation, _, _ ->
         navigation.navigateTo(UncategorisedExpensesScreen())
@@ -149,7 +140,6 @@ class CustomerJourneyCardsProvider @Inject constructor(
         description = stringRes(R.string.detected_payments_waiting, it.toString()),
         cta = stringRes(R.string.detected_payments_review),
         ctaIcon = R.drawable.ic_notification_m,
-        background = Gradient.solid(Kissos),
         hasDismiss = false,
         onAction = { navigation, _, _ ->
           navigation.navigateTo(DetectedPaymentsScreen)
@@ -176,7 +166,6 @@ class CustomerJourneyCardsProvider @Inject constructor(
       description = stringRes(R.string.adjust_initial_balance_description),
       cta = stringRes(R.string.to_accounts),
       ctaIcon = R.drawable.ic_custom_account_s,
-      background = Gradient.solid(Kissos),
       hasDismiss = false,
       onAction = { navigation, _, _ ->
         navigation.navigateTo(AccountsScreen)
@@ -192,7 +181,6 @@ class CustomerJourneyCardsProvider @Inject constructor(
       description = stringRes(R.string.create_first_planned_payment_description),
       cta = stringRes(R.string.add_planned_payment),
       ctaIcon = R.drawable.ic_planned_payments,
-      background = Gradient.solid(Orange),
       hasDismiss = true,
       onAction = { navigation, _, _ ->
         navigation.navigateTo(
@@ -214,7 +202,6 @@ class CustomerJourneyCardsProvider @Inject constructor(
       description = stringRes(R.string.widget_description),
       cta = stringRes(R.string.add_widget),
       ctaIcon = R.drawable.ic_custom_atom_s,
-      background = Gradient.solid(GreenLight),
       hasDismiss = true,
       onAction = { _, _, kissosActivity ->
         kissosActivity.pinWidget(AddTransactionWidgetCompact::class.java)
@@ -230,7 +217,6 @@ class CustomerJourneyCardsProvider @Inject constructor(
       description = stringRes(R.string.you_can_see_a_piechart),
       cta = stringRes(R.string.expenses_piechart),
       ctaIcon = R.drawable.ic_custom_bills_s,
-      background = Gradient.solid(Red),
       hasDismiss = true,
       onAction = { navigation, _, _ ->
         navigation.navigateTo(PieChartStatisticScreen(type = TransactionType.EXPENSE))
@@ -246,7 +232,6 @@ class CustomerJourneyCardsProvider @Inject constructor(
       description = stringRes(R.string.review_kissos_description),
       cta = stringRes(R.string.rate_us_on_google_play),
       ctaIcon = R.drawable.ic_custom_star_s,
-      background = Gradient.solid(Green),
       hasDismiss = true,
       onAction = { _, _, kissosActivity ->
         kissosActivity.reviewKissosWallet(dismissReviewCard = true)

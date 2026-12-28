@@ -34,7 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -50,8 +49,6 @@ import com.spgrvl.kissos.data.model.CategoryId
 import com.spgrvl.kissos.data.model.primitive.ColorInt
 import com.spgrvl.kissos.data.model.primitive.IconAsset
 import com.spgrvl.kissos.data.model.primitive.NotBlankTrimmedString
-import com.spgrvl.kissos.design.api.LocalTimeConverter
-import com.spgrvl.kissos.design.api.LocalTimeProvider
 import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.legacy.KissosWalletPreview
@@ -69,14 +66,12 @@ import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
 import com.spgrvl.kissos.wallet.ui.theme.components.MainButton
 import com.spgrvl.kissos.wallet.ui.theme.components.PageTitle
 import com.spgrvl.kissos.wallet.ui.theme.components.QuietButton
+import com.spgrvl.kissos.wallet.ui.theme.components.dayText
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.CategoryModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.CategoryModalData
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.ChooseCategoryModal
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
-import java.time.Instant
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.util.UUID
 
 /** With "All", they fill two rows of three. */
@@ -275,7 +270,7 @@ private fun AccountAndDate(
         )
         Chip(
             icon = R.drawable.ic_vue_main_calendar,
-            text = day(state.dateTime),
+            text = dayText(state.dateTime),
             onClick = { onEvent(EditTransactionViewEvent.OnChangeDate) },
             modifier = Modifier.weight(1f),
         )
@@ -292,19 +287,6 @@ private fun AccountAndDate(
                 account?.let { onEvent(EditTransactionViewEvent.OnAccountChanged(it)) }
             },
         )
-    }
-}
-
-@Composable
-private fun day(time: Instant?): String {
-    val date = with(LocalTimeConverter.current) { time?.toLocalDate() }
-    val today = LocalTimeProvider.current.localDateNow()
-    return when (date) {
-        null, today -> stringResource(R.string.today)
-        today.minusDays(1) -> stringResource(R.string.yesterday)
-        else -> DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-            .withLocale(LocalConfiguration.current.locales[0])
-            .format(date)
     }
 }
 

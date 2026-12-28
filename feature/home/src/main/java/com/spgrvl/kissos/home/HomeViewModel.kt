@@ -113,7 +113,7 @@ class HomeViewModel @Inject constructor(
     mutableStateOf<ImmutableList<CustomerJourneyCardModel>>(persistentListOf())
     private var hideBalance by mutableStateOf(false)
     private var hideIncome by mutableStateOf(false)
-    private var expanded by mutableStateOf(true)
+    private var showAll by mutableStateOf(false)
 
     @Composable
     override fun uiState(): HomeState {
@@ -132,8 +132,8 @@ class HomeViewModel @Inject constructor(
             overdue = getOverdue(),
             customerJourneyCards = getCustomerJourneyCards(),
             hideBalance = getHideBalance(),
-            expanded = getExpanded(),
             hideIncome = getHideIncome(),
+            showAll = showAll,
             shouldShowAccountSpecificColorInTransactions = getShouldShowAccountSpecificColorInTransactions()
         )
     }
@@ -194,11 +194,6 @@ class HomeViewModel @Inject constructor(
     }
 
     @Composable
-    private fun getExpanded(): Boolean {
-        return expanded
-    }
-
-    @Composable
     private fun getHideIncome(): Boolean {
         return hideIncome
     }
@@ -209,6 +204,7 @@ class HomeViewModel @Inject constructor(
                 HomeEvent.BalanceClick -> onBalanceClick()
                 HomeEvent.HiddenBalanceClick -> onHiddenBalanceClick()
                 HomeEvent.HiddenIncomeClick -> onHiddenIncomeClick()
+                HomeEvent.ShowAll -> showAll = true
                 is HomeEvent.PayOrGetPlanned -> payOrGetPlanned(event.transaction)
                 is HomeEvent.SkipPlanned -> skipPlanned(event.transaction)
                 is HomeEvent.SkipAllPlanned -> skipAllPlanned(event.transactions)
@@ -218,7 +214,6 @@ class HomeViewModel @Inject constructor(
                 is HomeEvent.SetUpcomingExpanded -> setUpcomingExpanded(event.expanded)
                 is HomeEvent.SetOverdueExpanded -> setOverdueExpanded(event.expanded)
                 is HomeEvent.DismissCustomerJourneyCard -> dismissCustomerJourneyCard(event.card)
-                is HomeEvent.SetExpanded -> setExpanded(event.expanded)
             }
         }
     }
@@ -241,6 +236,7 @@ class HomeViewModel @Inject constructor(
         val hideIncome = shouldHideIncomeAct(Unit)
 
         name = settings.name
+        if (period != timePeriod) showAll = false
         period = timePeriod
         this.hideBalance = hideBalance
         this.hideIncome = hideIncome
@@ -443,10 +439,5 @@ class HomeViewModel @Inject constructor(
 
     private suspend fun setPeriod(period: TimePeriod) {
         reload(period)
-    }
-
-    @JvmName("setExpandedMethod")
-    private fun setExpanded(expanded: Boolean) {
-        this.expanded = expanded
     }
 }

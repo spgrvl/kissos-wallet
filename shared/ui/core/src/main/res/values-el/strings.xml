@@ -81,7 +81,6 @@
     <string name="created_on">Ημερομηνία</string>
     <string name="hi">Γεια σου</string>
     <string name="hi_name">Γεια σου, %1$s</string>
-    <string name="cashflow">Ταμειακή ροή: %1$s</string>
     <string name="search_transactions">Αναζήτηση συναλλαγών…</string>
     <string name="savings_goal">Στόχος αποταμίευσης</string>
     <string name="settings">Ρυθμίσεις</string>
@@ -595,7 +594,7 @@
     <string name="bank_notifications_setup">Ρύθμιση</string>
     <string name="detected_payments">Πληρωμές με κάρτα</string>
     <string name="detected_payments_channel_description">Πληρωμές που βρέθηκαν στις ειδοποιήσεις των τραπεζικών σου εφαρμογών</string>
-    <string name="detected_payments_waiting">%s σε αναμονή</string>
+    <string name="detected_payments_waiting">Περιμένουν έλεγχο: %1$s</string>
     <string name="detected_payments_none_waiting">Καμία σε αναμονή</string>
     <string name="detected_payment_add_to">Προσθήκη σε %s;</string>
     <string name="detected_payment_added_to">Προστέθηκε σε %s</string>
@@ -872,4 +871,12 @@
     <string name="name_note_and_more">Όνομα, σημείωση και άλλα</string>
     <string name="all_categories_short">Όλες</string>
     <string name="backspace">Σβήσιμο</string>
+    <string name="close">Κλείσιμο</string>
+    <string name="home_spent_in">Τον %1$s ξόδεψες</string>
+    <string name="home_spent">Ξόδεψες</string>
+    <string name="home_left">Έχεις ακόμα %1$s σε κάρτα και μετρητά</string>
+    <string name="home_balance">Το υπόλοιπό σου είναι %1$s</string>
+    <string name="home_received">Πήρες %1$s</string>
+    <string name="latest_transactions">Τελευταίες κινήσεις</string>
+    <string name="all_transactions">Όλες οι κινήσεις</string>
 </resources>

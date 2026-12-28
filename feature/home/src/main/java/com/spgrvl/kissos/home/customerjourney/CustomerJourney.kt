@@ -2,6 +2,7 @@ package com.spgrvl.kissos.home.customerjourney
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,14 +10,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -25,16 +29,14 @@ import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.domain.RootScreen
 import com.spgrvl.kissos.legacy.kissosWalletCtx
 import com.spgrvl.kissos.legacy.rootScreen
-import com.spgrvl.kissos.legacy.utils.drawColoredShadow
 import com.spgrvl.kissos.navigation.KissosPreview
 import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.ui.R
-import com.spgrvl.kissos.wallet.ui.theme.Gradient
-import com.spgrvl.kissos.wallet.ui.theme.components.KissosButton
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosIcon
-import com.spgrvl.kissos.wallet.ui.theme.dynamicContrast
-import com.spgrvl.kissos.wallet.ui.theme.findContrastTextColor
 import kotlinx.collections.immutable.ImmutableList
+
+private const val CardsShown = 2
+private const val CardAlpha = 0.14f
 
 @Composable
 fun CustomerJourney(
@@ -52,7 +54,8 @@ fun CustomerJourney(
             Spacer(Modifier.height(12.dp))
         }
 
-        for (card in customerJourneyCards) {
+        // More at once would push the transactions off the screen; the next ones come after these
+        for (card in customerJourneyCards.take(CardsShown)) {
             Spacer(Modifier.height(12.dp))
 
             CustomerJourneyCard(
@@ -77,85 +80,43 @@ fun CustomerJourneyCard(
     modifier: Modifier = Modifier,
     onCTA: () -> Unit,
 ) {
-    Column(
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .drawColoredShadow(cardData.background.startColor)
-            .background(cardData.background.asHorizontalBrush(), UI.shapes.r3)
-            .clip(UI.shapes.r3)
-            .clickable {
-                onCTA()
-            }
+            .clip(RoundedCornerShape(24.dp))
+            .background(UI.colors.primary.copy(alpha = CardAlpha))
+            .clickable(role = Role.Button, onClick = onCTA)
+            .padding(start = 16.dp, top = 14.dp, bottom = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Spacer(Modifier.height(16.dp))
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically
+        KissosIcon(modifier = Modifier.size(28.dp), icon = cardData.ctaIcon, tint = UI.colors.pureInverse)
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = if (cardData.hasDismiss) 0.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Text(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 24.dp, end = 16.dp),
-                text = cardData.title,
-                style = UI.typo.b1.style(
-                    fontWeight = FontWeight.ExtraBold,
-                    color = findContrastTextColor(cardData.background.startColor)
-                )
-            )
-
-            if (cardData.hasDismiss) {
-                KissosIcon(
+            Text(text = cardData.title, style = UI.typo.b2.style(fontWeight = FontWeight.ExtraBold))
+            Text(text = cardData.description, style = UI.typo.nB2.style(fontWeight = FontWeight.Normal))
+            if (cardData.cta != null) {
+                Text(
                     modifier = Modifier
-                        .clickable {
-                            onDismiss()
-                        }
-                        .padding(8.dp), // enlarge click area
-                    icon = R.drawable.ic_dismiss,
-                    tint = cardData.background.startColor.dynamicContrast(),
-                    contentDescription = "prompt_dismiss",
+                        .padding(top = 4.dp)
+                        .testTag("cta_prompt_${cardData.id}"),
+                    text = cardData.cta,
+                    style = UI.typo.b2.style(color = UI.colors.primary, fontWeight = FontWeight.ExtraBold)
                 )
-
-                Spacer(Modifier.width(20.dp))
             }
         }
-
-        Spacer(Modifier.height(16.dp))
-
-        Text(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 24.dp, end = 32.dp),
-            text = cardData.description,
-            style = UI.typo.b2.style(
-                fontWeight = FontWeight.Medium,
-                color = findContrastTextColor(cardData.background.startColor)
-            )
-        )
-
-        Spacer(Modifier.height(32.dp))
-
-        if (cardData.cta != null) {
-            KissosButton(
-                modifier = Modifier
-                    .align(Alignment.End)
-                    .padding(horizontal = 20.dp)
-                    .testTag("cta_prompt_${cardData.id}"),
-                text = cardData.cta,
-                shadowAlpha = 0f,
-                iconStart = cardData.ctaIcon,
-                iconTint = cardData.background.startColor,
-                textStyle = UI.typo.b2.style(
-                    color = cardData.background.startColor,
-                    fontWeight = FontWeight.Bold
-                ),
-                padding = 8.dp,
-                backgroundGradient = Gradient.solid(findContrastTextColor(cardData.background.startColor))
-            ) {
-                onCTA()
+        if (cardData.hasDismiss) {
+            IconButton(onClick = onDismiss) {
+                KissosIcon(
+                    icon = R.drawable.ic_dismiss,
+                    tint = UI.colors.pureInverse,
+                    contentDescription = stringResource(R.string.close),
+                )
             }
-
-            Spacer(Modifier.height(20.dp))
         }
     }
 }

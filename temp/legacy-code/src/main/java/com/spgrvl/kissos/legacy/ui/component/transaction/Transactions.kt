@@ -55,7 +55,8 @@ fun LazyListScope.transactions(
     setUpcomingExpanded: (Boolean) -> Unit,
     setOverdueExpanded: (Boolean) -> Unit,
     onSkipTransaction: (Transaction) -> Unit = {},
-    onSkipAllTransactions: (List<Transaction>) -> Unit = {}
+    onSkipAllTransactions: (List<Transaction>) -> Unit = {},
+    insteadOfHistory: (LazyListScope.() -> Unit)? = null,
 ) {
     upcomingSection(
         baseData = baseData,
@@ -77,14 +78,18 @@ fun LazyListScope.transactions(
         setExpanded = setOverdueExpanded
     )
 
-    historySection(
-        baseData = baseData,
+    if (insteadOfHistory != null) {
+        insteadOfHistory()
+    } else {
+        historySection(
+            baseData = baseData,
 
-        history = history,
-        shouldShowAccountSpecificColorInTransactions = shouldShowAccountSpecificColorInTransactions,
-        dateDividerMarginTop = dateDividerMarginTop,
-        onPayOrGet = onPayOrGet
-    )
+            history = history,
+            shouldShowAccountSpecificColorInTransactions = shouldShowAccountSpecificColorInTransactions,
+            dateDividerMarginTop = dateDividerMarginTop,
+            onPayOrGet = onPayOrGet
+        )
+    }
 
     if (
         (upcoming == null || upcoming.trns.isEmpty()) &&
