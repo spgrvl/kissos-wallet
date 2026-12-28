@@ -31,8 +31,10 @@ import com.spgrvl.kissos.design.l0_system.RedLight
 import com.spgrvl.kissos.domain.features.Features
 import com.spgrvl.kissos.frp.then
 import com.spgrvl.kissos.legacy.KissosWalletCtx
+import com.spgrvl.kissos.legacy.data.model.FromToTimeRange
 import com.spgrvl.kissos.legacy.data.model.TimePeriod
 import com.spgrvl.kissos.legacy.data.model.toCloseTimeRange
+import com.spgrvl.kissos.legacy.datamodel.Account as LegacyAccount
 import com.spgrvl.kissos.legacy.datamodel.temp.toImmutableLegacyTags
 import com.spgrvl.kissos.legacy.datamodel.temp.toLegacyDomain
 import com.spgrvl.kissos.legacy.domain.deprecated.logic.AccountCreator
@@ -53,6 +55,7 @@ import com.spgrvl.kissos.wallet.domain.action.exchange.ExchangeAct
 import com.spgrvl.kissos.wallet.domain.action.settings.BaseCurrencyAct
 import com.spgrvl.kissos.wallet.domain.action.transaction.LegacyCalcTrnsIncomeExpenseAct
 import com.spgrvl.kissos.wallet.domain.action.transaction.LegacyTrnsWithDateDivsAct
+import com.spgrvl.kissos.wallet.domain.action.transaction.TrnsWithRangeAndAccFiltersAct
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.CategoryCreator
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.PlannedPaymentsLogic
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.WalletAccountLogic
@@ -66,7 +69,6 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
-import com.spgrvl.kissos.legacy.datamodel.Account as LegacyAccount
 
 @Stable
 @HiltViewModel
@@ -89,6 +91,7 @@ class TransactionsViewModel @Inject constructor(
     private val calcAccBalanceAct: CalcAccBalanceAct,
     private val calcAccIncomeExpenseAct: CalcAccIncomeExpenseAct,
     private val calcTrnsIncomeExpenseAct: LegacyCalcTrnsIncomeExpenseAct,
+    private val trnsWithRangeAndAccFiltersAct: TrnsWithRangeAndAccFiltersAct,
     private val exchangeAct: ExchangeAct,
     private val transactionRepository: TransactionRepository,
     private val plannedPaymentRuleWriter: WritePlannedPaymentRuleDao,
@@ -108,6 +111,7 @@ class TransactionsViewModel @Inject constructor(
     private val balanceBaseCurrency = mutableStateOf<Double?>(null)
     private val income = mutableDoubleStateOf(0.0)
     private val expenses = mutableDoubleStateOf(0.0)
+    private val totalExpenses = mutableStateOf<Double?>(null)
 
     // Upcoming
     private val upcoming = mutableStateOf<ImmutableList<Transaction>>(persistentListOf())
@@ -149,6 +153,7 @@ class TransactionsViewModel @Inject constructor(
             balanceBaseCurrency = getBalanceBaseCurrency(),
             income = getIncome(),
             expenses = getExpenses(),
+            totalExpenses = totalExpenses.value,
             initWithTransactions = getInitWithTransactions(),
             treatTransfersAsIncomeExpense = getTreatTransfersAsIncomeExpense(),
             history = getHistory(),
@@ -454,6 +459,8 @@ class TransactionsViewModel @Inject constructor(
             categoryLogic.calculateCategoryExpenses(initialCategory, range, accountFilterSet)
         }
 
+        totalExpenses.value = totalExpenses(range, accountFilterSet)
+
         history.value = ioThread {
             categoryLogic.historyByCategoryAccountWithDateDividers(
                 initialCategory,
@@ -490,6 +497,23 @@ class TransactionsViewModel @Inject constructor(
             ioThread {
                 categoryLogic.overdueByCategoryLegacy(initialCategory, range).toImmutableList()
             }
+    }
+
+    private suspend fun totalExpenses(range: FromToTimeRange, accountFilterSet: Set<UUID>): Double {
+        val accounts = accounts.value.filter { accountFilterSet.isEmpty() || it.id in accountFilterSet }
+        val transactions = trnsWithRangeAndAccFiltersAct(
+            TrnsWithRangeAndAccFiltersAct.Input(
+                range = range,
+                accountIdFilterSet = accounts.map { it.id }.toSet()
+            )
+        )
+        return calcTrnsIncomeExpenseAct(
+            LegacyCalcTrnsIncomeExpenseAct.Input(
+                transactions = transactions,
+                baseCurrency = baseCurrency.value,
+                accounts = accounts
+            )
+        ).expense.toDouble()
     }
 
     private suspend fun initForCategoryWithTransactions(

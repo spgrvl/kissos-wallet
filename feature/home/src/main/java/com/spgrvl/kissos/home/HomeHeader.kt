@@ -33,8 +33,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.spgrvl.kissos.base.model.TransactionType
-import com.spgrvl.kissos.design.api.LocalTimeConverter
-import com.spgrvl.kissos.design.api.LocalTimeFormatter
 import com.spgrvl.kissos.design.api.LocalTimeProvider
 import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
@@ -53,6 +51,7 @@ import com.spgrvl.kissos.wallet.ui.theme.White
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosIcon
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosOutlinedButton
 import com.spgrvl.kissos.wallet.ui.theme.components.monthInSentence
+import com.spgrvl.kissos.wallet.ui.theme.components.periodText
 import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
@@ -108,19 +107,6 @@ internal fun HomeTopRow(
         ) {
             onShowMonthModal()
         }
-    }
-}
-
-@Composable
-private fun periodText(period: TimePeriod): String {
-    val startDay = kissosWalletCtx().startDayOfMonth
-    val converter = LocalTimeConverter.current
-    val provider = LocalTimeProvider.current
-    val formatter = LocalTimeFormatter.current
-    return if (LocalDensity.current.fontScale >= LargeText) {
-        period.toDisplayCompact(startDay, converter, provider, formatter)
-    } else {
-        period.toDisplayShort(startDay, converter, provider, formatter)
     }
 }
 

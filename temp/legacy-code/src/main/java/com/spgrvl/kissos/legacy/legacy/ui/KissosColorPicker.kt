@@ -34,7 +34,6 @@ import com.spgrvl.kissos.design.utils.densityScope
 import com.spgrvl.kissos.design.utils.thenIf
 import com.spgrvl.kissos.frp.test.TestingContext
 import com.spgrvl.kissos.legacy.frp.onScreenStart
-import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.ui.R
 import kotlinx.coroutines.launch
 
@@ -61,6 +60,17 @@ fun ColumnScope.KissosColorPicker(
 
     Spacer(Modifier.height(16.dp))
 
+    ColorRow(selectedColor = selectedColor, onColorSelected = onColorSelected)
+}
+
+/** All the colours, side by side. */
+@Suppress("ParameterNaming")
+@Composable
+fun ColorRow(
+    selectedColor: Color,
+    onColorSelected: (Color) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val kissosColors = (KISSOS_COLOR_PICKER_COLORS_FREE + KISSOS_COLOR_PICKER_COLORS_PREMIUM)
         .map { KissosColor(color = it) }
 
@@ -84,10 +94,8 @@ fun ColumnScope.KissosColorPicker(
         }
     }
 
-    val navigation = navigation()
-
     LazyRow(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         state = listState

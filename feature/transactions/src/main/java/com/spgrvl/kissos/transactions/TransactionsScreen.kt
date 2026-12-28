@@ -118,6 +118,11 @@ fun BoxWithConstraintsScope.TransactionsScreen(screen: TransactionsScreen) {
         }
     }
 
+    if (screen.isCategoryPage) {
+        CategoryDetails(screen = screen, state = uiState, onEvent = viewModel::onEvent)
+        return
+    }
+
     UI(
         screen = screen,
         period = uiState.period,
@@ -207,6 +212,10 @@ fun BoxWithConstraintsScope.TransactionsScreen(screen: TransactionsScreen) {
         choosePeriodModal = uiState.choosePeriodModal
     )
 }
+
+/** A category's own page, not the part of it that a report or a chart shows. */
+private val TransactionsScreen.isCategoryPage: Boolean
+    get() = categoryId != null && transactions.isEmpty() && unspecifiedCategory != true
 
 @Suppress("LongMethod", "LongParameterList")
 @Composable
@@ -517,7 +526,7 @@ private fun LazyListScope.choosePeriodModal(
 }
 
 @Composable
-private fun BoxWithConstraintsScope.DeleteModals(
+internal fun BoxWithConstraintsScope.DeleteModals(
     deleteModal1Visible: Boolean,
     setDeleteModal1Visible: (Boolean) -> Unit,
     account: Account?,

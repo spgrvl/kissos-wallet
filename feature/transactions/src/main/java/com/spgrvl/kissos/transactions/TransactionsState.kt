@@ -22,6 +22,8 @@ data class TransactionsState(
     val balanceBaseCurrency: Double?,
     val income: Double,
     val expenses: Double,
+    /** Everything spent in the period; null when it isn't needed. */
+    val totalExpenses: Double?,
     val initWithTransactions: Boolean,
     val treatTransfersAsIncomeExpense: Boolean,
     val history: ImmutableList<TransactionHistoryItem>,

@@ -943,4 +943,27 @@
     <string name="day_and_repeat">%1$s, %2$s</string>
     <string name="no_monthly_title">Τι πληρώνεις κάθε μήνα;</string>
     <string name="no_monthly_text">Βάλε το ενοίκιο, το ρεύμα ή μια συνδρομή και θα βλέπεις στην Αρχική τι έρχεται.</string>
+    <string name="which_order">Με ποια σειρά;</string>
+    <string name="sort_spent_most">Όπου ξοδεύεις περισσότερα</string>
+    <string name="sort_own_order">Δική σου σειρά</string>
+    <string name="order">Σειρά</string>
+    <string name="spent_total">Ξόδεψες %1$s</string>
+    <string name="received_total">Έλαβες %1$s</string>
+    <string name="categories_unused">Χωρίς κινήσεις σε αυτό το διάστημα</string>
+    <string name="icon">Εικονίδιο</string>
+    <string name="color">Χρώμα</string>
+    <string name="icon_gifts">Δώρα</string>
+    <string name="icon_coffee">Καφές</string>
+    <string name="icon_games">Παιχνίδια</string>
+    <string name="all_icons">Όλα</string>
+    <string name="transactions_waiting">Περιμένουν</string>
+    <string name="transactions_done">Κινήσεις</string>
+    <string name="no_transactions_in_category">Δεν υπάρχουν κινήσεις σε αυτή την κατηγορία για αυτό το διάστημα.</string>
+    <string name="part_of_spending">%1$s%% από όσα ξόδεψες συνολικά</string>
+    <string name="and_received">Και έλαβες %1$s</string>
+    <string name="received_in">Τον %1$s έλαβες</string>
+    <plurals name="expenses_without_category">
+        <item quantity="one">%d έξοδο χωρίς κατηγορία</item>
+        <item quantity="other">%d έξοδα χωρίς κατηγορία</item>
+    </plurals>
 </resources>

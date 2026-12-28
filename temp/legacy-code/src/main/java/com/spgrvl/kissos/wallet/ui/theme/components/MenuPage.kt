@@ -78,7 +78,11 @@ fun MenuSection(text: String, modifier: Modifier = Modifier, spaceAbove: Dp = 24
             .padding(start = 24.dp, end = 24.dp, top = spaceAbove, bottom = 4.dp)
             .semantics { heading() },
         text = text,
-        style = UI.typo.b2.style(color = secondaryTextColor, fontWeight = FontWeight.Bold)
+        // The other font draws digits at different heights
+        style = (if (text.any { it.isDigit() }) UI.typo.nB2 else UI.typo.b2).style(
+            color = secondaryTextColor,
+            fontWeight = FontWeight.Bold,
+        )
     )
 }
 

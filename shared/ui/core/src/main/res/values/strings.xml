@@ -945,4 +945,27 @@
     <string name="day_and_repeat">%1$s, %2$s</string>
     <string name="no_monthly_title">What do you pay every month?</string>
     <string name="no_monthly_text">Add your rent, electricity or a subscription, and Home will show you what’s coming.</string>
+    <string name="which_order">In what order?</string>
+    <string name="sort_spent_most">Where you spend the most</string>
+    <string name="sort_own_order">Your own order</string>
+    <string name="order">Order</string>
+    <string name="spent_total">You spent %1$s</string>
+    <string name="received_total">You received %1$s</string>
+    <string name="categories_unused">Not used in this period</string>
+    <string name="icon">Icon</string>
+    <string name="color">Color</string>
+    <string name="icon_gifts">Gifts</string>
+    <string name="icon_coffee">Coffee</string>
+    <string name="icon_games">Games</string>
+    <string name="all_icons">All</string>
+    <string name="transactions_waiting">Coming up</string>
+    <string name="transactions_done">Transactions</string>
+    <string name="no_transactions_in_category">Nothing in this category for this period.</string>
+    <string name="part_of_spending">%1$s%% of everything you spent</string>
+    <string name="and_received">And you received %1$s</string>
+    <string name="received_in">In %1$s you received</string>
+    <plurals name="expenses_without_category">
+        <item quantity="one">%d expense without a category</item>
+        <item quantity="other">%d expenses without a category</item>
+    </plurals>
 </resources>
