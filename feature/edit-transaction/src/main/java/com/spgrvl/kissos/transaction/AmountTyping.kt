@@ -18,6 +18,9 @@ internal object AmountTyping {
         else -> amount.format(currency)
     }
 
+    /** A calculation can end below zero, which isn't an amount. */
+    fun calculated(result: Double, currency: String): String = start(result.coerceIn(0.0, MAX), currency)
+
     fun digit(amount: String, digit: String, currency: String): String = formatInputAmount(
         currency = currency,
         amount = amount,

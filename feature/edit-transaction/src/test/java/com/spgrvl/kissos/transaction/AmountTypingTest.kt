@@ -69,4 +69,12 @@ class AmountTypingTest {
         AmountTyping.start(23.5, "EUR") shouldBe "23,50"
         AmountTyping.start(2305.0, "EUR") shouldBe "2.305"
     }
+
+    @Test
+    fun `a calculated amount is one that can be typed`() {
+        AmountTyping.value(AmountTyping.calculated(12.5 + 7.4, "EUR")) shouldBe 19.9
+        AmountTyping.value(AmountTyping.calculated(10.0 / 3, "EUR")) shouldBe 3.33
+        AmountTyping.calculated(5.0 - 8.0, "EUR") shouldBe ""
+        AmountTyping.value(AmountTyping.calculated(1e12, "EUR")) shouldBe 999_999_999.0
+    }
 }
