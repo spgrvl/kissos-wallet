@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.notkamui.keval.Keval
 import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.legacy.KissosWalletPreview
@@ -29,11 +30,10 @@ import com.spgrvl.kissos.legacy.utils.localDecimalSeparator
 import com.spgrvl.kissos.legacy.utils.normalizeExpression
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.ui.theme.Gray
-import com.spgrvl.kissos.wallet.ui.theme.Red
+import com.spgrvl.kissos.wallet.ui.theme.components.KeypadKey
+import com.spgrvl.kissos.wallet.ui.theme.components.SheetMainButton
 import com.spgrvl.kissos.wallet.ui.theme.modal.KissosModal
-import com.spgrvl.kissos.wallet.ui.theme.modal.ModalSet
 import com.spgrvl.kissos.wallet.ui.theme.modal.ModalTitle
-import com.notkamui.keval.Keval
 import java.util.UUID
 
 @SuppressLint("ComposeModifierMissing")
@@ -56,15 +56,17 @@ fun BoxWithConstraintsScope.CalculatorModal(
         visible = visible,
         dismiss = dismiss,
         PrimaryAction = {
-            ModalSet(
-                modifier = Modifier.testTag("calc_set")
-            ) {
-                val result = calculate(expression)
-                if (result != null) {
-                    onCalculation(result)
-                    dismiss()
-                }
-            }
+            SheetMainButton(
+                text = stringResource(R.string.set),
+                onClick = {
+                    val result = calculate(expression)
+                    if (result != null) {
+                        onCalculation(result)
+                        dismiss()
+                    }
+                },
+                modifier = Modifier.testTag("calc_set"),
+            )
         }
     ) {
         Spacer(Modifier.height(32.dp))
@@ -91,69 +93,84 @@ fun BoxWithConstraintsScope.CalculatorModal(
         AmountKeyboard(
             forCalculator = true,
             ZeroRow = {
-                KeypadCircleButton(
+                KeypadKey(
                     text = "C",
-                    textColor = Red,
-                    testTag = "key_C"
-                ) {
-                    expression = ""
-                }
+                    modifier = Modifier.weight(1f).testTag("key_C"),
+                    isAction = true,
+                    onClick = {
+                        expression = ""
+                    }
+                )
 
-                KeypadCircleButton(
+                KeypadKey(
                     text = "(",
-                    testTag = "key_("
-                ) {
-                    expression += "("
-                }
+                    modifier = Modifier.weight(1f).testTag("key_("),
+                    isAction = true,
+                    onClick = {
+                        expression += "("
+                    }
+                )
 
-                KeypadCircleButton(
+                KeypadKey(
                     text = ")",
-                    testTag = "key_)"
-                ) {
-                    expression += ")"
-                }
+                    modifier = Modifier.weight(1f).testTag("key_)"),
+                    isAction = true,
+                    onClick = {
+                        expression += ")"
+                    }
+                )
 
-                KeypadCircleButton(
+                KeypadKey(
                     text = "÷",
-                    testTag = "key_/"
-                ) {
-                    expression = handleOperator(expression, "÷")
-                }
+                    modifier = Modifier.weight(1f).testTag("key_/"),
+                    isAction = true,
+                    onClick = {
+                        expression = handleOperator(expression, "÷")
+                    }
+                )
             },
             FirstRowExtra = {
-                KeypadCircleButton(
+                KeypadKey(
                     text = "×",
-                    testTag = "key_*"
-                ) {
-                    expression = handleOperator(expression, "×")
-                }
+                    modifier = Modifier.weight(1f).testTag("key_*"),
+                    isAction = true,
+                    onClick = {
+                        expression = handleOperator(expression, "×")
+                    }
+                )
             },
             SecondRowExtra = {
-                KeypadCircleButton(
+                KeypadKey(
                     text = "−",
-                    testTag = "key_-"
-                ) {
-                    expression = handleOperator(expression, "−")
-                }
+                    modifier = Modifier.weight(1f).testTag("key_-"),
+                    isAction = true,
+                    onClick = {
+                        expression = handleOperator(expression, "−")
+                    }
+                )
             },
             ThirdRowExtra = {
-                KeypadCircleButton(
+                KeypadKey(
                     text = "+",
-                    testTag = "key_+"
-                ) {
-                    expression = handleOperator(expression, "+")
-                }
+                    modifier = Modifier.weight(1f).testTag("key_+"),
+                    isAction = true,
+                    onClick = {
+                        expression = handleOperator(expression, "+")
+                    }
+                )
             },
             FourthRowExtra = {
-                KeypadCircleButton(
+                KeypadKey(
                     text = "=",
-                    testTag = "key_="
-                ) {
-                    val result = calculate(expression)
-                    if (result != null) {
-                        expression = result.format(currency)
+                    modifier = Modifier.weight(1f).testTag("key_="),
+                    isAction = true,
+                    onClick = {
+                        val result = calculate(expression)
+                        if (result != null) {
+                            expression = result.format(currency)
+                        }
                     }
-                }
+                )
             },
 
             onNumberPressed = {

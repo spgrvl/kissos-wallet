@@ -1,24 +1,17 @@
 package com.spgrvl.kissos.wallet.ui.theme.modal.edit
 
-import com.spgrvl.kissos.wallet.ui.theme.wallet.MoneyTexts
 import android.annotation.SuppressLint
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,19 +19,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.domain.di.FeaturesEntryPoint
@@ -52,11 +40,13 @@ import com.spgrvl.kissos.legacy.utils.hideKeyboard
 import com.spgrvl.kissos.legacy.utils.localDecimalSeparator
 import com.spgrvl.kissos.legacy.utils.onScreenStart
 import com.spgrvl.kissos.ui.R
-import com.spgrvl.kissos.wallet.ui.theme.Red
-import com.spgrvl.kissos.wallet.ui.theme.components.KissosIcon
+import com.spgrvl.kissos.wallet.ui.theme.components.IconChip
+import com.spgrvl.kissos.wallet.ui.theme.components.KeypadIconKey
+import com.spgrvl.kissos.wallet.ui.theme.components.KeypadKey
+import com.spgrvl.kissos.wallet.ui.theme.components.SheetMainButton
 import com.spgrvl.kissos.wallet.ui.theme.modal.KissosModal
-import com.spgrvl.kissos.wallet.ui.theme.modal.ModalPositiveButton
 import com.spgrvl.kissos.wallet.ui.theme.modal.modalPreviewActionRowHeight
+import com.spgrvl.kissos.wallet.ui.theme.wallet.MoneyTexts
 import dagger.hilt.android.EntryPointAccessors
 import java.util.UUID
 import kotlin.math.truncate
@@ -98,42 +88,25 @@ fun BoxWithConstraintsScope.AmountModal(
         visible = visible,
         dismiss = dismiss,
         PrimaryAction = {
-            KissosIcon(
-                modifier = circleButtonModifier(
-                    size = 52.dp,
-                    onClick = {
-                        calculatorModalVisible = true
-                    }
-                )
-                    .testTag("btn_calculator")
-                    .padding(all = 4.dp),
-                icon = R.drawable.ic_custom_calculator_m,
-                tint = UI.colors.pureInverse
-            )
-
-            Spacer(Modifier.width(16.dp))
-
-            ModalPositiveButton(
+            SheetMainButton(
                 text = stringResource(R.string.enter),
-                iconStart = R.drawable.ic_check
-            ) {
-                try {
-                    onAmountChanged(amount.amountToDouble())
-                    dismiss()
-                } catch (e: Exception) {
-                    e.printStackTrace()
+                onClick = {
+                    try {
+                        onAmountChanged(amount.amountToDouble())
+                        dismiss()
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                    }
                 }
-            }
+            )
         },
         SecondaryActions = {
             if (showPlusMinus) {
                 Row {
                     Spacer(modifier = Modifier.width(24.dp))
-                    KeypadCircleButton(
+                    KeypadKey(
                         text = "+/-",
-                        testTag = "plus_minus",
-                        fontSize = 22.sp,
-                        btnSize = 52.dp,
+                        modifier = Modifier.width(72.dp).testTag("plus_minus"),
                         onClick = {
                             when {
                                 amount.firstOrNull() == '-' -> {
@@ -164,7 +137,16 @@ fun BoxWithConstraintsScope.AmountModal(
             currency = currency
         )
 
-        Spacer(Modifier.height(10.dp))
+        IconChip(
+            icon = R.drawable.ic_custom_calculator_m,
+            text = stringResource(R.string.calculator),
+            onClick = { calculatorModalVisible = true },
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .testTag("btn_calculator"),
+        )
+
+        Spacer(Modifier.height(16.dp))
 
         AmountInput(
             currency = currency,
@@ -229,7 +211,6 @@ fun AmountInput(
     var firstInput by remember { mutableStateOf(true) }
 
     AmountKeyboard(
-        horizontalPadding = 40.dp,
         forCalculator = false,
         onNumberPressed = {
             if (firstInput) {
@@ -298,18 +279,13 @@ private fun formatNumber(number: String): String? {
     return null
 }
 
-@SuppressLint(
-    "ComposeContentEmitterReturningValues",
-    "ComposeMultipleContentEmitters",
-    "ComposeModifierMissing",
-)
+@SuppressLint("ComposeModifierMissing")
 @Suppress("ParameterNaming")
 @Composable
 fun AmountKeyboard(
     forCalculator: Boolean,
     onNumberPressed: (String) -> Unit,
     onDecimalPoint: () -> Unit,
-    horizontalPadding: Dp = 0.dp,
     ZeroRow: (@Composable RowScope.() -> Unit)? = null,
     FirstRowExtra: (@Composable RowScope.() -> Unit)? = null,
     SecondRowExtra: (@Composable RowScope.() -> Unit)? = null,
@@ -349,142 +325,57 @@ fun AmountKeyboard(
         )
     }
 
-    if (ZeroRow != null) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = horizontalPadding),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceEvenly
-        ) {
-            ZeroRow.invoke(this)
-        }
-
-        Spacer(Modifier.height(8.dp))
-    }
-
-    // Loop through the rows to create CircleNumberButtons
-    countButtonValues.forEachIndexed { rowIndex, rowNumbers ->
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = horizontalPadding),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceEvenly
-        ) {
-            rowNumbers.forEach { num ->
-                CircleNumberButton(
-                    forCalculator = forCalculator,
-                    value = num,
-                    onNumberPressed = onNumberPressed
-                )
-            }
-
-            when (rowIndex) {
-                0 -> FirstRowExtra?.invoke(this)
-                1 -> SecondRowExtra?.invoke(this)
-                2 -> ThirdRowExtra?.invoke(this)
-            }
-        }
-
-        Spacer(Modifier.height(8.dp))
-    }
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = horizontalPadding),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceEvenly
+    val tagPrefix = if (forCalculator) "calc_key_" else "key_"
+    Column(
+        modifier = Modifier.padding(horizontal = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        KeypadCircleButton(
-            text = localDecimalSeparator(),
-            testTag = if (forCalculator) {
-                "calc_key_decimal_separator"
-            } else {
-                "key_decimal_separator"
+        if (ZeroRow != null) KeysRow(ZeroRow)
+        countButtonValues.forEachIndexed { rowIndex, rowNumbers ->
+            KeysRow {
+                rowNumbers.forEach { digit ->
+                    KeypadKey(
+                        text = digit,
+                        onClick = { onNumberPressed(digit) },
+                        modifier = Modifier.weight(1f).testTag("$tagPrefix$digit"),
+                    )
+                }
+                when (rowIndex) {
+                    0 -> FirstRowExtra?.invoke(this)
+                    1 -> SecondRowExtra?.invoke(this)
+                    2 -> ThirdRowExtra?.invoke(this)
+                }
             }
-        ) {
-            onDecimalPoint()
         }
-
-        CircleNumberButton(
-            forCalculator = forCalculator,
-            value = "0",
-            onNumberPressed = onNumberPressed
-        )
-
-        KissosIcon(
-            modifier = circleButtonModifier(onClick = onBackspace)
-                .padding(all = 24.dp)
-                .testTag("key_del"),
-            icon = R.drawable.ic_backspace,
-            tint = Red
-        )
-
-        FourthRowExtra?.invoke(this)
+        KeysRow {
+            KeypadKey(
+                text = localDecimalSeparator(),
+                onClick = onDecimalPoint,
+                modifier = Modifier.weight(1f).testTag("${tagPrefix}decimal_separator"),
+            )
+            KeypadKey(
+                text = "0",
+                onClick = { onNumberPressed("0") },
+                modifier = Modifier.weight(1f).testTag("${tagPrefix}0"),
+            )
+            KeypadIconKey(
+                icon = R.drawable.ic_backspace,
+                description = stringResource(R.string.backspace),
+                onClick = onBackspace,
+                modifier = Modifier.weight(1f).testTag("key_del"),
+            )
+            FourthRowExtra?.invoke(this)
+        }
     }
 }
 
 @Composable
-@Suppress("ParameterNaming")
-fun CircleNumberButton(
-    forCalculator: Boolean,
-    value: String,
-    onNumberPressed: (String) -> Unit,
-) {
-    KeypadCircleButton(
-        text = value,
-        testTag = if (forCalculator) {
-            "calc_key_$value"
-        } else {
-            "key_$value"
-        },
-        onClick = {
-            onNumberPressed(value)
-        }
+private fun KeysRow(keys: @Composable RowScope.() -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        content = keys,
     )
-}
-
-@SuppressLint("ComposeModifierMissing")
-@Composable
-fun KeypadCircleButton(
-    text: String,
-    testTag: String,
-    textColor: Color = UI.colors.pureInverse,
-    fontSize: TextUnit = 32.sp,
-    btnSize: Dp = 80.dp,
-    onClick: () -> Unit,
-) {
-    Text(
-        modifier = circleButtonModifier(size = btnSize, onClick = onClick)
-            .testTag(testTag),
-        text = text,
-        fontSize = fontSize,
-        style = UI.typo.nH2.style(
-            color = textColor,
-            fontWeight = FontWeight.Bold
-        ).copy(
-            textAlign = TextAlign.Center
-        )
-    )
-}
-
-@SuppressLint("ComposableModifierFactory", "ModifierFactoryExtensionFunction")
-@Composable
-private fun circleButtonModifier(
-    size: Dp = 80.dp,
-    onClick: () -> Unit,
-): Modifier {
-    return Modifier
-        .size(size)
-        .clip(CircleShape)
-        .clickable(
-            onClick = onClick
-        )
-        .background(UI.colors.pure, UI.shapes.rFull)
-        .border(2.dp, UI.colors.medium, UI.shapes.rFull)
-        .wrapContentHeight()
 }
 
 @Preview

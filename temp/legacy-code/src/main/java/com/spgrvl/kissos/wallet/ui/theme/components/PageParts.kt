@@ -1,18 +1,31 @@
 package com.spgrvl.kissos.wallet.ui.theme.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -22,6 +35,8 @@ import androidx.compose.ui.unit.sp
 import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.wallet.ui.theme.White
+
+private const val ChipAlpha = 0.14f
 
 /** The one thing most people do on the page. */
 @Composable
@@ -101,4 +116,45 @@ fun PageTitle(text: String, modifier: Modifier = Modifier) {
         text = text,
         style = UI.typo.h2.style(fontWeight = FontWeight.Black)
     )
+}
+
+/** A small button for a choice or a tool, which shows what is chosen. */
+@Composable
+fun IconChip(@DrawableRes icon: Int, text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(16.dp))
+            .background(UI.colors.primary.copy(alpha = ChipAlpha))
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            modifier = Modifier.size(20.dp),
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = UI.colors.pureInverse,
+        )
+        Text(
+            modifier = Modifier.weight(1f, fill = false),
+            text = text,
+            style = UI.typo.nB2.style(fontWeight = FontWeight.Bold)
+        )
+    }
+}
+
+/** [MainButton] for the bottom of a sheet, beside its close button. */
+@Composable
+fun SheetMainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Button(
+        modifier = modifier.heightIn(min = 52.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = UI.colors.primary, contentColor = White),
+        contentPadding = PaddingValues(horizontal = 28.dp, vertical = 10.dp),
+        onClick = onClick,
+    ) {
+        ButtonText(text, White)
+    }
 }
