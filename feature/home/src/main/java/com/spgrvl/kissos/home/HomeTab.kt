@@ -287,7 +287,15 @@ fun HomeLazyColumn(
             insteadOfHistory = if (showAll) {
                 null
             } else {
-                { latestTransactions(history = history, baseData = baseData, onShowAll = onShowAll) }
+                {
+                    latestTransactions(
+                        history = history,
+                        baseData = baseData,
+                        // The balance's row has its own space
+                        spaceAbove = if (showBalance && customerJourneyCards.isEmpty()) 8.dp else 20.dp,
+                        onShowAll = onShowAll,
+                    )
+                }
             },
             // Keeps the last row above the bottom bar and its button
             lastItemSpacer = 140.dp,

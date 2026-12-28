@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
@@ -71,17 +72,17 @@ fun MenuPage(
 
 /** The name of a group of rows. */
 @Composable
-fun MenuSection(text: String, modifier: Modifier = Modifier) {
+fun MenuSection(text: String, modifier: Modifier = Modifier, spaceAbove: Dp = 24.dp) {
     Text(
         modifier = modifier
-            .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 4.dp)
+            .padding(start = 24.dp, end = 24.dp, top = spaceAbove, bottom = 4.dp)
             .semantics { heading() },
         text = text,
         style = UI.typo.b2.style(color = secondaryTextColor, fontWeight = FontWeight.Bold)
     )
 }
 
-/** Picks one of a few options; picking one closes it. */
+/** Picks one of a few options; picking one closes it. [more] goes under them, e.g. to add one. */
 @Composable
 fun <T> ChoiceDialog(
     title: String,
@@ -89,6 +90,7 @@ fun <T> ChoiceDialog(
     selected: T,
     name: @Composable (T) -> String,
     onDismiss: () -> Unit,
+    more: @Composable () -> Unit = {},
     onPick: (T) -> Unit,
 ) {
     AlertDialog(
@@ -113,6 +115,7 @@ fun <T> ChoiceDialog(
                         Text(name(option))
                     }
                 }
+                more()
             }
         },
         confirmButton = {

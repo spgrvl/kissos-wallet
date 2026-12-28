@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.spgrvl.kissos.base.legacy.Transaction
 import com.spgrvl.kissos.base.legacy.TransactionHistoryItem
@@ -48,12 +49,13 @@ private const val LargeText = 1.3f
 internal fun LazyListScope.latestTransactions(
     history: List<TransactionHistoryItem>,
     baseData: AppBaseData,
+    spaceAbove: Dp,
     onShowAll: () -> Unit,
 ) {
     val transactions = history.filterIsInstance<Transaction>()
     if (transactions.isEmpty()) return
 
-    item { MenuSection(stringResource(R.string.latest_transactions)) }
+    item { MenuSection(stringResource(R.string.latest_transactions), spaceAbove = spaceAbove) }
     items(items = transactions.take(LatestShown), key = { it.id.toString() }) {
         LatestRow(transaction = it, baseData = baseData)
     }

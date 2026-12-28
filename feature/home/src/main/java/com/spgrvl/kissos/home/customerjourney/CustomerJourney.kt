@@ -50,10 +50,6 @@ fun CustomerJourney(
     if (LocalContext.current is RootScreen) {
         val rootScreen = rootScreen()
 
-        if (customerJourneyCards.isNotEmpty()) {
-            Spacer(Modifier.height(12.dp))
-        }
-
         // More at once would push the transactions off the screen; the next ones come after these
         for (card in customerJourneyCards.take(CardsShown)) {
             Spacer(Modifier.height(12.dp))
