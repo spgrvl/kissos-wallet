@@ -38,6 +38,7 @@ import javax.inject.Inject
 
 /** Payments are made three years ahead, so this finds them all. */
 private const val DaysAhead = 4_000L
+private val EveryMonth = Repeat(every = 1, type = IntervalType.MONTH)
 
 @Stable
 @HiltViewModel
@@ -57,6 +58,7 @@ class PlannedPaymentsViewModel @Inject constructor(
             currency = "",
             monthlyExpenses = 0.0,
             monthlyIncome = 0.0,
+            isAverage = false,
             waiting = persistentListOf(),
             thisMonth = persistentListOf(),
             nextMonth = persistentListOf(),
@@ -123,6 +125,7 @@ class PlannedPaymentsViewModel @Inject constructor(
             currency = currency,
             monthlyExpenses = ioThread { plannedPaymentsLogic.recurringExpenses() },
             monthlyIncome = ioThread { plannedPaymentsLogic.recurringIncome() },
+            isAverage = rules.any { !it.oneTime && it.repeat() != EveryMonth },
             waiting = waiting.map { transaction ->
                 WaitingPayment(
                     payment = source.payment(transaction, rules.find { it.id == transaction.recurringRuleId }),

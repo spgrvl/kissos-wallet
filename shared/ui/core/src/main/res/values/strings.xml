@@ -940,7 +940,7 @@
     <string name="planned_waiting">Waiting for you</string>
     <string name="monthly_you_pay">Every month you pay</string>
     <string name="monthly_you_receive">Every month you receive</string>
-    <string name="monthly_on_average">On average, yearly ones included</string>
+    <string name="monthly_on_average">On average</string>
     <string name="monthly_and_receive">And you receive %1$s</string>
     <string name="day_and_repeat">%1$s, %2$s</string>
     <string name="no_monthly_title">What do you pay every month?</string>

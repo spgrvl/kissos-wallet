@@ -9,6 +9,7 @@ import com.spgrvl.kissos.base.legacy.SharedPrefs
 import com.spgrvl.kissos.base.legacy.Theme
 import com.spgrvl.kissos.base.legacy.stringRes
 import com.spgrvl.kissos.base.model.TransactionType
+import com.spgrvl.kissos.base.time.TimeProvider
 import com.spgrvl.kissos.data.db.dao.read.SettingsDao
 import com.spgrvl.kissos.data.receipt.ReceiptCode
 import com.spgrvl.kissos.data.repository.LegalRepository
@@ -23,6 +24,7 @@ import com.spgrvl.kissos.navigation.MainScreen
 import com.spgrvl.kissos.navigation.Navigation
 import com.spgrvl.kissos.navigation.OnboardingScreen
 import com.spgrvl.kissos.ui.R
+import com.spgrvl.kissos.wallet.domain.deprecated.logic.PlannedPaymentsGenerator
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.notification.TransactionReminderLogic
 import com.spgrvl.kissos.wallet.migrations.MigrationsManager
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -48,6 +50,8 @@ class RootViewModel @Inject constructor(
     private val receiptLookupScheduler: ReceiptLookupScheduler,
     private val migrationsManager: MigrationsManager,
     private val legalRepo: LegalRepository,
+    private val plannedPaymentsGenerator: PlannedPaymentsGenerator,
+    private val timeProvider: TimeProvider,
 ) : ViewModel() {
 
     companion object {
@@ -109,6 +113,7 @@ class RootViewModel @Inject constructor(
 
         viewModelScope.launch {
             migrationsManager.executeMigrations()
+            ioThread { plannedPaymentsGenerator.addMore(timeProvider.utcNow()) }
         }
     }
 

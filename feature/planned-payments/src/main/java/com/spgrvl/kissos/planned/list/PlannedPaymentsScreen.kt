@@ -161,7 +161,7 @@ private fun MonthlyCard(state: PlannedPaymentsScreenState) {
             ),
             style = UI.typo.nH2.style(color = White, fontWeight = FontWeight.ExtraBold)
         )
-        CardText(stringResource(R.string.monthly_on_average))
+        if (state.isAverage) CardText(stringResource(R.string.monthly_on_average))
         if (!paysNothing && state.monthlyIncome > 0) {
             CardText(
                 stringResource(
@@ -399,6 +399,7 @@ internal fun PlannedPaymentsUiTest(isEmpty: Boolean, dark: Boolean) {
                 currency = "EUR",
                 monthlyExpenses = if (isEmpty) 0.0 else example.rent.amount,
                 monthlyIncome = if (isEmpty) 0.0 else example.salary.amount,
+                isAverage = !isEmpty,
                 waiting = if (isEmpty) persistentListOf() else persistentListOf(WaitingPayment(example.power, power)),
                 thisMonth = if (isEmpty) none else persistentListOf(example.rent),
                 nextMonth = if (isEmpty) none else persistentListOf(example.phone, example.salary),

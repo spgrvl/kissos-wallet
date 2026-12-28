@@ -55,6 +55,30 @@ class PlannedPaymentDatesTest {
         rule("2027-01-05").firstDateFrom(noon("2026-04-06")) shouldBe noon("2027-01-05")
     }
 
+    @Test
+    fun `more are added before they run out`() {
+        val daily = rule("2026-01-05", type = IntervalType.DAY)
+        val made = daily.dueDates(noon("2026-01-05"))
+        daily.moreDueDates(made, now = noon("2026-01-06")) shouldBe emptyList()
+        // The last one made is on 17 March
+        val more = daily.moreDueDates(made, now = noon("2026-02-20"))
+        more.first() shouldBe noon("2026-03-18")
+        more shouldHaveSize 71
+
+        val monthly = rule("2026-01-31")
+        val months = monthly.dueDates(noon("2026-01-31"))
+        monthly.moreDueDates(months, now = noon("2027-06-01")) shouldBe emptyList()
+        monthly.moreDueDates(months, now = noon("2028-06-01")).first() shouldBe noon("2029-01-31")
+    }
+
+    @Test
+    fun `one that ran out goes on from now`() {
+        rule("2026-01-05", type = IntervalType.DAY).moreDueDates(emptyList(), now = noon("2026-08-01"))
+            .first() shouldBe noon("2026-08-01")
+        rule("2026-01-05").copy(oneTime = true)
+            .moreDueDates(emptyList(), now = noon("2026-08-01")) shouldBe emptyList()
+    }
+
     private fun PlannedPaymentRule.days(next: String): List<String> =
         dueDates(noon(next)).take(3).map { it.toString().substringBefore('T') }
 

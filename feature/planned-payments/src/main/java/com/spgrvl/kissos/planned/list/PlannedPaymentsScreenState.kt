@@ -16,6 +16,8 @@ data class PlannedPaymentsScreenState(
     val currency: String,
     val monthlyExpenses: Double,
     val monthlyIncome: Double,
+    /** Some repeat, but not every month. */
+    val isAverage: Boolean,
     /** Due today or earlier, and not paid. */
     val waiting: ImmutableList<WaitingPayment>,
     val thisMonth: ImmutableList<PlannedPayment>,

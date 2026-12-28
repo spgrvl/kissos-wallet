@@ -938,7 +938,7 @@
     <string name="planned_waiting">Περιμένουν</string>
     <string name="monthly_you_pay">Κάθε μήνα πληρώνεις</string>
     <string name="monthly_you_receive">Κάθε μήνα λαμβάνεις</string>
-    <string name="monthly_on_average">Κατά μέσο όρο, μαζί με τις ετήσιες</string>
+    <string name="monthly_on_average">Κατά μέσο όρο</string>
     <string name="monthly_and_receive">Και λαμβάνεις %1$s</string>
     <string name="day_and_repeat">%1$s, %2$s</string>
     <string name="no_monthly_title">Τι πληρώνεις κάθε μήνα;</string>

@@ -1,12 +1,17 @@
 package com.spgrvl.kissos.wallet.domain.deprecated.logic
 
 import com.spgrvl.kissos.base.legacy.Transaction
+import com.spgrvl.kissos.data.db.dao.read.PlannedPaymentRuleDao
+import com.spgrvl.kissos.data.db.dao.read.TransactionDao
 import com.spgrvl.kissos.data.model.IntervalType
 import com.spgrvl.kissos.data.repository.TransactionRepository
 import com.spgrvl.kissos.data.repository.mapper.TransactionMapper
 import com.spgrvl.kissos.legacy.datamodel.PlannedPaymentRule
 import com.spgrvl.kissos.legacy.datamodel.temp.toDomain
+import com.spgrvl.kissos.legacy.datamodel.temp.toLegacyDomain
 import com.spgrvl.kissos.legacy.incrementDate
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import javax.inject.Inject
@@ -14,6 +19,11 @@ import javax.inject.Inject
 private const val GeneratedInstancesLimit = 72
 private const val GeneratedSeconds = 94_608_000L
 private const val DaysMonthsDiffer = 3L
+private const val EnoughInstances = 36
+private const val EnoughDays = 365L
+
+/** Editing a payment and adding more of it don't mix. */
+private val generating = Mutex()
 
 /**
  * When it's paid, from the [next] payment on. The later ones follow the rule's start, so that something paid on the
@@ -48,16 +58,45 @@ fun PlannedPaymentRule.firstDateFrom(now: Instant): Instant? {
         .first { it >= now }
 }
 
+/** The ones to add so that it never runs out, when its [waiting] payments, those that haven't happened yet, are few. */
+internal fun PlannedPaymentRule.moreDueDates(waiting: List<Instant>, now: Instant): List<Instant> {
+    val repeats = !oneTime && intervalType != null && (intervalN ?: 0) > 0
+    val last = waiting.maxOrNull()
+    return when {
+        !repeats -> emptyList()
+        last == null -> firstDateFrom(now)?.let(::dueDates).orEmpty()
+        waiting.count { it > now } >= EnoughInstances -> emptyList()
+        last > now.plus(EnoughDays, ChronoUnit.DAYS) -> emptyList()
+        else -> dueDates(last).drop(1)
+    }
+}
+
 class PlannedPaymentsGenerator @Inject constructor(
     private val transactionMapper: TransactionMapper,
-    private val transactionRepository: TransactionRepository
+    private val transactionRepository: TransactionRepository,
+    private val transactionDao: TransactionDao,
+    private val plannedPaymentRuleDao: PlannedPaymentRuleDao,
 ) {
     /** Makes the payments that haven't happened yet again, starting with the [next] one. */
     suspend fun generate(rule: PlannedPaymentRule, next: Instant) {
-        transactionRepository.deletedByRecurringRuleIdAndNoDateTime(
-            recurringRuleId = rule.id
-        )
-        rule.dueDates(next).forEach { generateTransaction(rule = rule, dueDate = it) }
+        generating.withLock {
+            transactionRepository.deletedByRecurringRuleIdAndNoDateTime(
+                recurringRuleId = rule.id
+            )
+            rule.dueDates(next).forEach { generateTransaction(rule = rule, dueDate = it) }
+        }
+    }
+
+    /** Only some payments are made at a time: adds the later ones before those run out. */
+    suspend fun addMore(now: Instant) {
+        generating.withLock {
+            plannedPaymentRuleDao.findAll().map { it.toLegacyDomain() }.forEach { rule ->
+                val waiting = transactionDao.findAllByRecurringRuleId(rule.id)
+                    .filter { it.dateTime == null }
+                    .mapNotNull { it.dueDate }
+                rule.moreDueDates(waiting, now).forEach { generateTransaction(rule = rule, dueDate = it) }
+            }
+        }
     }
 
     private suspend fun generateTransaction(rule: PlannedPaymentRule, dueDate: Instant) {
