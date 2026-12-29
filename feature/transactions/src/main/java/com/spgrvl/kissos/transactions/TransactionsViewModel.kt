@@ -622,6 +622,8 @@ class TransactionsViewModel @Inject constructor(
             categoryLogic.calculateUnspecifiedExpenses(range)
         }
 
+        totalExpenses.value = totalExpenses(range, emptySet())
+
         history.value = ioThread {
             categoryLogic.historyUnspecified(range).toImmutableList()
         }
@@ -649,6 +651,37 @@ class TransactionsViewModel @Inject constructor(
         }
 
         overdue.value = ioThread { categoryLogic.overdueUnspecifiedLegacy(range).toImmutableList() }
+    }
+
+    /** The ones without a category among the [transactions] of a report. */
+    private suspend fun initForUnspecifiedWithTransactions(transactions: List<Transaction>) {
+        initWithTransactions.value = true
+        val unspecified = transactions.filter {
+            it.categoryId == null && it.type != TransactionType.TRANSFER
+        }
+        val incomeExpense = calcTrnsIncomeExpenseAct(
+            LegacyCalcTrnsIncomeExpenseAct.Input(
+                transactions = unspecified,
+                accounts = accounts.value,
+                baseCurrency = baseCurrency.value
+            )
+        )
+        income.doubleValue = incomeExpense.income.toDouble()
+        expenses.doubleValue = incomeExpense.expense.toDouble()
+        balance.doubleValue = income.doubleValue - expenses.doubleValue
+        history.value = trnsWithDateDivsAct(
+            LegacyTrnsWithDateDivsAct.Input(
+                baseCurrency = baseCurrency.value,
+                transactions = unspecified
+            )
+        ).toImmutableList()
+        val waiting = unspecified.filter { it.dateTime == null }
+        val today = timeProvider.localDateNow()
+        val (late, next) = waiting.partition {
+            with(timeConverter) { it.dueDate?.toLocalDate()?.isBefore(today) == true }
+        }
+        overdue.value = late.toImmutableList()
+        upcoming.value = next.toImmutableList()
     }
 
     private suspend fun initForAccountTransfersCategory(
@@ -684,6 +717,8 @@ class TransactionsViewModel @Inject constructor(
         income.doubleValue = historyIncomeExpense.transferIncome.toDouble()
         expenses.doubleValue = historyIncomeExpense.transferExpense.toDouble()
         balance.doubleValue = income.doubleValue - expenses.doubleValue
+        overdue.value = persistentListOf()
+        upcoming.value = persistentListOf()
         history.value = trnsWithDateDivsAct(
             LegacyTrnsWithDateDivsAct.Input(
                 baseCurrency = baseCurrency.value,
@@ -695,6 +730,7 @@ class TransactionsViewModel @Inject constructor(
     private fun reset() {
         account.value = null
         category.value = null
+        totalExpenses.value = null
     }
 
     private fun setUpcomingExpanded(expanded: Boolean) {
@@ -892,6 +928,11 @@ class TransactionsViewModel @Inject constructor(
                         screen.accountIdFilterList,
                         screen.transactions
                     )
+                }
+
+                // The transfers of a report come with a category of their own
+                screen.isUncategorised && screen.transactions.isNotEmpty() -> {
+                    initForUnspecifiedWithTransactions(screen.transactions)
                 }
 
                 screen.unspecifiedCategory == true && screen.transactions.isNotEmpty() -> {

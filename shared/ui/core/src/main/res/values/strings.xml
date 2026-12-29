@@ -1013,4 +1013,5 @@
     <string name="tap_a_month">Tap a month to see it</string>
     <string name="where_money_went">Where it went</string>
     <string name="where_money_came_from">Where it came from</string>
+    <string name="nothing_uncategorised">Nothing without a category for this period.</string>
 </resources>

@@ -1,11 +1,15 @@
 package com.spgrvl.kissos.transactions
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -34,9 +38,11 @@ import com.spgrvl.kissos.data.model.CategoryId
 import com.spgrvl.kissos.data.model.primitive.ColorInt
 import com.spgrvl.kissos.data.model.primitive.IconAsset
 import com.spgrvl.kissos.data.model.primitive.NotBlankTrimmedString
+import com.spgrvl.kissos.design.api.LocalTimeConverter
 import com.spgrvl.kissos.design.api.LocalTimeProvider
 import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
+import com.spgrvl.kissos.design.utils.thenIf
 import com.spgrvl.kissos.legacy.KissosWalletPreview
 import com.spgrvl.kissos.legacy.data.AppBaseData
 import com.spgrvl.kissos.legacy.data.model.Month
@@ -47,9 +53,11 @@ import com.spgrvl.kissos.legacy.utils.horizontalSwipeListener
 import com.spgrvl.kissos.legacy.utils.rememberSwipeListenerState
 import com.spgrvl.kissos.navigation.EditTransactionScreen
 import com.spgrvl.kissos.navigation.TransactionsScreen
+import com.spgrvl.kissos.navigation.UncategorisedExpensesScreen
 import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.ui.CurrencyDisplay
 import com.spgrvl.kissos.ui.R
+import com.spgrvl.kissos.wallet.ui.theme.Gray
 import com.spgrvl.kissos.wallet.ui.theme.cardTextColor
 import com.spgrvl.kissos.wallet.ui.theme.components.ActionButton
 import com.spgrvl.kissos.wallet.ui.theme.components.ButtonsRow
@@ -81,7 +89,14 @@ private const val SwipeSensitivity = 150
 /** So that changing and deleting the category isn't under a very long list. */
 private const val FirstShown = 8
 
-/** What was spent or received in one category, and its transactions. */
+internal val TransactionsScreen.isUncategorised: Boolean
+    get() = categoryId == null && unspecifiedCategory == true
+
+/** A report's transfers between accounts, which are shown like a category. */
+private val TransactionsScreen.isTransfers: Boolean
+    get() = categoryId != null && unspecifiedCategory == true
+
+/** What was spent or received in one category, or without any, and its transactions. */
 @Composable
 internal fun BoxWithConstraintsScope.CategoryDetails(
     screen: TransactionsScreen,
@@ -94,17 +109,21 @@ internal fun BoxWithConstraintsScope.CategoryDetails(
     Column(
         Modifier
             .fillMaxSize()
-            .horizontalSwipeListener(
-                sensitivity = SwipeSensitivity,
-                state = swipe,
-                onSwipeLeft = { onEvent(TransactionsEvent.NextMonth(screen)) },
-                onSwipeRight = { onEvent(TransactionsEvent.PreviousMonth(screen)) },
-            )
+            .thenIf(!state.initWithTransactions) {
+                horizontalSwipeListener(
+                    sensitivity = SwipeSensitivity,
+                    state = swipe,
+                    onSwipeLeft = { onEvent(TransactionsEvent.NextMonth(screen)) },
+                    onSwipeRight = { onEvent(TransactionsEvent.PreviousMonth(screen)) },
+                )
+            }
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
         KissosToolbar(onBack = { nav.onBackPressed() }, paddingBottom = 8.dp)
-        val category = state.category ?: return@Column
+        val category = state.category
+        val isLoaded = state.baseCurrency.isNotBlank() && (category != null || screen.isUncategorised)
+        if (!isLoaded) return@Column
         CategoryContent(
             category = category,
             state = state,
@@ -112,6 +131,7 @@ internal fun BoxWithConstraintsScope.CategoryDetails(
             onPeriodClick = {
                 onEvent(TransactionsEvent.OnChoosePeriodModalData(ChoosePeriodModalData(period = state.period)))
             },
+            canChange = category != null && !screen.isTransfers,
             onEdit = { edited = CategoryModalData(category = category, autoFocusKeyboard = false) },
             onDelete = { onEvent(TransactionsEvent.OnDeleteModal1Visible(true)) },
             onSkipAll = { onEvent(TransactionsEvent.SetSkipAllModalVisible(true)) },
@@ -124,7 +144,7 @@ internal fun BoxWithConstraintsScope.CategoryDetails(
                     EditTransactionScreen(
                         initialTransactionId = null,
                         type = if (isIncome) TransactionType.INCOME else TransactionType.EXPENSE,
-                        categoryId = category.id.value,
+                        categoryId = category?.id?.value?.takeUnless { screen.isTransfers },
                     )
                 )
             },
@@ -164,17 +184,19 @@ internal fun BoxWithConstraintsScope.CategoryDetails(
 private val TransactionsState.isIncome: Boolean
     get() = income > 0 && expenses <= 0
 
+@Suppress("LongParameterList")
 @Composable
 private fun CategoryContent(
-    category: Category,
+    category: Category?,
     state: TransactionsState,
+    canChange: Boolean,
     onPeriodClick: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onSkipAll: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var showAll by rememberSaveable(category.id.value, state.period) { mutableStateOf(false) }
+    var showAll by rememberSaveable(category?.id?.value, state.period) { mutableStateOf(false) }
     val history = remember(state.history) { state.history.filterIsInstance<Transaction>() }
     val baseData = AppBaseData(
         baseCurrency = state.baseCurrency,
@@ -182,15 +204,17 @@ private fun CategoryContent(
         categories = state.categories,
     )
     LazyColumn(modifier.testTag("category_details")) {
-        item { PageTitle(category.name.value) }
+        item { PageTitle(category?.name?.value ?: stringResource(R.string.unspecified)) }
         item { TotalCard(category = category, state = state) }
         item {
-            Row(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
-                IconChip(
-                    icon = R.drawable.ic_vue_main_calendar,
-                    text = periodText(state.period),
-                    onClick = onPeriodClick,
-                    modifier = Modifier.testTag("category_period"),
+            // A report brings its own transactions, so there's no month to change
+            if (state.initWithTransactions) {
+                Spacer(Modifier.height(12.dp))
+            } else {
+                Tools(
+                    state = state,
+                    canSetCategories = category == null && state.expenses > 0,
+                    onPeriodClick = onPeriodClick,
                 )
             }
         }
@@ -201,7 +225,13 @@ private fun CategoryContent(
             baseData = baseData,
         )
         if (history.isEmpty()) {
-            item { PageText(stringResource(R.string.no_transactions_in_category)) }
+            item {
+                PageText(
+                    stringResource(
+                        if (category == null) R.string.nothing_uncategorised else R.string.no_transactions_in_category
+                    )
+                )
+            }
         }
         if (!showAll && history.size > FirstShown) {
             item {
@@ -213,6 +243,7 @@ private fun CategoryContent(
                 )
             }
         }
+        if (!canChange) return@LazyColumn
         item {
             ButtonsRow {
                 ActionButton(
@@ -230,6 +261,38 @@ private fun CategoryContent(
                     background = UI.colors.red.copy(alpha = DeleteAlpha),
                 )
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Tools(state: TransactionsState, canSetCategories: Boolean, onPeriodClick: () -> Unit) {
+    val nav = navigation()
+    val startDay = kissosWalletCtx().startDayOfMonth
+    val timeConverter = LocalTimeConverter.current
+    val timeProvider = LocalTimeProvider.current
+    FlowRow(
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        IconChip(
+            icon = R.drawable.ic_vue_main_calendar,
+            text = periodText(state.period),
+            onClick = onPeriodClick,
+            modifier = Modifier.testTag("category_period"),
+        )
+        if (canSetCategories) {
+            IconChip(
+                icon = R.drawable.ic_vue_money_tag,
+                text = stringResource(R.string.set_categories),
+                onClick = {
+                    val range = state.period.toRange(startDay, timeConverter, timeProvider)
+                    nav.navigateTo(UncategorisedExpensesScreen(from = range.from(), to = range.to()))
+                },
+                modifier = Modifier.testTag("set_categories"),
+            )
         }
     }
 }
@@ -258,9 +321,9 @@ private fun LazyListScope.rows(title: Int, transactions: List<Transaction>, base
 }
 
 @Composable
-private fun TotalCard(category: Category, state: TransactionsState) {
+private fun TotalCard(category: Category?, state: TransactionsState) {
     val context = LocalContext.current
-    val background = category.color.value.toComposeColor()
+    val background = category?.color?.value?.toComposeColor() ?: Gray
     val color = cardTextColor(background)
     val isIncome = state.isIncome
     val total = state.totalExpenses ?: 0.0
@@ -274,7 +337,13 @@ private fun TotalCard(category: Category, state: TransactionsState) {
         val line = @Composable { text: String ->
             Text(text = text, style = UI.typo.nB2.style(color = color, fontWeight = FontWeight.Medium))
         }
-        line(totalLabel(period = state.period, isIncome = isIncome))
+        line(
+            if (state.initWithTransactions) {
+                stringResource(if (isIncome) R.string.home_received else R.string.home_spent)
+            } else {
+                totalLabel(period = state.period, isIncome = isIncome)
+            }
+        )
         Text(
             modifier = Modifier.testTag("category_total"),
             text = CurrencyDisplay.money(context, if (isIncome) state.income else state.expenses, state.baseCurrency),
@@ -328,13 +397,25 @@ internal fun CategoryDetailsUiTest(dark: Boolean) {
     }
 }
 
+/** For screenshot tests. */
+@Composable
+internal fun UncategorisedUiTest(dark: Boolean) {
+    KissosWalletPreview(if (dark) Theme.DARK else Theme.LIGHT) {
+        CategoryDetails(
+            screen = TransactionsScreen(unspecifiedCategory = true),
+            state = previewState(category = null, account = Account(name = "Bank", color = 0)),
+            onEvent = {},
+        )
+    }
+}
+
 private const val PreviewColor = 0xFF12B880
 private const val PreviewSpent = 31.55
 private const val PreviewExpense = 23.15
 private const val PreviewMonth = 12
 private const val PreviewTotal = 90.0
 
-internal fun previewState(category: Category, account: Account): TransactionsState {
+internal fun previewState(category: Category?, account: Account): TransactionsState {
     val none: ImmutableList<Transaction> = persistentListOf()
     return TransactionsState(
         period = TimePeriod(
@@ -343,7 +424,7 @@ internal fun previewState(category: Category, account: Account): TransactionsSta
         ),
         baseCurrency = "EUR",
         currency = "EUR",
-        categories = persistentListOf(category),
+        categories = listOfNotNull(category).toImmutableList(),
         accounts = persistentListOf(account),
         account = null,
         category = category,
@@ -363,7 +444,7 @@ internal fun previewState(category: Category, account: Account): TransactionsSta
                 type = TransactionType.EXPENSE,
                 amount = amount.toBigDecimal(),
                 title = shop,
-                categoryId = category.id.value,
+                categoryId = category?.id?.value,
             )
         }.toImmutableList(),
         upcoming = none,

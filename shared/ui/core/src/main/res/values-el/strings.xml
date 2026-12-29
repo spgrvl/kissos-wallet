@@ -1011,4 +1011,5 @@
     <string name="tap_a_month">Πάτησε έναν μήνα για να τον δεις</string>
     <string name="where_money_went">Πού πήγαν</string>
     <string name="where_money_came_from">Από πού ήρθαν</string>
+    <string name="nothing_uncategorised">Δεν υπάρχουν κινήσεις χωρίς κατηγορία για αυτό το διάστημα.</string>
 </resources>

@@ -27,9 +27,9 @@ class TransactionsPaparazziTest(
     }
 
     @Test
-    fun `snapshot Transactions Screen`() {
+    fun uncategorised() {
         snapshot(theme) {
-            TransactionsUiTest(theme == PaparazziTheme.Dark)
+            UncategorisedUiTest(dark = theme == PaparazziTheme.Dark)
         }
     }
 }
