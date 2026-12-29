@@ -13,6 +13,7 @@ import com.spgrvl.kissos.base.time.TimeProvider
 import com.spgrvl.kissos.legacy.KissosWalletCtx
 import com.spgrvl.kissos.legacy.data.model.Month
 import com.spgrvl.kissos.legacy.data.model.TimePeriod
+import com.spgrvl.kissos.navigation.CompareMonthsScreen
 import com.spgrvl.kissos.piechart.CategoryAmount
 import com.spgrvl.kissos.piechart.action.PieChartAct
 import com.spgrvl.kissos.wallet.domain.action.settings.BaseCurrencyAct
@@ -72,13 +73,18 @@ class CompareMonthsViewModel @Inject constructor(
     var state by mutableStateOf<CompareMonthsState?>(null)
         private set
     private var loading: Job? = null
+    private var startedFor: CompareMonthsScreen? = null
     private var periodBefore: TimePeriod? = null
 
-    /** @param type only for the first time: after that, what was picked on the page stays */
-    fun start(type: TransactionType) {
+    /** What was picked on the page stays when coming back from another one, but not when it's opened again. */
+    fun start(screen: CompareMonthsScreen) {
         periodBefore?.let(kissosContext::updateSelectedPeriodInMemory)
         periodBefore = null
-        load(state?.type ?: type)
+        if (startedFor !== screen) {
+            startedFor = screen
+            state = null
+        }
+        load(state?.type ?: screen.type)
     }
 
     fun load(type: TransactionType) {

@@ -72,7 +72,7 @@ private const val Cent = 0.005
 @Composable
 fun CompareMonthsScreen(screen: CompareMonthsScreen) {
     val viewModel: CompareMonthsViewModel = screenScopedViewModel()
-    LaunchedEffect(Unit) { viewModel.start(screen.type) }
+    LaunchedEffect(Unit) { viewModel.start(screen) }
     viewModel.state?.let {
         UI(
             state = it,
