@@ -4,6 +4,7 @@ import com.spgrvl.kissos.base.legacy.Transaction
 import com.spgrvl.kissos.data.db.dao.read.TransactionDao
 import com.spgrvl.kissos.legacy.datamodel.temp.toLegacyDomain
 import com.spgrvl.kissos.legacy.utils.capitalizeWords
+import com.spgrvl.kissos.legacy.utils.forSearch
 import com.spgrvl.kissos.legacy.utils.isNotNullOrBlank
 import java.util.*
 import javax.inject.Inject
@@ -20,6 +21,8 @@ class SmartTitleSuggestionsLogic @Inject constructor(
      * - title match
      * - most used titles for categories
      * - if suggestions.size < SUGGESTIONS_LIMIT most used titles for accounts
+     *
+     * With a [title] typed, only the ones that have a word starting with it.
      */
     suspend fun suggest(
         title: String?,
@@ -85,9 +88,15 @@ class SmartTitleSuggestionsLogic @Inject constructor(
         }
 
         return suggestions
-            .filter { it != title }
+            .filter { it != title && it.startsAWordWith(title.orEmpty()) }
             .toSet()
     }
+}
+
+internal fun String.startsAWordWith(typed: String): Boolean {
+    val start = typed.forSearch().trim()
+    val name = forSearch()
+    return name.startsWith(start) || " $start" in name
 }
 
 @Deprecated("Use FP style, look into `domain.fp` package")

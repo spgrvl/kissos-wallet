@@ -5,6 +5,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -156,5 +159,45 @@ fun SheetMainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
         onClick = onClick,
     ) {
         ButtonText(text, White)
+    }
+}
+
+/** In the middle of a page with nothing to show, or that says how something went. */
+@Suppress("LongParameterList")
+@Composable
+fun BigMessage(
+    @DrawableRes icon: Int,
+    title: String,
+    text: String,
+    modifier: Modifier = Modifier,
+    color: Color = UI.colors.primary,
+) {
+    Column(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 36.dp, vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            modifier = Modifier.size(88.dp).background(color.copy(alpha = ChipAlpha), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                modifier = Modifier.size(42.dp),
+                painter = painterResource(icon),
+                contentDescription = null,
+                tint = color,
+            )
+        }
+        Text(
+            modifier = Modifier.semantics { heading() },
+            text = title,
+            textAlign = TextAlign.Center,
+            style = UI.typo.nB1.style(fontWeight = FontWeight.Black).copy(fontSize = 22.sp)
+        )
+        Text(
+            text = text,
+            textAlign = TextAlign.Center,
+            style = UI.typo.nB2.style(color = secondaryTextColor, fontWeight = FontWeight.Normal)
+        )
     }
 }

@@ -3,20 +3,27 @@ package com.spgrvl.kissos.wallet.ui.theme.components
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.spgrvl.kissos.base.legacy.Transaction
 import com.spgrvl.kissos.base.legacy.TransactionHistoryItem
 import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
+import com.spgrvl.kissos.legacy.data.AppBaseData
 import com.spgrvl.kissos.ui.CurrencyDisplay
+import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.domain.data.TransactionHistoryDateDivider
 import java.time.LocalDate
+import java.util.UUID
 
 /** What happened on one day, with what was received and spent in the main currency. */
 @Immutable
@@ -60,4 +67,63 @@ fun AmountSection(text: String, amount: Double, currency: String, modifier: Modi
             )
         }
     }
+}
+
+/** Each of the [days] with its transactions under it. */
+fun LazyListScope.transactionDays(days: List<TransactionDay>, baseData: AppBaseData, accountId: UUID? = null) {
+    days.forEach { day ->
+        item(key = day.date.toString()) {
+            AmountSection(
+                text = dateText(day.date),
+                amount = day.income - day.expenses,
+                currency = baseData.baseCurrency,
+            )
+        }
+        items(items = day.transactions, key = { it.id.toString() }) {
+            TransactionRow(transaction = it, baseData = baseData, showDay = false, accountId = accountId)
+        }
+    }
+}
+
+/**
+ * The ones to pay or receive, the late ones first.
+ * @param shown how many, before a button for all of them
+ */
+@Suppress("LongParameterList")
+fun LazyListScope.waitingTransactions(
+    overdue: List<Transaction>,
+    upcoming: List<Transaction>,
+    baseData: AppBaseData,
+    onSkipAll: () -> Unit,
+    shown: Int = Int.MAX_VALUE,
+    onShowAll: () -> Unit = {},
+) {
+    val waiting = overdue + upcoming
+    if (waiting.isEmpty()) return
+    item { MenuSection(stringResource(R.string.transactions_waiting), spaceAbove = 8.dp) }
+    items(items = waiting.take(shown), key = { it.id.toString() }) {
+        TransactionRow(transaction = it, baseData = baseData)
+    }
+    if (waiting.size > shown) {
+        item { ListButton(text = stringResource(R.string.balance_all_waiting), onClick = onShowAll) }
+    } else if (overdue.size > 1) {
+        item {
+            ListButton(
+                text = stringResource(R.string.skip_all),
+                onClick = onSkipAll,
+                modifier = Modifier.testTag("skip_all"),
+            )
+        }
+    }
+}
+
+/** Under a list, for more of it or for all of it at once. */
+@Composable
+fun ListButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    QuietButton(
+        text = text,
+        onClick = onClick,
+        modifier = modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+        color = UI.colors.primary,
+    )
 }

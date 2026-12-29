@@ -1,15 +1,19 @@
 package com.spgrvl.kissos.wallet.ui.theme.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,25 +23,34 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import com.spgrvl.kissos.base.legacy.Transaction
 import com.spgrvl.kissos.base.model.TransactionType
 import com.spgrvl.kissos.data.model.Category
 import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.legacy.data.AppBaseData
+import com.spgrvl.kissos.legacy.datamodel.Account
 import com.spgrvl.kissos.navigation.EditTransactionScreen
 import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.ui.CurrencyDisplay
 import com.spgrvl.kissos.ui.R
+import com.spgrvl.kissos.wallet.ui.theme.toComposeColor
 import java.util.UUID
+
+private const val NoBreakSpace = "\u00A0"
+private val DotSize = 0.9.em
 
 /**
  * A transaction in one short row; a tap opens it.
  * @param showDay false where the day is already above it
+ * @param accountId the account whose page it's on, so that it isn't named and a transfer to it counts as received
  * @param onClick instead of opening it
- * @param accountId the account whose page it's on, so that a transfer to it counts as received
  */
 @Composable
 fun TransactionRow(
@@ -103,26 +116,13 @@ fun TransactionRow(
                 )
             }
             Column(Modifier.weight(1f)) {
-                Text(
-                    text = transaction.title?.ifBlank { null }
-                        ?: category?.name?.value
-                        ?: stringResource(transaction.type.label),
-                    style = UI.typo.b2.style(fontWeight = FontWeight.Bold)
+                NameAndDetail(
+                    transaction = transaction,
+                    category = category,
+                    baseData = baseData,
+                    showDay = showDay,
+                    showAccount = accountId == null,
                 )
-                val detail = if (showDay) {
-                    listOfNotNull(
-                        dayText(transaction.dateTime ?: transaction.dueDate),
-                        accounts(transaction, baseData),
-                    ).joinToString()
-                } else {
-                    kind(transaction, category, baseData)
-                }
-                if (detail != null) {
-                    Text(
-                        text = detail,
-                        style = UI.typo.nC.style(color = secondaryTextColor, fontWeight = FontWeight.Normal)
-                    )
-                }
                 if (largeText) amountText()
             }
             if (!largeText) amountText()
@@ -131,21 +131,79 @@ fun TransactionRow(
     }
 }
 
+@Composable
+private fun NameAndDetail(
+    transaction: Transaction,
+    category: Category?,
+    baseData: AppBaseData,
+    showDay: Boolean,
+    showAccount: Boolean,
+) {
+    val isTransfer = transaction.type == TransactionType.TRANSFER
+    Column {
+        Text(
+            text = transaction.title?.ifBlank { null }
+                ?: category?.name?.value
+                ?: stringResource(transaction.type.label),
+            style = UI.typo.b2.style(fontWeight = FontWeight.Bold)
+        )
+        Detail(
+            text = when {
+                showDay -> dayText(transaction.dateTime ?: transaction.dueDate)
+                isTransfer -> null
+                else -> kind(transaction, category)
+            },
+            accounts = if (showAccount || isTransfer) transaction.accounts(baseData) else emptyList(),
+            showColors = baseData.showAccountColors,
+        )
+    }
+}
+
 /** What it was for, when the name above it doesn't say so already. */
 @Composable
-private fun kind(transaction: Transaction, category: Category?, baseData: AppBaseData): String? = when {
-    transaction.type == TransactionType.TRANSFER -> accounts(transaction, baseData)
+private fun kind(transaction: Transaction, category: Category?): String? = when {
     transaction.title.isNullOrBlank() && category == null -> null
     transaction.title.isNullOrBlank() -> stringResource(transaction.type.label)
     else -> category?.name?.value ?: stringResource(transaction.type.label)
 }
 
 /** The account it was made from, and for a transfer where it went. */
-private fun accounts(transaction: Transaction, baseData: AppBaseData): String? =
-    listOfNotNull(transaction.accountId, transaction.toAccountId)
-        .mapNotNull { id -> baseData.accounts.find { it.id == id }?.name }
-        .joinToString(" → ")
-        .ifEmpty { null }
+private fun Transaction.accounts(baseData: AppBaseData): List<Account> =
+    listOfNotNull(accountId, toAccountId).mapNotNull { id -> baseData.accounts.find { it.id == id } }
+
+/** The day or what it was for, and the [accounts], each with a dot of its color if [showColors]. */
+@Composable
+private fun Detail(text: String?, accounts: List<Account>, showColors: Boolean) {
+    if (text == null && accounts.isEmpty()) return
+    Text(
+        text = buildAnnotatedString {
+            append(text.orEmpty())
+            if (text != null && accounts.isNotEmpty()) append(", ")
+            accounts.forEachIndexed { index, account ->
+                if (index > 0) append(" → ")
+                if (showColors) {
+                    appendInlineContent(id = account.id.toString(), alternateText = " ")
+                    append(NoBreakSpace)
+                }
+                append(account.name)
+            }
+        },
+        inlineContent = accounts.associate { account ->
+            account.id.toString() to InlineTextContent(
+                Placeholder(width = DotSize, height = DotSize, PlaceholderVerticalAlign.TextCenter)
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(account.color.toComposeColor(), CircleShape)
+                        // For a color close to the page's
+                        .border(1.dp, UI.colors.medium, CircleShape)
+                )
+            }
+        },
+        style = UI.typo.nC.style(color = secondaryTextColor, fontWeight = FontWeight.Normal)
+    )
+}
 
 private val TransactionType.icon: Int
     get() = when (this) {

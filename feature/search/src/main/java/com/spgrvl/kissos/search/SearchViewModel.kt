@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import com.spgrvl.kissos.base.legacy.Transaction
 import com.spgrvl.kissos.data.repository.CategoryRepository
 import com.spgrvl.kissos.data.repository.mapper.TransactionMapper
+import com.spgrvl.kissos.domain.features.Features
 import com.spgrvl.kissos.legacy.data.AppBaseData
 import com.spgrvl.kissos.legacy.datamodel.temp.toLegacyDomain
 import com.spgrvl.kissos.legacy.utils.ioThread
@@ -40,6 +41,7 @@ class SearchViewModel @Inject constructor(
     private val baseCurrencyAct: BaseCurrencyAct,
     private val allTrnsAct: AllTrnsAct,
     private val transactionMapper: TransactionMapper,
+    private val features: Features,
 ) : ComposeViewModel<SearchState, SearchEvent>() {
 
     private var searchQuery by mutableStateOf("")
@@ -51,7 +53,13 @@ class SearchViewModel @Inject constructor(
         LaunchedEffect(Unit) {
             search()
         }
-        return SearchState(searchQuery = searchQuery, results = results)
+        return SearchState(searchQuery = searchQuery, results = results?.withColors())
+    }
+
+    @Composable
+    private fun SearchResults.withColors(): SearchResults {
+        val showAccountColors = features.showAccountColorsInTransactions.asEnabledState()
+        return copy(baseData = baseData.copy(showAccountColors = showAccountColors))
     }
 
     override fun onEvent(event: SearchEvent) {

@@ -153,7 +153,7 @@ private fun LazyListScope.accounts(state: AccountsState, onReorder: () -> Unit) 
         }
     }
     if (counted.isNotEmpty()) {
-        item { ListHeader(state.period) }
+        item { ListHeader(period = state.period.takeUnless { state.compactAccountsModeEnabled }) }
         items(items = counted, key = { it.account.id.value.toString() }) { AccountCard(data = it, state = state) }
     }
     if (others.isNotEmpty()) {
@@ -208,16 +208,16 @@ private fun TotalCard(amount: Double, currency: String) {
     }
 }
 
-/** What the two parts of each card are: this month's below, and what's there now on the right. */
+/** What the two parts of each card are: the [period]'s below, if they have it, and what's there now on the right. */
 @Composable
-private fun ListHeader(period: TimePeriod) {
+private fun ListHeader(period: TimePeriod?) {
     Row(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
-        val month = period.month
+        val month = period?.month
         MenuSection(
-            text = if (month != null) {
-                stringResource(R.string.in_month, monthInSentence(month.monthValue))
-            } else {
-                periodText(period)
+            text = when {
+                period == null -> ""
+                month != null -> stringResource(R.string.in_month, monthInSentence(month.monthValue))
+                else -> periodText(period)
             },
             modifier = Modifier.weight(1f).alignByBaseline(),
             spaceAbove = 8.dp,

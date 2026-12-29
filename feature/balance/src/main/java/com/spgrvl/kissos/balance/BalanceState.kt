@@ -7,6 +7,7 @@ import com.spgrvl.kissos.wallet.domain.deprecated.logic.WaitingAmount
 import kotlinx.collections.immutable.ImmutableList
 import java.time.LocalDate
 
+@Suppress("DataClassDefaultValues")
 @Immutable
 data class BalanceState(
     val currency: String,
@@ -18,4 +19,5 @@ data class BalanceState(
     val waiting: ImmutableList<WaitingAmount>,
     val accounts: ImmutableList<Account>,
     val categories: ImmutableList<Category>,
+    val showAccountColors: Boolean = false,
 )

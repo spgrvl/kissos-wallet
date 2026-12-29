@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -51,16 +50,15 @@ import com.spgrvl.kissos.ui.CurrencyDisplay
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.domain.data.TransactionHistoryDateDivider
 import com.spgrvl.kissos.wallet.ui.theme.cardTextColor
-import com.spgrvl.kissos.wallet.ui.theme.components.AmountSection
 import com.spgrvl.kissos.wallet.ui.theme.components.IconChip
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
 import com.spgrvl.kissos.wallet.ui.theme.components.MainButton
 import com.spgrvl.kissos.wallet.ui.theme.components.PageText
 import com.spgrvl.kissos.wallet.ui.theme.components.PageTitle
-import com.spgrvl.kissos.wallet.ui.theme.components.TransactionRow
 import com.spgrvl.kissos.wallet.ui.theme.components.byDay
-import com.spgrvl.kissos.wallet.ui.theme.components.dateText
 import com.spgrvl.kissos.wallet.ui.theme.components.periodText
+import com.spgrvl.kissos.wallet.ui.theme.components.transactionDays
+import com.spgrvl.kissos.wallet.ui.theme.components.waitingTransactions
 import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModalData
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AccountModal
@@ -174,6 +172,7 @@ private fun AccountContent(
         baseCurrency = state.baseCurrency,
         accounts = state.accounts,
         categories = state.categories,
+        showAccountColors = state.showAccountColorsInTransactions,
     )
     LazyColumn(modifier.testTag("account_details")) {
         item { PageTitle(account.name) }
@@ -202,23 +201,13 @@ private fun AccountContent(
                 )
             }
         }
-        waiting(
-            state = state,
+        waitingTransactions(
+            overdue = state.overdue,
+            upcoming = state.upcoming,
             baseData = baseData,
             onSkipAll = { onEvent(TransactionsEvent.SetSkipAllModalVisible(true)) },
         )
-        days.forEach { day ->
-            item(key = day.date.toString()) {
-                AmountSection(
-                    text = dateText(day.date),
-                    amount = day.income - day.expenses,
-                    currency = state.baseCurrency,
-                )
-            }
-            items(items = day.transactions, key = { it.id.toString() }) {
-                TransactionRow(transaction = it, baseData = baseData, showDay = false, accountId = account.id)
-            }
-        }
+        transactionDays(days = days, baseData = baseData, accountId = account.id)
         if (days.isEmpty()) {
             item { PageText(stringResource(R.string.no_transactions_in_account)) }
         }

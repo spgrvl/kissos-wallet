@@ -71,6 +71,7 @@ import com.spgrvl.kissos.wallet.ui.theme.components.QuietButton
 import com.spgrvl.kissos.wallet.ui.theme.components.TransactionRow
 import com.spgrvl.kissos.wallet.ui.theme.components.monthInSentence
 import com.spgrvl.kissos.wallet.ui.theme.components.periodText
+import com.spgrvl.kissos.wallet.ui.theme.components.waitingTransactions
 import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModalData
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.CategoryModal
@@ -202,6 +203,7 @@ private fun CategoryContent(
         baseCurrency = state.baseCurrency,
         accounts = state.accounts,
         categories = state.categories,
+        showAccountColors = state.showAccountColorsInTransactions,
     )
     LazyColumn(modifier.testTag("category_details")) {
         item { PageTitle(category?.name?.value ?: stringResource(R.string.unspecified)) }
@@ -218,7 +220,12 @@ private fun CategoryContent(
                 )
             }
         }
-        waiting(state = state, baseData = baseData, onSkipAll = onSkipAll)
+        waitingTransactions(
+            overdue = state.overdue,
+            upcoming = state.upcoming,
+            baseData = baseData,
+            onSkipAll = onSkipAll,
+        )
         rows(
             title = R.string.transactions_done,
             transactions = if (showAll) history else history.take(FirstShown),
@@ -292,21 +299,6 @@ private fun Tools(state: TransactionsState, canSetCategories: Boolean, onPeriodC
                     nav.navigateTo(UncategorisedExpensesScreen(from = range.from(), to = range.to()))
                 },
                 modifier = Modifier.testTag("set_categories"),
-            )
-        }
-    }
-}
-
-/** The ones to pay, the late ones first. */
-internal fun LazyListScope.waiting(state: TransactionsState, baseData: AppBaseData, onSkipAll: () -> Unit) {
-    rows(title = R.string.transactions_waiting, transactions = state.overdue + state.upcoming, baseData = baseData)
-    if (state.overdue.size > 1) {
-        item {
-            QuietButton(
-                text = stringResource(R.string.skip_all),
-                onClick = onSkipAll,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp).testTag("skip_all"),
-                color = UI.colors.primary,
             )
         }
     }

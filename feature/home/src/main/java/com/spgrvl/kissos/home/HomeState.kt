@@ -1,10 +1,10 @@
 package com.spgrvl.kissos.home
 
 import androidx.compose.runtime.Immutable
+import com.spgrvl.kissos.base.legacy.Transaction
 import com.spgrvl.kissos.base.legacy.TransactionHistoryItem
 import com.spgrvl.kissos.home.customerjourney.CustomerJourneyCardModel
 import com.spgrvl.kissos.legacy.data.AppBaseData
-import com.spgrvl.kissos.legacy.data.LegacyDueSection
 import com.spgrvl.kissos.legacy.data.model.TimePeriod
 import com.spgrvl.kissos.wallet.domain.pure.data.IncomeExpensePair
 import kotlinx.collections.immutable.ImmutableList
@@ -22,8 +22,8 @@ data class HomeState(
 
     val balance: BigDecimal,
 
-    val upcoming: LegacyDueSection,
-    val overdue: LegacyDueSection,
+    val upcoming: ImmutableList<Transaction>,
+    val overdue: ImmutableList<Transaction>,
 
     val customerJourneyCards: ImmutableList<CustomerJourneyCardModel>,
     val showBalance: Boolean,
@@ -31,5 +31,4 @@ data class HomeState(
     val hideIncome: Boolean,
     /** All of the month's transactions, not only the latest. */
     val showAll: Boolean,
-    val shouldShowAccountSpecificColorInTransactions: Boolean
 )

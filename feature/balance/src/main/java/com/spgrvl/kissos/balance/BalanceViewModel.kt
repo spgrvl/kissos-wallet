@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.spgrvl.kissos.base.time.TimeConverter
 import com.spgrvl.kissos.base.time.TimeProvider
 import com.spgrvl.kissos.data.repository.CategoryRepository
+import com.spgrvl.kissos.domain.features.Features
 import com.spgrvl.kissos.legacy.KissosWalletCtx
 import com.spgrvl.kissos.legacy.data.model.Month
 import com.spgrvl.kissos.legacy.data.model.TimePeriod
@@ -37,6 +38,7 @@ class BalanceViewModel @Inject constructor(
     private val categoryRepository: CategoryRepository,
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
+    private val features: Features,
 ) : ComposeViewModel<BalanceState?, BalanceEvent>() {
 
     private var state by mutableStateOf<BalanceState?>(null)
@@ -49,7 +51,7 @@ class BalanceViewModel @Inject constructor(
             // The month on Home, unless it's over
             load(until = state?.until ?: endOf(kissosContext.selectedPeriod).localDate())
         }
-        return state
+        return state?.copy(showAccountColors = features.showAccountColorsInTransactions.asEnabledState())
     }
 
     override fun onEvent(event: BalanceEvent) {

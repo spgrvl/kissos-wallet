@@ -134,6 +134,7 @@ private fun LazyListScope.waiting(state: BalanceState, showAll: Boolean, onShowA
         baseCurrency = state.currency,
         accounts = state.accounts,
         categories = state.categories,
+        showAccountColors = state.showAccountColors,
     )
     item { MenuSection(stringResource(R.string.balance_what_waits), spaceAbove = 16.dp) }
     items(items = if (showAll) state.waiting else state.waiting.take(FirstShown), key = { it.transaction.id }) {

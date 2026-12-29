@@ -21,7 +21,6 @@ import com.spgrvl.kissos.home.customerjourney.CustomerJourneyCardModel
 import com.spgrvl.kissos.home.customerjourney.CustomerJourneyCardsProvider
 import com.spgrvl.kissos.legacy.KissosWalletCtx
 import com.spgrvl.kissos.legacy.data.AppBaseData
-import com.spgrvl.kissos.legacy.data.LegacyDueSection
 import com.spgrvl.kissos.legacy.data.model.TimePeriod
 import com.spgrvl.kissos.legacy.data.model.toUTCCloseTimeRange
 import com.spgrvl.kissos.legacy.datamodel.Account
@@ -97,20 +96,8 @@ class HomeViewModel @Inject constructor(
     private var history by mutableStateOf<ImmutableList<TransactionHistoryItem>>(persistentListOf())
     private var stats by mutableStateOf(IncomeExpensePair.zero())
     private var balance by mutableStateOf(BigDecimal.ZERO)
-    private var upcoming by mutableStateOf(
-        LegacyDueSection(
-            trns = persistentListOf(),
-            stats = IncomeExpensePair.zero(),
-            expanded = false,
-        )
-    )
-    private var overdue by mutableStateOf(
-        LegacyDueSection(
-            trns = persistentListOf(),
-            stats = IncomeExpensePair.zero(),
-            expanded = false,
-        )
-    )
+    private var upcoming by mutableStateOf<ImmutableList<Transaction>>(persistentListOf())
+    private var overdue by mutableStateOf<ImmutableList<Transaction>>(persistentListOf())
     private var customerJourneyCards by
     mutableStateOf<ImmutableList<CustomerJourneyCardModel>>(persistentListOf())
     private var showBalance by mutableStateOf(true)
@@ -138,13 +125,7 @@ class HomeViewModel @Inject constructor(
             hideBalance = getHideBalance(),
             hideIncome = getHideIncome(),
             showAll = showAll,
-            shouldShowAccountSpecificColorInTransactions = getShouldShowAccountSpecificColorInTransactions()
         )
-    }
-
-    @Composable
-    fun getShouldShowAccountSpecificColorInTransactions(): Boolean {
-        return features.showAccountColorsInTransactions.asEnabledState()
     }
 
     @Composable
@@ -159,7 +140,7 @@ class HomeViewModel @Inject constructor(
 
     @Composable
     private fun getBaseData(): AppBaseData {
-        return baseData
+        return baseData.copy(showAccountColors = features.showAccountColorsInTransactions.asEnabledState())
     }
 
     @Composable
@@ -178,12 +159,12 @@ class HomeViewModel @Inject constructor(
     }
 
     @Composable
-    private fun getUpcoming(): LegacyDueSection {
+    private fun getUpcoming(): ImmutableList<Transaction> {
         return upcoming
     }
 
     @Composable
-    private fun getOverdue(): LegacyDueSection {
+    private fun getOverdue(): ImmutableList<Transaction> {
         return overdue
     }
 
@@ -209,14 +190,10 @@ class HomeViewModel @Inject constructor(
                 HomeEvent.HiddenBalanceClick -> onHiddenBalanceClick()
                 HomeEvent.HiddenIncomeClick -> onHiddenIncomeClick()
                 HomeEvent.ShowAll -> showAll = true
-                is HomeEvent.PayOrGetPlanned -> payOrGetPlanned(event.transaction)
-                is HomeEvent.SkipPlanned -> skipPlanned(event.transaction)
                 is HomeEvent.SkipAllPlanned -> skipAllPlanned(event.transactions)
                 is HomeEvent.SetPeriod -> setPeriod(event.period)
                 HomeEvent.SelectNextMonth -> onSelectNextMonth()
                 HomeEvent.SelectPreviousMonth -> onSelectPreviousMonth()
-                is HomeEvent.SetUpcomingExpanded -> setUpcomingExpanded(event.expanded)
-                is HomeEvent.SetOverdueExpanded -> setOverdueExpanded(event.expanded)
                 is HomeEvent.DismissCustomerJourneyCard -> dismissCustomerJourneyCard(event.card)
             }
         }
@@ -324,27 +301,15 @@ class HomeViewModel @Inject constructor(
     ): Unit = suspend {
         UpcomingAct.Input(baseCurrency = input.first, range = input.second)
     } then upcomingAct then { result ->
-        upcoming = LegacyDueSection(
-            trns = with(transactionMapper) {
-                result.upcomingTrns.map {
-                    it.toEntity().toLegacyDomain()
-                }.toImmutableList()
-            },
-            stats = result.upcoming,
-            expanded = upcoming.expanded
-        )
+        upcoming = with(transactionMapper) {
+            result.upcomingTrns.map { it.toEntity().toLegacyDomain() }.toImmutableList()
+        }
     } then {
         OverdueAct.Input(baseCurrency = input.first, toRange = input.second.to)
     } then overdueAct thenInvokeAfter { result ->
-        overdue = LegacyDueSection(
-            trns = with(transactionMapper) {
-                result.overdueTrns.map {
-                    it.toEntity().toLegacyDomain()
-                }.toImmutableList()
-            },
-            stats = result.overdue,
-            expanded = overdue.expanded
-        )
+        overdue = with(transactionMapper) {
+            result.overdueTrns.map { it.toEntity().toLegacyDomain() }.toImmutableList()
+        }
     }
 
     private suspend fun loadCustomerJourney(unit: Unit) {
@@ -353,14 +318,6 @@ class HomeViewModel @Inject constructor(
         }
     }
 // -----------------------------------------------------------------
-
-    private fun setUpcomingExpanded(expanded: Boolean) {
-        upcoming = upcoming.copy(expanded = expanded)
-    }
-
-    private fun setOverdueExpanded(expanded: Boolean) {
-        overdue = overdue.copy(expanded = expanded)
-    }
 
     private suspend fun onBalanceClick() {
         val hasTransactions = hasTrnsAct(Unit)
@@ -389,24 +346,6 @@ class HomeViewModel @Inject constructor(
         delay(5000)
 
         hideIncome = true
-    }
-
-    private suspend fun payOrGetPlanned(transaction: Transaction) {
-        plannedPaymentsLogic.payOrGetLegacy(
-            transaction = transaction,
-            skipTransaction = false
-        ) {
-            reload()
-        }
-    }
-
-    private suspend fun skipPlanned(transaction: Transaction) {
-        plannedPaymentsLogic.payOrGetLegacy(
-            transaction = transaction,
-            skipTransaction = true
-        ) {
-            reload()
-        }
     }
 
     private suspend fun skipAllPlanned(transactions: List<Transaction>) {
