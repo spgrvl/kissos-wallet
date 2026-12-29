@@ -12,6 +12,7 @@ import com.spgrvl.kissos.base.time.TimeConverter
 import com.spgrvl.kissos.base.time.TimeProvider
 import com.spgrvl.kissos.data.db.dao.read.LoanRecordDao
 import com.spgrvl.kissos.data.db.dao.read.SettingsDao
+import com.spgrvl.kissos.data.model.LoanType
 import com.spgrvl.kissos.data.repository.TransactionRepository
 import com.spgrvl.kissos.data.repository.mapper.TransactionMapper
 import com.spgrvl.kissos.frp.test.TestIdlingResource
@@ -132,7 +133,8 @@ class LoanDetailsViewModel @Inject constructor(
                     selectedAccount = event.displayLoanRecord.account,
                     createLoanRecordTransaction = event.displayLoanRecord.loanRecordTransaction,
                     isLoanInterest = event.displayLoanRecord.loanRecord.interest,
-                    loanAccountCurrencyCode = event.displayLoanRecord.loanCurrencyCode
+                    loanAccountCurrencyCode = event.displayLoanRecord.loanCurrencyCode,
+                    loanType = loan.value?.type ?: LoanType.LEND,
                 )
             }
 
@@ -228,11 +230,15 @@ class LoanDetailsViewModel @Inject constructor(
                 )
             }
 
-            LoanDetailsScreenEvent.OnAddRecord -> {
+            is LoanDetailsScreenEvent.OnAddRecord -> {
                 loanRecordModalData.value = LoanRecordModalData(
                     loanRecord = null,
                     baseCurrency = baseCurrency.value,
-                    selectedAccount = selectedLoanAccount.value
+                    selectedAccount = selectedLoanAccount.value,
+                    // As the loan does
+                    createLoanRecordTransaction = createLoanTransaction.value,
+                    loanType = loan.value?.type ?: LoanType.LEND,
+                    newRecordType = event.type,
                 )
             }
 

@@ -1,683 +1,259 @@
 package com.spgrvl.kissos.piechart
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.spgrvl.kissos.base.legacy.Theme
 import com.spgrvl.kissos.base.model.TransactionType
-import com.spgrvl.kissos.data.model.Category
-import com.spgrvl.kissos.data.model.CategoryId
-import com.spgrvl.kissos.data.model.primitive.ColorInt
-import com.spgrvl.kissos.data.model.primitive.IconAsset
-import com.spgrvl.kissos.data.model.primitive.NotBlankTrimmedString
 import com.spgrvl.kissos.design.api.LocalTimeConverter
-import com.spgrvl.kissos.design.api.LocalTimeFormatter
 import com.spgrvl.kissos.design.api.LocalTimeProvider
 import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.design.utils.thenIf
+import com.spgrvl.kissos.legacy.KissosWalletPreview
+import com.spgrvl.kissos.legacy.data.model.TimePeriod
 import com.spgrvl.kissos.legacy.kissosWalletCtx
-import com.spgrvl.kissos.legacy.utils.drawColoredShadow
-import com.spgrvl.kissos.legacy.utils.format
 import com.spgrvl.kissos.legacy.utils.horizontalSwipeListener
 import com.spgrvl.kissos.legacy.utils.rememberSwipeListenerState
-import com.spgrvl.kissos.navigation.EditTransactionScreen
+import com.spgrvl.kissos.navigation.CompareMonthsScreen
 import com.spgrvl.kissos.navigation.PieChartStatisticScreen
+import com.spgrvl.kissos.navigation.ReportScreen
 import com.spgrvl.kissos.navigation.TransactionsScreen
 import com.spgrvl.kissos.navigation.UncategorisedExpensesScreen
 import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.navigation.screenScopedViewModel
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.ui.rememberScrollPositionListState
-import com.spgrvl.kissos.wallet.ui.theme.GradientGreen
-import com.spgrvl.kissos.wallet.ui.theme.Gray
-import com.spgrvl.kissos.wallet.ui.theme.Green
-import com.spgrvl.kissos.wallet.ui.theme.KissosDark
-import com.spgrvl.kissos.wallet.ui.theme.KissosLight
-import com.spgrvl.kissos.wallet.ui.theme.Orange
-import com.spgrvl.kissos.wallet.ui.theme.Red
-import com.spgrvl.kissos.wallet.ui.theme.RedLight
-import com.spgrvl.kissos.wallet.ui.theme.White
-import com.spgrvl.kissos.wallet.ui.theme.components.BalanceRow
-import com.spgrvl.kissos.wallet.ui.theme.components.BalanceRowMini
-import com.spgrvl.kissos.wallet.ui.theme.components.CircleButtonFilledGradient
-import com.spgrvl.kissos.wallet.ui.theme.components.CloseButton
-import com.spgrvl.kissos.wallet.ui.theme.components.ItemIconM
-import com.spgrvl.kissos.wallet.ui.theme.components.ItemIconMDefaultIcon
-import com.spgrvl.kissos.wallet.ui.theme.components.KissosOutlinedButton
-import com.spgrvl.kissos.wallet.ui.theme.findContrastTextColor
-import com.spgrvl.kissos.wallet.ui.theme.gradientExpenses
+import com.spgrvl.kissos.wallet.ui.theme.components.IconChip
+import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
+import com.spgrvl.kissos.wallet.ui.theme.components.MenuRow
+import com.spgrvl.kissos.wallet.ui.theme.components.PageText
+import com.spgrvl.kissos.wallet.ui.theme.components.PageTitle
+import com.spgrvl.kissos.wallet.ui.theme.components.periodText
+import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
 import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModal
-import com.spgrvl.kissos.wallet.ui.theme.pureBlur
-import com.spgrvl.kissos.wallet.ui.theme.toComposeColor
-import com.spgrvl.kissos.wallet.ui.theme.wallet.AmountCurrencyB1Row
 import kotlinx.collections.immutable.persistentListOf
-import java.util.UUID
+import kotlin.math.roundToInt
 
-@ExperimentalFoundationApi
+private const val SwipeSensitivity = 150
+private const val Percent = 100
+
 @Composable
-fun BoxWithConstraintsScope.PieChartStatisticScreen(
-    screen: PieChartStatisticScreen
-) {
+fun BoxWithConstraintsScope.PieChartStatisticScreen(screen: PieChartStatisticScreen) {
     val viewModel: PieChartStatisticViewModel = screenScopedViewModel()
-    val uiState = viewModel.uiState()
-
+    val state = viewModel.uiState()
     LaunchedEffect(Unit) {
         viewModel.onEvent(PieChartStatisticEvent.OnStart(screen))
     }
-
-    UI(
-        state = uiState,
-        onEvent = viewModel::onEvent
-    )
+    UI(state = state, onEvent = viewModel::onEvent)
 }
 
-@ExperimentalFoundationApi
 @Composable
 private fun BoxWithConstraintsScope.UI(
     state: PieChartStatisticState,
-    onEvent: (PieChartStatisticEvent) -> Unit = {}
+    onEvent: (PieChartStatisticEvent) -> Unit,
 ) {
     val nav = navigation()
-    val lazyState = rememberScrollPositionListState(
-        key = "item_pie_chart_lazy_column"
-    )
-    val expanded = lazyState.firstVisibleItemIndex < 1
-    val startDayOfMonth = kissosWalletCtx().startDayOfMonth
-    val timeConverter = LocalTimeConverter.current
-    val timeProvider = LocalTimeProvider.current
-    val percentExpanded by animateFloatAsState(
-        targetValue = if (expanded) 1f else 0f,
-        animationSpec = com.spgrvl.kissos.legacy.utils.springBounce(),
-        label = "percent expanded"
-    )
-
-    LazyColumn(
-        modifier = Modifier
+    val swipe = rememberSwipeListenerState()
+    // A report brings its own transactions, so there's no month to change
+    val canChange = !state.showCloseButtonOnly
+    Column(
+        Modifier
             .fillMaxSize()
-            .navigationBarsPadding(),
-        state = lazyState
-    ) {
-        stickyHeader {
-            Header(
-                transactionType = state.transactionType,
-                period = state.period,
-                percentExpanded = percentExpanded,
-                currency = state.baseCurrency,
-                amount = state.totalAmount,
-                onShowMonthModal = {
-                    onEvent(PieChartStatisticEvent.OnShowMonthModal(state.period))
-                },
-                onSelectNextMonth = {
-                    onEvent(PieChartStatisticEvent.OnSelectNextMonth)
-                },
-                onSelectPreviousMonth = {
-                    onEvent(PieChartStatisticEvent.OnSelectPreviousMonth)
-                },
-                showCloseButtonOnly = state.showCloseButtonOnly,
-                onClose = {
-                    nav.back()
-                },
-                onAdd = { trnType ->
-                    nav.navigateTo(
-                        EditTransactionScreen(
-                            initialTransactionId = null,
-                            type = trnType
-                        )
-                    )
-                }
-            )
-        }
-
-        item {
-            Spacer(Modifier.height(20.dp))
-
-            Text(
-                modifier = Modifier
-                    .padding(start = 32.dp)
-                    .testTag("piechart_title"),
-                text = if (state.transactionType == TransactionType.EXPENSE) {
-                    stringResource(R.string.expenses)
-                } else {
-                    stringResource(R.string.income)
-                },
-                style = UI.typo.b1.style(
-                    fontWeight = FontWeight.ExtraBold
+            .thenIf(canChange) {
+                horizontalSwipeListener(
+                    sensitivity = SwipeSensitivity,
+                    state = swipe,
+                    onSwipeLeft = { onEvent(PieChartStatisticEvent.OnSelectNextMonth) },
+                    onSwipeRight = { onEvent(PieChartStatisticEvent.OnSelectPreviousMonth) },
                 )
-            )
-
-            BalanceRow(
-                modifier = Modifier
-                    .padding(start = 32.dp, end = 16.dp)
-                    .testTag("piechart_total_amount")
-                    .alpha(percentExpanded),
-                currency = state.baseCurrency,
-                balance = state.totalAmount,
-                currencyFontSize = 30.sp
-            )
-        }
-
-        item {
-            Spacer(Modifier.height(40.dp))
-
-            PieChart(
-                type = state.transactionType,
-                categoryAmounts = state.categoryAmounts,
-                selectedCategory = state.selectedCategory,
-                onCategoryClick = { clickedCategory ->
-                    onEvent(PieChartStatisticEvent.OnCategoryClicked(clickedCategory))
-                }
-            )
-
-            Spacer(Modifier.height(48.dp))
-        }
-
-        itemsIndexed(
-            items = state.categoryAmounts
-        ) { index, item ->
-            if (item.amount != 0.0) {
-                if (index != 0) {
-                    Spacer(Modifier.height(16.dp))
-                }
-
-                CategoryAmountCard(
-                    categoryAmount = item,
-                    currency = state.baseCurrency,
-                    totalAmount = state.totalAmount,
-                    selectedCategory = state.selectedCategory,
-                    // Only when it shows all the expenses of the period, as the page it opens does
-                    onSetCategories = {
-                        val range = state.period.toRange(startDayOfMonth, timeConverter, timeProvider)
-                        nav.navigateTo(UncategorisedExpensesScreen(from = range.from(), to = range.to()))
-                    }.takeIf {
-                        item.isCategoryUnspecified && state.transactionType == TransactionType.EXPENSE &&
-                            state.transactions.isEmpty() && state.accountIdFilterList.isEmpty()
-                    },
-                ) {
-                    nav.navigateTo(
-                        TransactionsScreen(
-                            categoryId = item.category?.id?.value,
-                            unspecifiedCategory = item.isCategoryUnspecified,
-                            accountIdFilterList = state.accountIdFilterList,
-                            transactions = item.associatedTransactions
-                        )
-                    )
-                }
             }
-        }
-
-        item {
-            Spacer(Modifier.height(160.dp)) // scroll hack
+            .statusBarsPadding()
+            .navigationBarsPadding()
+    ) {
+        KissosToolbar(onBack = { nav.onBackPressed() }, paddingBottom = 8.dp)
+        LazyColumn(
+            modifier = Modifier.weight(1f).testTag("statistics"),
+            state = rememberScrollPositionListState(key = "item_pie_chart_lazy_column"),
+        ) {
+            statistics(state = state, canChange = canChange, onEvent = onEvent)
         }
     }
 
     ChoosePeriodModal(
         modal = state.choosePeriodModal,
-        dismiss = {
-            onEvent(PieChartStatisticEvent.OnShowMonthModal(null))
-        }
+        dismiss = { onEvent(PieChartStatisticEvent.OnShowMonthModal(null)) },
     ) {
         onEvent(PieChartStatisticEvent.OnSetPeriod(it))
     }
 }
 
-@Composable
-private fun Header(
-    transactionType: TransactionType,
-    period: com.spgrvl.kissos.legacy.data.model.TimePeriod,
-    percentExpanded: Float,
-
-    currency: String,
-    amount: Double,
-
-    onShowMonthModal: () -> Unit,
-    onSelectNextMonth: () -> Unit,
-    onSelectPreviousMonth: () -> Unit,
-
-    onClose: () -> Unit,
-    onAdd: (TransactionType) -> Unit,
-    showCloseButtonOnly: Boolean = false
+private fun LazyListScope.statistics(
+    state: PieChartStatisticState,
+    canChange: Boolean,
+    onEvent: (PieChartStatisticEvent) -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(pureBlur())
-            .statusBarsPadding()
-            .padding(top = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Spacer(Modifier.width(20.dp))
-
-        CloseButton {
-            onClose()
+    val items = state.categoryAmounts.filter { it.amount != 0.0 }
+    val isExpense = state.transactionType == TransactionType.EXPENSE
+    // The pages that these open show all the accounts
+    val showsAll = canChange && state.accountIdFilterList.isEmpty()
+    item { PageTitle(stringResource(R.string.more_statistics)) }
+    if (canChange) {
+        item {
+            Choices(type = state.transactionType, onType = { onEvent(PieChartStatisticEvent.OnSetType(it)) }) {
+                IconChip(
+                    icon = R.drawable.ic_vue_main_calendar,
+                    text = periodText(state.period),
+                    onClick = { onEvent(PieChartStatisticEvent.OnShowMonthModal(state.period)) },
+                    modifier = Modifier.testTag("statistics_period"),
+                )
+            }
         }
-
-        // Balance mini row
-        if (percentExpanded < 1f) {
-            Spacer(Modifier.width(12.dp))
-
-            BalanceRowMini(
-                modifier = Modifier
-                    .alpha(1f - percentExpanded),
-                currency = currency,
-                balance = amount,
+    }
+    if (items.isEmpty()) {
+        item {
+            PageText(
+                text = stringResource(
+                    if (isExpense) R.string.statistics_no_expenses else R.string.statistics_no_income
+                ),
+                modifier = Modifier.padding(vertical = 24.dp),
             )
         }
-
-        if (!showCloseButtonOnly) {
-            Spacer(Modifier.weight(1f))
-
-            KissosOutlinedButton(
-                modifier = Modifier.horizontalSwipeListener(
-                    sensitivity = 75,
-                    state = rememberSwipeListenerState(),
-                    onSwipeLeft = {
-                        onSelectNextMonth()
-                    },
-                    onSwipeRight = {
-                        onSelectPreviousMonth()
-                    }
-                ),
-                iconStart = R.drawable.ic_calendar,
-                text = period.toDisplayShort(
-                    startDateOfMonth = kissosWalletCtx().startDayOfMonth,
-                    timeConverter = LocalTimeConverter.current,
-                    timeProvider = LocalTimeProvider.current,
-                    timeFormatter = LocalTimeFormatter.current,
-
-                    ),
-            ) {
-                onShowMonthModal()
-            }
-
-            if (percentExpanded > 0f) {
-                Spacer(Modifier.width(12.dp))
-
-                val backgroundGradient = if (transactionType == TransactionType.EXPENSE) {
-                    gradientExpenses()
-                } else {
-                    GradientGreen
-                }
-                CircleButtonFilledGradient(
-                    modifier = Modifier
-                        .thenIf(percentExpanded == 1f) {
-                            drawColoredShadow(backgroundGradient.startColor)
-                        }
-                        .alpha(percentExpanded)
-                        .size(com.spgrvl.kissos.legacy.utils.lerp(1, 40, percentExpanded).dp),
-                    iconPadding = 4.dp,
-                    icon = R.drawable.ic_plus,
-                    backgroundGradient = backgroundGradient,
-                    tint = if (transactionType == TransactionType.EXPENSE) {
-                        UI.colors.pure
-                    } else {
-                        White
-                    }
-                ) {
-                    onAdd(transactionType)
-                }
-            }
-
-            Spacer(Modifier.width(20.dp))
+    } else {
+        item { Circle(items = items, state = state) }
+    }
+    if (showsAll) {
+        item {
+            val nav = navigation()
+            MenuRow(
+                icon = R.drawable.ic_vue_chart_chart,
+                title = stringResource(R.string.compare_with_others),
+                description = stringResource(R.string.compare_description).takeIf { isExpense },
+                onClick = { nav.navigateTo(CompareMonthsScreen(type = state.transactionType)) },
+                modifier = Modifier.testTag("compare_months"),
+            )
+        }
+    }
+    items(items) { Line(item = it, state = state, canSetCategories = showsAll && isExpense) }
+    if (showsAll) {
+        item {
+            val nav = navigation()
+            MenuRow(
+                icon = R.drawable.ic_vue_chart_status_up,
+                title = stringResource(R.string.detailed_report),
+                onClick = { nav.navigateTo(ReportScreen) },
+                modifier = Modifier.testTag("detailed_report"),
+            )
         }
     }
 }
 
 @Composable
-private fun CategoryAmountCard(
-    categoryAmount: CategoryAmount,
-    currency: String,
-    totalAmount: Double,
-
-    selectedCategory: SelectedCategory?,
-    onSetCategories: (() -> Unit)?,
-
-    onClick: () -> Unit
-) {
-    val category = categoryAmount.category
-    val amount = categoryAmount.amount
-
-    val categoryColor =
-        category?.color?.value?.toComposeColor() ?: Gray // Unspecified category = Gray
-    val selectedState = when {
-        selectedCategory == null -> {
-            // no selectedCategory
-            false
-        }
-
-        categoryAmount.category == selectedCategory.category -> {
-            // selectedCategory && we're selected
-            true
-        }
-
-        else -> false
-    }
-    val backgroundColor = if (selectedState) categoryColor else UI.colors.medium
-
-    val textColor = findContrastTextColor(
-        backgroundColor = backgroundColor
-    )
-
-    Row(
-        modifier = Modifier
-            .padding(horizontal = 16.dp)
-            .fillMaxWidth()
-            .thenIf(selectedState) {
-                drawColoredShadow(backgroundColor)
-            }
-            .clip(UI.shapes.r3)
-            .background(backgroundColor, UI.shapes.r3)
-            .clickable {
-                onClick()
-            }
-            .padding(vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
+private fun Circle(items: List<CategoryAmount>, state: PieChartStatisticState) {
+    var picked by remember(items) { mutableStateOf<Int?>(null) }
+    val item = picked?.let(items::getOrNull)
+    val isExpense = state.transactionType == TransactionType.EXPENSE
+    Donut(
+        parts = items.map { categoryColor(it) to it.amount },
+        picked = picked,
+        onPick = { picked = it },
     ) {
-        Spacer(Modifier.width(20.dp))
-
-        ItemIconM(
-            modifier = Modifier.background(categoryColor, CircleShape),
-            iconName = category?.icon?.id,
-            tint = findContrastTextColor(categoryColor),
-            iconContentScale = ContentScale.None,
-            Default = {
-                ItemIconMDefaultIcon(
-                    modifier = Modifier.background(categoryColor, CircleShape),
-                    iconName = category?.icon?.id,
-                    defaultIcon = R.drawable.ic_custom_category_m,
-                    tint = findContrastTextColor(categoryColor)
-                )
-            }
+        Text(
+            text = item?.let { categoryName(it) }
+                ?: stringResource(if (isExpense) R.string.home_spent else R.string.home_received),
+            textAlign = TextAlign.Center,
+            style = UI.typo.nC.style(color = secondaryTextColor, fontWeight = FontWeight.Medium)
         )
+        Text(
+            modifier = Modifier.testTag("piechart_total_amount"),
+            text = money(item?.amount ?: state.totalAmount, state.baseCurrency),
+            textAlign = TextAlign.Center,
+            style = UI.typo.nB1.style(fontWeight = FontWeight.ExtraBold)
+        )
+    }
+}
 
-        Spacer(Modifier.width(16.dp))
-
-        Column(
-            modifier = Modifier.weight(1f)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+@Composable
+private fun Line(item: CategoryAmount, state: PieChartStatisticState, canSetCategories: Boolean) {
+    val nav = navigation()
+    val startDay = kissosWalletCtx().startDayOfMonth
+    val timeConverter = LocalTimeConverter.current
+    val timeProvider = LocalTimeProvider.current
+    val percent = if (state.totalAmount > 0) item.amount / state.totalAmount * Percent else 0.0
+    CategoryLine(
+        item = item,
+        currency = state.baseCurrency,
+        details = when {
+            percent < 1 -> stringResource(R.string.percent, "<1")
+            else -> stringResource(R.string.percent, percent.roundToInt().toString())
+        },
+        onClick = {
+            nav.navigateTo(
+                TransactionsScreen(
+                    categoryId = item.category?.id?.value,
+                    unspecifiedCategory = item.isCategoryUnspecified,
+                    accountIdFilterList = state.accountIdFilterList,
+                    transactions = item.associatedTransactions,
+                )
+            )
+        },
+    ) {
+        if (canSetCategories && item.isCategoryUnspecified) {
+            TextButton(
+                contentPadding = PaddingValues(vertical = 8.dp),
+                onClick = {
+                    val range = state.period.toRange(startDay, timeConverter, timeProvider)
+                    nav.navigateTo(UncategorisedExpensesScreen(from = range.from(), to = range.to()))
+                },
             ) {
                 Text(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 16.dp),
-                    text = category?.name?.value ?: stringResource(R.string.unspecified),
-                    style = UI.typo.b2.style(
-                        color = textColor,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Start
-                    )
+                    text = stringResource(R.string.set_categories),
+                    style = UI.typo.nB2.style(color = UI.colors.primary, fontWeight = FontWeight.Bold)
                 )
-
-                PercentText(
-                    amount = amount,
-                    totalAmount = totalAmount,
-                    selectedState = selectedState,
-                    contrastColor = textColor
-                )
-
-                Spacer(Modifier.width(24.dp))
-            }
-
-            Spacer(Modifier.height(4.dp))
-
-            AmountCurrencyB1Row(
-                amount = amount,
-                currency = currency,
-                textColor = textColor,
-                amountFontWeight = FontWeight.ExtraBold
-            )
-
-            onSetCategories?.let {
-                TextButton(contentPadding = PaddingValues(vertical = 8.dp), onClick = it) {
-                    Text(
-                        text = stringResource(R.string.set_categories),
-                        style = UI.typo.b2.style(
-                            color = if (selectedState) textColor else UI.colors.primary,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    )
-                }
             }
         }
     }
 }
 
+/** For screenshot tests. */
 @Composable
-private fun PercentText(
-    amount: Double,
-    totalAmount: Double,
-    selectedState: Boolean,
-    contrastColor: Color
-) {
-    Text(
-        text = if (totalAmount != 0.0) {
-            stringResource(R.string.percent, ((amount / totalAmount) * 100).format(2))
-        } else {
-            stringResource(R.string.percent, "0")
-        },
-        style = UI.typo.nB2.style(
-            color = if (selectedState) contrastColor else UI.colors.pureInverse,
-            fontWeight = FontWeight.Normal
-        )
-    )
-}
-
-@ExperimentalFoundationApi
-@Preview
-@Composable
-private fun Preview_Expense() {
-    com.spgrvl.kissos.legacy.KissosWalletPreview {
-        val state = PieChartStatisticState(
-            transactionType = TransactionType.EXPENSE,
-            period = com.spgrvl.kissos.legacy.data.model.TimePeriod.currentMonth(
-                startDayOfMonth = 1
-            ), // preview
-            baseCurrency = "BGN",
-            totalAmount = 1828.0,
-            categoryAmounts = persistentListOf(
-                CategoryAmount(
-                    category = Category(
-                        name = NotBlankTrimmedString.unsafe("Bills"),
-                        color = ColorInt(Green.toArgb()),
-                        icon = IconAsset.unsafe("bills"),
-                        id = CategoryId(UUID.randomUUID()),
-                        orderNum = 0.0,
-                    ),
-                    amount = 791.0
-                ),
-                CategoryAmount(
-                    category = null,
-                    amount = 497.0,
-                    isCategoryUnspecified = true
-                ),
-                CategoryAmount(
-                    category = Category(
-                        name = NotBlankTrimmedString.unsafe("Shisha"),
-                        color = ColorInt(Orange.toArgb()),
-                        icon = IconAsset.unsafe("trees"),
-                        id = CategoryId(UUID.randomUUID()),
-                        orderNum = 0.0,
-                    ),
-                    amount = 411.93
-                ),
-                CategoryAmount(
-                    category = Category(
-                        name = NotBlankTrimmedString.unsafe("Food & Drink"),
-                        color = ColorInt(KissosDark.toArgb()),
-                        icon = null,
-                        id = CategoryId(UUID.randomUUID()),
-                        orderNum = 0.0,
-                    ),
-                    amount = 260.03
-                ),
-                CategoryAmount(
-                    category = Category(
-                        name = NotBlankTrimmedString.unsafe("Gifts"),
-                        color = ColorInt(RedLight.toArgb()),
-                        icon = null,
-                        id = CategoryId(UUID.randomUUID()),
-                        orderNum = 0.0,
-                    ),
-                    amount = 160.0
-                ),
-                CategoryAmount(
-                    category = Category(
-                        name = NotBlankTrimmedString.unsafe("Clothes & Jewelery Fancy"),
-                        color = ColorInt(Red.toArgb()),
-                        icon = null,
-                        id = CategoryId(UUID.randomUUID()),
-                        orderNum = 0.0,
-                    ),
-                    amount = 2.0
-                ),
-                CategoryAmount(
-                    category = Category(
-                        name = NotBlankTrimmedString.unsafe("Finances, Burocracy & Governance"),
-                        color = ColorInt(KissosLight.toArgb()),
-                        icon = IconAsset.unsafe("work"),
-                        id = CategoryId(UUID.randomUUID()),
-                        orderNum = 0.0,
-                    ),
-                    amount = 2.0
-                ),
+fun StatisticsUiTest(dark: Boolean, empty: Boolean) {
+    KissosWalletPreview(if (dark) Theme.DARK else Theme.LIGHT) {
+        UI(
+            state = PieChartStatisticState(
+                transactionType = TransactionType.EXPENSE,
+                period = TimePeriod(year = 2025),
+                baseCurrency = "EUR",
+                totalAmount = if (empty) 0.0 else 739.95,
+                categoryAmounts = if (empty) persistentListOf() else previewAmounts(),
+                accountIdFilterList = persistentListOf(),
+                showCloseButtonOnly = false,
+                filterExcluded = false,
+                transactions = persistentListOf(),
+                choosePeriodModal = null,
             ),
-            selectedCategory = null,
-            accountIdFilterList = persistentListOf(),
-            choosePeriodModal = null,
-            filterExcluded = false,
-            showCloseButtonOnly = false,
-            transactions = persistentListOf()
+            onEvent = {},
         )
-
-        UI(state = state)
-    }
-}
-
-@ExperimentalFoundationApi
-@Preview
-@Composable
-private fun Preview_Income() {
-    com.spgrvl.kissos.legacy.KissosWalletPreview {
-        val state = PieChartStatisticState(
-            transactionType = TransactionType.INCOME,
-            period = com.spgrvl.kissos.legacy.data.model.TimePeriod.currentMonth(
-                startDayOfMonth = 1
-            ), // preview
-            baseCurrency = "BGN",
-            totalAmount = 1828.0,
-            categoryAmounts = persistentListOf(
-                CategoryAmount(
-                    category = Category(
-                        name = NotBlankTrimmedString.unsafe("Bills"),
-                        color = ColorInt(Green.toArgb()),
-                        icon = IconAsset.unsafe("bills"),
-                        id = CategoryId(UUID.randomUUID()),
-                        orderNum = 0.0,
-                    ),
-                    amount = 791.0
-                ),
-                CategoryAmount(
-                    category = null,
-                    amount = 497.0,
-                    isCategoryUnspecified = true
-                ),
-                CategoryAmount(
-                    category = Category(
-                        name = NotBlankTrimmedString.unsafe("Shisha"),
-                        color = ColorInt(Orange.toArgb()),
-                        icon = IconAsset.unsafe("trees"),
-                        id = CategoryId(UUID.randomUUID()),
-                        orderNum = 0.0,
-                    ),
-                    amount = 411.93
-                ),
-                CategoryAmount(
-                    category = Category(
-                        name = NotBlankTrimmedString.unsafe("Food & Drink"),
-                        color = ColorInt(KissosDark.toArgb()),
-                        icon = null,
-                        id = CategoryId(UUID.randomUUID()),
-                        orderNum = 0.0,
-                    ),
-                    amount = 260.03
-                ),
-                CategoryAmount(
-                    category = Category(
-                        name = NotBlankTrimmedString.unsafe("Gifts"),
-                        color = ColorInt(RedLight.toArgb()),
-                        icon = null,
-                        id = CategoryId(UUID.randomUUID()),
-                        orderNum = 0.0,
-                    ),
-                    amount = 160.0
-                ),
-                CategoryAmount(
-                    category = Category(
-                        name = NotBlankTrimmedString.unsafe("Clothes & Jewelery Fancy"),
-                        color = ColorInt(Red.toArgb()),
-                        icon = null,
-                        id = CategoryId(UUID.randomUUID()),
-                        orderNum = 0.0,
-                    ),
-                    amount = 2.0
-                ),
-                CategoryAmount(
-                    category = Category(
-                        name = NotBlankTrimmedString.unsafe("Finances, Burocracy & Governance"),
-                        color = ColorInt(KissosLight.toArgb()),
-                        icon = IconAsset.unsafe("work"),
-                        id = CategoryId(UUID.randomUUID()),
-                        orderNum = 0.0,
-                    ),
-                    amount = 2.0
-                ),
-            ),
-            selectedCategory = null,
-            accountIdFilterList = persistentListOf(),
-            choosePeriodModal = null,
-            filterExcluded = false,
-            showCloseButtonOnly = false,
-            transactions = persistentListOf()
-        )
-
-        UI(state = state)
     }
 }

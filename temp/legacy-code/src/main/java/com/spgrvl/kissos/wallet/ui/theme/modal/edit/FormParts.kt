@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -47,7 +48,7 @@ private const val SelectedAlpha = 0.14f
 
 /** The name of a category or an account. */
 @Composable
-internal fun FormName(
+fun FormName(
     name: TextFieldValue,
     focusFirst: Boolean,
     onType: (TextFieldValue) -> Unit,
@@ -79,7 +80,7 @@ internal fun FormName(
 /** The [usual] icons and a [last] tile that shows all of them, or the picked one that isn't usual. */
 @Suppress("LongParameterList")
 @Composable
-internal fun FormIcons(
+fun FormIcons(
     usual: List<Pair<String, Int>>,
     @StringRes last: Int,
     @DrawableRes defaultIcon: Int,
@@ -103,7 +104,7 @@ internal fun FormIcons(
 
 /** Tiles of the same size, two in a row when the text is large. */
 @Composable
-internal fun <T> TileGrid(
+fun <T> TileGrid(
     columns: Int,
     tiles: List<T>,
     modifier: Modifier = Modifier,
@@ -113,12 +114,14 @@ internal fun <T> TileGrid(
         modifier = modifier.padding(horizontal = 20.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        tiles.chunked(if (LocalDensity.current.fontScale >= LargeText) 2 else columns).forEach { row ->
+        val inRow = if (LocalDensity.current.fontScale >= LargeText) 2 else columns
+        tiles.chunked(inRow).forEach { row ->
             Row(
                 modifier = Modifier.height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 row.forEach { tile(it, Modifier.weight(1f).fillMaxHeight()) }
+                repeat(inRow - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
@@ -126,7 +129,7 @@ internal fun <T> TileGrid(
 
 @Suppress("LongParameterList")
 @Composable
-internal fun FormTile(
+fun FormTile(
     icon: String?,
     @DrawableRes defaultIcon: Int,
     label: String,

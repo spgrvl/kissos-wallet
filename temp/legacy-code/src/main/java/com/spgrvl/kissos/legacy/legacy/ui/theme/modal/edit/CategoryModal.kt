@@ -82,7 +82,7 @@ private val usualIcons = listOf(
     "game" to R.string.icon_games,
 )
 
-internal const val AboveSheets = 1_200f
+const val AboveSheets = 1_200f
 
 /** The page of a new category, or of one that changes. It covers what's under it. */
 @Composable

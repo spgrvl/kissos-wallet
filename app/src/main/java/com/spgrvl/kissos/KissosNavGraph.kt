@@ -39,6 +39,7 @@ import com.spgrvl.kissos.navigation.BankNotificationsScreen
 import com.spgrvl.kissos.navigation.BudgetScreen
 import com.spgrvl.kissos.navigation.CSVScreen
 import com.spgrvl.kissos.navigation.CategoriesScreen
+import com.spgrvl.kissos.navigation.CompareMonthsScreen
 import com.spgrvl.kissos.navigation.DetectedPaymentsHistoryScreen
 import com.spgrvl.kissos.navigation.DetectedPaymentsScreen
 import com.spgrvl.kissos.navigation.DisclaimerScreen
@@ -65,6 +66,7 @@ import com.spgrvl.kissos.navigation.UncategorisedExpensesScreen
 import com.spgrvl.kissos.navigation.UnrecognisedNotificationsScreen
 import com.spgrvl.kissos.onboarding.OnboardingScreen
 import com.spgrvl.kissos.piechart.PieChartStatisticScreen
+import com.spgrvl.kissos.piechart.compare.CompareMonthsScreen
 import com.spgrvl.kissos.planned.edit.EditPlannedScreen
 import com.spgrvl.kissos.planned.list.PlannedPaymentsScreen
 import com.spgrvl.kissos.releases.ReleasesScreenImpl
@@ -111,6 +113,7 @@ fun BoxWithConstraintsScope.KissosNavGraph(screen: Screen?) {
         is EditPlannedScreen -> EditPlannedScreen(screen = screen)
         is BalanceScreen -> BalanceScreen(screen = screen)
         is ImportScreen -> ImportCSVScreen(screen = screen)
+        is CompareMonthsScreen -> CompareMonthsScreen(screen = screen)
         is ReportScreen -> ReportScreen(screen = screen)
         is BudgetScreen -> BudgetScreen(screen = screen)
         is LoansScreen -> LoansScreen(screen = screen)

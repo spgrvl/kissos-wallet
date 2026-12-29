@@ -138,6 +138,12 @@ data class ImportScreen(
         get() = true
 }
 
+/** This month next to the ones before it. */
+data class CompareMonthsScreen(val type: TransactionType) : Screen {
+    override val isLegacy: Boolean
+        get() = true
+}
+
 data object ReportScreen : Screen {
     override val isLegacy: Boolean
         get() = true

@@ -15,7 +15,6 @@ data class PieChartStatisticState(
     val baseCurrency: String,
     val totalAmount: Double,
     val categoryAmounts: ImmutableList<CategoryAmount>,
-    val selectedCategory: SelectedCategory?,
     val accountIdFilterList: ImmutableList<UUID>,
     val showCloseButtonOnly: Boolean,
     val filterExcluded: Boolean,
