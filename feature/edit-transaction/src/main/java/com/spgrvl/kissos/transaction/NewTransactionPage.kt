@@ -188,8 +188,7 @@ internal fun BoxWithConstraintsScope.NewTransactionPage(
     )
     // Saving may ask whether it's the same as an expense there already is
     ReceiptDialogs(
-        dialog = state.receiptDialog,
-        categories = state.categories,
+        state = state,
         onEvent = onEvent,
         onEnterManually = {},
     )
@@ -393,9 +392,8 @@ internal fun previewState(type: TransactionType): EditTransactionViewState {
         customExchangeRateState = CustomExchangeRateState(),
         tags = persistentListOf(),
         transactionAssociatedTags = persistentListOf(),
-        receiptCaption = null,
+        receiptNote = null,
         originCaption = null,
-        receiptProgress = null,
         receiptDialog = null,
         ready = true,
         frequentCategories = categories,

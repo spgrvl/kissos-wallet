@@ -79,7 +79,10 @@ fun BigAmount(amount: Double, currency: String, onClick: () -> Unit, modifier: M
     )
 }
 
-/** One detail: what it is and, under it, what it's set to, or what a tap does when it's [empty]. */
+/**
+ * One detail: what it is and, under it, what it's set to, or what a tap does when it's [empty].
+ * @param isLoading whether an empty one may be filled in by itself any moment
+ */
 @Suppress("LongParameterList")
 @Composable
 fun DetailRow(
@@ -89,6 +92,7 @@ fun DetailRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     empty: String = "",
+    isLoading: Boolean = false,
     iconContent: (@Composable () -> Unit)? = null,
     end: (@Composable () -> Unit)? = null,
 ) {
@@ -119,13 +123,17 @@ fun DetailRow(
                     text = label,
                     style = UI.typo.nC.style(color = secondaryTextColor, fontWeight = FontWeight.Medium)
                 )
-                Text(
-                    text = if (isEmpty) empty else value.orEmpty(),
-                    style = UI.typo.nB2.style(
-                        color = if (isEmpty) UI.colors.primary else UI.colors.pureInverse,
-                        fontWeight = FontWeight.Bold,
+                if (isEmpty && isLoading) {
+                    LoadingText(Modifier.padding(top = 4.dp))
+                } else {
+                    Text(
+                        text = if (isEmpty) empty else value.orEmpty(),
+                        style = UI.typo.nB2.style(
+                            color = if (isEmpty) UI.colors.primary else UI.colors.pureInverse,
+                            fontWeight = FontWeight.Bold,
+                        )
                     )
-                )
+                }
             }
             if (end != null) {
                 end()
@@ -141,6 +149,16 @@ fun DetailRow(
     }
 }
 
+/** In the place of a text, or a [isBig] amount, that isn't known yet. */
+@Composable
+fun LoadingText(modifier: Modifier = Modifier, isBig: Boolean = false) {
+    Box(
+        modifier
+            .size(width = if (isBig) 180.dp else 140.dp, height = if (isBig) 44.dp else 16.dp)
+            .background(UI.colors.medium, RoundedCornerShape(if (isBig) 14.dp else 8.dp))
+    )
+}
+
 @Composable
 fun typeName(type: TransactionType): String = stringResource(
     when (type) {
@@ -151,12 +169,13 @@ fun typeName(type: TransactionType): String = stringResource(
 )
 
 @Composable
-fun CategoryRow(category: Category?, onClick: () -> Unit) {
+fun CategoryRow(category: Category?, onClick: () -> Unit, isLoading: Boolean = false) {
     DetailRow(
         icon = R.drawable.ic_custom_category_s,
         label = stringResource(R.string.category),
         value = category?.name?.value,
         empty = stringResource(R.string.add_a_category),
+        isLoading = isLoading,
         onClick = onClick,
         iconContent = category?.let {
             {

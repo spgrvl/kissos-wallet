@@ -71,6 +71,17 @@ internal fun PlannedPaymentRule.moreDueDates(waiting: List<Instant>, now: Instan
     }
 }
 
+/** The ones up to [end] after its [waiting] payments, which aren't made yet: only some are made at a time. */
+internal fun PlannedPaymentRule.laterDueDates(waiting: List<Instant>, now: Instant, end: Instant): List<Instant> {
+    val repeats = !oneTime && intervalType != null && (intervalN ?: 0) > 0
+    if (!repeats) return emptyList()
+    val last = waiting.maxOrNull()
+    val first = if (last == null) firstDateFrom(now)?.let(::dueDates).orEmpty() else dueDates(last).drop(1)
+    return generateSequence(first.takeIf { it.isNotEmpty() }) { dates ->
+        dates.last().takeIf { it <= end }?.let { dueDates(it).drop(1) }?.takeIf { it.isNotEmpty() }
+    }.flatten().takeWhile { it <= end }.toList()
+}
+
 class PlannedPaymentsGenerator @Inject constructor(
     private val transactionMapper: TransactionMapper,
     private val transactionRepository: TransactionRepository,

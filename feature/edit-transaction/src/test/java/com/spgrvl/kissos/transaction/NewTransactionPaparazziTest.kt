@@ -26,6 +26,12 @@ class NewTransactionPaparazziTest(
         TransactionDetailsUiTest(preview = preview, dark = theme == PaparazziTheme.Dark)
     }
 
+    @Test
+    fun question(@TestParameter preview: QuestionPreview, @TestParameter largestText: Boolean) =
+        snapshot(largestText) {
+            ReceiptQuestionUiTest(preview = preview, dark = theme == PaparazziTheme.Dark)
+        }
+
     private fun snapshot(largestText: Boolean, content: @Composable () -> Unit) {
         snapshot(theme) {
             val density = LocalDensity.current

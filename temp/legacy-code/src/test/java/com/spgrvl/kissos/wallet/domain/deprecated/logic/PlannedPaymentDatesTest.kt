@@ -50,6 +50,21 @@ class PlannedPaymentDatesTest {
     }
 
     @Test
+    fun `the later ones up to a day, without the ones already made`() {
+        val now = noon("2026-01-06")
+        rule("2026-01-05").laterDueDates(listOf(noon("2026-02-05")), now, end = noon("2026-04-30")) shouldBe
+            listOf(noon("2026-03-05"), noon("2026-04-05"))
+        rule("2026-01-05").laterDueDates(listOf(noon("2026-06-05")), now, end = noon("2026-04-30")) shouldBe emptyList()
+        rule("2026-01-05").laterDueDates(emptyList(), now, end = noon("2026-03-31")) shouldBe
+            listOf(noon("2026-02-05"), noon("2026-03-05"))
+        rule("2026-01-05").copy(oneTime = true).laterDueDates(emptyList(), now, end = noon("2026-03-31")) shouldBe
+            emptyList()
+        // More than are made at a time
+        rule("2026-01-01", type = IntervalType.DAY)
+            .laterDueDates(listOf(noon("2026-01-01")), now, end = noon("2026-12-31")) shouldHaveSize 364
+    }
+
+    @Test
     fun `the first date from now`() {
         rule("2026-01-05").firstDateFrom(noon("2026-04-06")) shouldBe noon("2026-05-05")
         rule("2027-01-05").firstDateFrom(noon("2026-04-06")) shouldBe noon("2027-01-05")

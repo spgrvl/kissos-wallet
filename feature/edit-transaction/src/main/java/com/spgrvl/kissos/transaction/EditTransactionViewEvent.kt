@@ -40,10 +40,9 @@ data class EditTransactionViewState(
     val customExchangeRateState: CustomExchangeRateState,
     val tags: ImmutableList<Tag>,
     val transactionAssociatedTags: ImmutableList<TagId>,
-    val receiptCaption: ReceiptCaption?,
+    val receiptNote: ReceiptNote?,
     /** E.g. "Bank notification · Eurobank", for an expense added from a bank app's notification. */
     val originCaption: String?,
-    val receiptProgress: ReceiptProgress?,
     val receiptDialog: ReceiptDialog?,
     /** False until the transaction is loaded: until then, what's shown may be of the one before. */
     val ready: Boolean,
@@ -80,6 +79,10 @@ sealed interface EditTransactionViewEvent {
         data class OnScanned(val qrText: String) : ReceiptEvent
         data object OnScannerUnavailable : ReceiptEvent
         data object OnScannerDownloading : ReceiptEvent
+
+        /** The user fills the expense in instead of waiting for the receipt. */
+        data object StopReading : ReceiptEvent
+
         data object DismissDialog : ReceiptEvent
         data class OpenDuplicate(val transaction: TransactionId) : ReceiptEvent
 
@@ -97,6 +100,7 @@ sealed interface EditTransactionViewEvent {
         data class AnswerRememberMerchant(
             val displayName: String?,
             val category: CategoryId?,
+            val account: Account?,
         ) : ReceiptEvent
     }
 

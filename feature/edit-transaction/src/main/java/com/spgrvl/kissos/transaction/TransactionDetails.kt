@@ -52,9 +52,11 @@ import com.spgrvl.kissos.wallet.ui.theme.components.ChoiceDialog
 import com.spgrvl.kissos.wallet.ui.theme.components.DetailRow
 import com.spgrvl.kissos.wallet.ui.theme.components.IconChip
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
+import com.spgrvl.kissos.wallet.ui.theme.components.LoadingText
 import com.spgrvl.kissos.wallet.ui.theme.components.MainButton
 import com.spgrvl.kissos.wallet.ui.theme.components.PageTitle
 import com.spgrvl.kissos.wallet.ui.theme.components.QuietButton
+import com.spgrvl.kissos.wallet.ui.theme.components.SecondButton
 import com.spgrvl.kissos.wallet.ui.theme.components.TextDialog
 import com.spgrvl.kissos.wallet.ui.theme.components.dayText
 import com.spgrvl.kissos.wallet.ui.theme.components.typeName
@@ -115,11 +117,15 @@ internal fun BoxWithConstraintsScope.TransactionDetails(
         )
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             PageTitle(pageTitle(state, isNew = screen.initialTransactionId == null))
-            BigAmount(
-                amount = state.amount,
-                currency = state.currency,
-                onClick = { dialog = DetailsDialog.Amount },
-            )
+            if (state.isReadingReceipt && state.amount == 0.0) {
+                LoadingText(Modifier.align(Alignment.CenterHorizontally).padding(vertical = 12.dp), isBig = true)
+            } else {
+                BigAmount(
+                    amount = state.amount,
+                    currency = state.currency,
+                    onClick = { dialog = DetailsDialog.Amount },
+                )
+            }
             Captions(state)
             Details(state = state, onEvent = onEvent, onOpen = { dialog = it })
             Actions(
@@ -130,7 +136,18 @@ internal fun BoxWithConstraintsScope.TransactionDetails(
                 onDelete = { dialog = DetailsDialog.Delete },
             )
         }
-        SaveButton(isNew = screen.initialTransactionId == null, state = state, onEvent = onEvent)
+        if (state.isReadingReceipt && state.amount == 0.0) {
+            SecondButton(
+                text = stringResource(R.string.enter_manually),
+                onClick = {
+                    onEvent(EditTransactionViewEvent.ReceiptEvent.StopReading)
+                    dialog = DetailsDialog.Amount
+                },
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp).testTag("stop_reading"),
+            )
+        } else {
+            SaveButton(isNew = screen.initialTransactionId == null, state = state, onEvent = onEvent)
+        }
     }
 
     onScreenStart {
@@ -151,12 +168,14 @@ internal fun BoxWithConstraintsScope.TransactionDetails(
     AccountDialogs(dialog = dialog, state = state, onEvent = onEvent, onClose = { dialog = null })
     Sheets(dialog = dialog, state = state, onEvent = onEvent, onClose = { dialog = null })
     ReceiptDialogs(
-        dialog = state.receiptDialog,
-        categories = state.categories,
+        state = state,
         onEvent = onEvent,
         onEnterManually = { dialog = DetailsDialog.Amount },
     )
 }
+
+private val EditTransactionViewState.isReadingReceipt: Boolean
+    get() = receiptNote?.kind == ReceiptNote.Kind.Reading
 
 @Composable
 private fun pageTitle(state: EditTransactionViewState, isNew: Boolean): String {
@@ -188,13 +207,9 @@ private fun Captions(state: EditTransactionViewState) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        state.displayLoanHelper.loanCaption?.let { ReceiptCaptionText(ReceiptCaption(it, isWarning = false)) }
-        if (state.receiptProgress != null) {
-            ReceiptProgressView(state.receiptProgress)
-        } else {
-            state.receiptCaption?.let { ReceiptCaptionText(it) }
-        }
-        state.originCaption?.let { ReceiptCaptionText(ReceiptCaption(it, isWarning = false)) }
+        state.displayLoanHelper.loanCaption?.let { CaptionText(it) }
+        state.receiptNote?.let { ReceiptNoteCard(it) }
+        state.originCaption?.let { CaptionText(it) }
     }
 }
 
@@ -210,6 +225,7 @@ private fun Details(
             label = stringResource(R.string.transaction_name),
             value = state.title,
             empty = stringResource(R.string.add_a_name),
+            isLoading = state.isReadingReceipt,
             onClick = { onOpen(DetailsDialog.Name) },
         )
     }
@@ -217,7 +233,11 @@ private fun Details(
     Column {
         if (!isTransfer) {
             name()
-            CategoryRow(category = state.category, onClick = { onOpen(DetailsDialog.Category) })
+            CategoryRow(
+                category = state.category,
+                isLoading = state.isReadingReceipt,
+                onClick = { onOpen(DetailsDialog.Category) },
+            )
         }
         Accounts(state = state, onOpen = onOpen)
         if (isTransfer && state.customExchangeRateState.showCard) {
@@ -625,22 +645,43 @@ private fun BoxWithConstraintsScope.Sheets(
     )
 }
 
-enum class DetailsPreview { Expense, Transfer, Waiting }
+enum class DetailsPreview { Expense, Transfer, Waiting, ReadingReceipt, FromReceipt }
 
 /** For screenshot tests. */
 @Composable
 internal fun TransactionDetailsUiTest(preview: DetailsPreview, dark: Boolean) {
     val day = LocalDateTime.parse("2026-12-22T18:42").atZone(ZoneId.systemDefault()).toInstant()
     val isTransfer = preview == DetailsPreview.Transfer
+    val isReading = preview == DetailsPreview.ReadingReceipt
+    val isNew = isReading || preview == DetailsPreview.FromReceipt
     val state = previewState(TransactionType.EXPENSE)
     KissosWalletPreview(if (dark) Theme.DARK else Theme.LIGHT) {
         TransactionDetails(
-            screen = EditTransactionScreen(initialTransactionId = UUID.randomUUID(), type = state.transactionType),
+            screen = EditTransactionScreen(
+                initialTransactionId = if (isNew) null else UUID.randomUUID(),
+                type = state.transactionType,
+            ),
             startNow = false,
             state = state.copy(
                 transactionType = if (isTransfer) TransactionType.TRANSFER else TransactionType.EXPENSE,
-                title = "Example Market".takeUnless { isTransfer },
-                category = state.category.takeUnless { isTransfer },
+                amount = if (isReading) 0.0 else state.amount,
+                title = "Example Market".takeUnless { isTransfer || isReading },
+                category = state.category.takeUnless { isTransfer || isReading },
+                receiptNote = when (preview) {
+                    DetailsPreview.ReadingReceipt -> ReceiptNote(
+                        kind = ReceiptNote.Kind.Reading,
+                        title = stringResource(R.string.receipt_reading),
+                        text = stringResource(R.string.receipt_step_check_aade),
+                    )
+
+                    DetailsPreview.FromReceipt -> ReceiptNote(
+                        kind = ReceiptNote.Kind.Found,
+                        title = stringResource(R.string.receipt_filled),
+                        text = stringResource(R.string.receipt_filled_check),
+                    )
+
+                    else -> null
+                },
                 dateTime = day.takeUnless { preview == DetailsPreview.Waiting },
                 dueDate = day.takeIf { preview == DetailsPreview.Waiting },
                 toAccount = Account(name = "Travel", currency = "GBP", color = 0).takeIf { isTransfer },

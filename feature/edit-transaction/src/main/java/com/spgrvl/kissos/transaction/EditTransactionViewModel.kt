@@ -199,6 +199,7 @@ class EditTransactionViewModel @Inject constructor(
     private var receiptDialog by mutableStateOf<ReceiptDialog?>(null)
     private var ready by mutableStateOf(false)
     private var frequentCategories by mutableStateOf<ImmutableList<Category>>(persistentListOf())
+    private var loadingJob: Job? = null
     private var receiptLookupJob: Job? = null
     private var pendingScanText: String? = null
 
@@ -229,7 +230,9 @@ class EditTransactionViewModel @Inject constructor(
     }
 
     fun start(screen: EditTransactionScreen) {
-        viewModelScope.launch {
+        // Another one may still be loading, e.g. when two receipts are opened one after the other
+        loadingJob?.cancel()
+        loadingJob = viewModelScope.launch {
             editMode = screen.initialTransactionId != null
 
             baseUserCurrency = baseCurrency()
@@ -321,9 +324,8 @@ class EditTransactionViewModel @Inject constructor(
             customExchangeRateState = getCustomExchangeRateState(),
             tags = getTags(),
             transactionAssociatedTags = getTransactionAssociatedTags(),
-            receiptCaption = getReceiptCaption(),
+            receiptNote = getReceiptNote(),
             originCaption = getOriginCaption(),
-            receiptProgress = getReceiptProgress(),
             receiptDialog = getReceiptDialog(),
             ready = ready,
             frequentCategories = frequentCategories,
@@ -332,25 +334,10 @@ class EditTransactionViewModel @Inject constructor(
     }
 
     @Composable
-    private fun getReceiptCaption(): ReceiptCaption? {
-        return receiptCaption()
-    }
+    private fun getReceiptNote(): ReceiptNote? = receiptNote()
 
     @Composable
     private fun getOriginCaption(): String? = origin?.let { context.getString(R.string.bank_notification_origin, it) }
-
-    @Composable
-    private fun getReceiptProgress(): ReceiptProgress? {
-        val current = receiptSteps.indexOf(receiptStep)
-        return if (current < 0) {
-            null
-        } else {
-            ReceiptProgress(
-                steps = receiptSteps.map { context.getString(it.label) }.toImmutableList(),
-                current = current,
-            )
-        }
-    }
 
     @Composable
     private fun getReceiptDialog(): ReceiptDialog? {
@@ -493,6 +480,7 @@ class EditTransactionViewModel @Inject constructor(
                 toaster.show(R.string.scanner_unavailable)
             }
 
+            EditTransactionViewEvent.ReceiptEvent.StopReading -> stopReadingReceipt()
             EditTransactionViewEvent.ReceiptEvent.DismissDialog -> {
                 receiptDialog = null
                 saveAfterAnswer = null
@@ -529,6 +517,7 @@ class EditTransactionViewModel @Inject constructor(
                     if (event.category != category?.id) {
                         onCategoryChanged(categories.find { it.id == event.category })
                     }
+                    if (event.account != null && event.account.id != account?.id) onAccountChanged(event.account)
                 }
                 save(closeScreen = true)
             }
@@ -905,10 +894,7 @@ class EditTransactionViewModel @Inject constructor(
             }
             if (shouldAskToRememberMerchant()) {
                 receiptDialog = ReceiptDialog.RememberMerchant(
-                    merchantName = receipt?.merchantName
-                        ?: receipt?.merchantAfm?.let { "ΑΦΜ ${it.value}" }.orEmpty(),
                     suggestedName = title?.takeIf { it.isNotBlank() } ?: receipt?.merchantName.orEmpty(),
-                    category = category?.id,
                 )
                 return@launch
             }
@@ -1226,6 +1212,8 @@ class EditTransactionViewModel @Inject constructor(
             pendingScanText = qrText
             return
         }
+        // What the last scan ended with, if there was one
+        receiptLookup = ReceiptLookupState.DONE
         viewModelScope.launch {
             when (val code = ReceiptCode.parse(qrText)) {
                 null -> receiptDialog = ReceiptDialog.NotAadeReceipt(qrText)
@@ -1239,7 +1227,7 @@ class EditTransactionViewModel @Inject constructor(
         val existing = receiptRepository.findBySig(code.key)
         if (existing != null && existing.isOfAnotherTransaction()) {
             showReceiptSteps()
-            receiptDialog = ReceiptDialog.Duplicate(existing.transactionId)
+            receiptDialog = alreadyScanned(existing.transactionId)
         } else {
             applyScannedReceipt(code)
         }
@@ -1329,10 +1317,11 @@ class EditTransactionViewModel @Inject constructor(
             same is SamePurchase.Saved -> ReceiptDialog.MaybeSame(same, describe(same.expense))
             same is SamePurchase.Announced -> ReceiptDialog.MaybeSame(
                 same = same,
-                summary = listOf(
-                    formatEuros(BigDecimal.valueOf(same.payment.amount)),
-                    same.summary(AppLanguage.localized(context)),
-                ).joinToString(" · "),
+                summary = PurchaseSummary(
+                    name = same.payee ?: context.getString(R.string.expense),
+                    detail = same.copy(payee = null).summary(AppLanguage.localized(context)),
+                    amount = formatEuros(BigDecimal.valueOf(same.payment.amount)),
+                ),
             )
 
             else -> null
@@ -1400,17 +1389,26 @@ class EditTransactionViewModel @Inject constructor(
         save(closeScreen = close)
     }
 
-    /** E.g. "Praktiker · 15,40 € · Bank · 2 Dec, 20:28". */
-    private suspend fun describe(expense: Expense): String = listOfNotNull(
-        expense.title?.value ?: expense.category?.let { categoryRepository.findById(it) }?.name?.value,
-        formatEuros(BigDecimal.valueOf(expense.value.amount.value)),
-        accounts.find { it.id == expense.account.value }?.name,
-        DateUtils.formatDateTime(
-            context,
-            expense.time.toEpochMilli(),
-            DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_SHOW_TIME,
-        ),
-    ).joinToString(" · ")
+    private suspend fun describe(expense: Expense): PurchaseSummary {
+        val category = expense.category?.let { categoryRepository.findById(it) }?.name?.value
+        return PurchaseSummary(
+            name = expense.title?.value ?: category ?: context.getString(R.string.expense),
+            detail = listOfNotNull(
+                DateUtils.formatDateTime(
+                    context,
+                    expense.time.toEpochMilli(),
+                    DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_SHOW_TIME,
+                ),
+                accounts.find { it.id == expense.account.value }?.name,
+            ).joinToString(" · "),
+            amount = formatEuros(BigDecimal.valueOf(expense.value.amount.value)),
+        )
+    }
+
+    private suspend fun alreadyScanned(id: TransactionId): ReceiptDialog.Duplicate = ReceiptDialog.Duplicate(
+        transaction = id,
+        summary = (transactionRepo.findById(id) as? Expense)?.let { describe(it) },
+    )
 
     /** Saves the scanned receipt with an expense added before, e.g. from the bank's notification, and opens it. */
     private suspend fun attachReceipt(target: TransactionId) {
@@ -1434,7 +1432,7 @@ class EditTransactionViewModel @Inject constructor(
         val sameDocument = updated.mark?.let { receiptRepository.findByMark(it) }
         if (sameDocument != null && sameDocument.isOfAnotherTransaction()) {
             receipt = null
-            receiptDialog = ReceiptDialog.Duplicate(sameDocument.transactionId)
+            receiptDialog = alreadyScanned(sameDocument.transactionId)
             return
         }
         receipt = updated
@@ -1529,44 +1527,69 @@ class EditTransactionViewModel @Inject constructor(
         )
     }
 
-    private fun receiptCaption(): ReceiptCaption? = when {
-        // The steps show instead
-        receiptStep != null -> null
-        receiptLookup == ReceiptLookupState.PROVIDER_FAILED ->
-            warning(context.getString(R.string.receipt_provider_failed))
-
-        else -> receipt?.let(::receiptCaption)
+    private fun receiptNote(): ReceiptNote? {
+        val step = receiptStep
+        return when {
+            step != null -> note(ReceiptNote.Kind.Reading, R.string.receipt_reading, context.getString(step.label))
+            receiptLookup == ReceiptLookupState.PROVIDER_FAILED -> unreadableNote()
+            else -> receipt?.let(::receiptNote)
+        }
     }
 
-    private fun info(text: String): ReceiptCaption = ReceiptCaption(text, isWarning = false)
+    private fun note(kind: ReceiptNote.Kind, @StringRes title: Int, text: String): ReceiptNote =
+        ReceiptNote(kind = kind, title = context.getString(title), text = text)
 
-    private fun warning(text: String): ReceiptCaption = ReceiptCaption(text, isWarning = true)
+    private fun unreadableNote(): ReceiptNote =
+        note(ReceiptNote.Kind.Problem, R.string.receipt_unreadable, context.getString(R.string.receipt_fill_in))
 
-    private fun receiptCaption(receipt: Receipt): ReceiptCaption {
-        val merchant = receipt.merchantName
+    private fun receiptNote(receipt: Receipt): ReceiptNote = when (receipt.status) {
+        ReceiptStatus.FOUND -> foundNote(receipt)
+        ReceiptStatus.PENDING -> pendingNote(receipt)
+        ReceiptStatus.REJECTED ->
+            note(ReceiptNote.Kind.Problem, R.string.receipt_rejected, receipt.aadeMessage.orEmpty())
+
+        else -> unreadableNote()
+    }
+
+    private fun foundNote(receipt: Receipt): ReceiptNote {
         val total = receipt.total
-        val afm = receipt.merchantAfm?.value.orEmpty()
         return when {
-            receipt.status == ReceiptStatus.FOUND && total != null && total.compareTo(amount.toReceiptMoney()) != 0 ->
-                warning(context.getString(R.string.receipt_total_mismatch, formatEuros(total)))
+            total != null && total.compareTo(amount.toReceiptMoney()) != 0 -> note(
+                kind = ReceiptNote.Kind.Problem,
+                title = R.string.receipt_other_amount,
+                text = context.getString(R.string.receipt_its_amount, formatEuros(total)),
+            )
 
-            receipt.status == ReceiptStatus.FOUND && merchant == null ->
-                info(context.getString(R.string.receipt_found_afm, afm))
+            receiptIsNew ->
+                note(ReceiptNote.Kind.Found, R.string.receipt_filled, context.getString(R.string.receipt_filled_check))
 
-            receipt.status == ReceiptStatus.FOUND -> info(context.getString(R.string.receipt_found, merchant, afm))
-
-            receipt.status == ReceiptStatus.PENDING && receiptLookup == ReceiptLookupState.OFFLINE ->
-                info(context.getString(R.string.receipt_offline))
-
-            receipt.status == ReceiptStatus.PENDING && merchant != null ->
-                info(context.getString(R.string.receipt_pending_merchant, merchant))
-
-            receipt.status == ReceiptStatus.PENDING -> info(context.getString(R.string.receipt_pending))
-            receipt.status == ReceiptStatus.REJECTED ->
-                warning(context.getString(R.string.receipt_rejected, receipt.aadeMessage.orEmpty()))
-
-            else -> warning(context.getString(R.string.receipt_unrecognized))
+            else -> note(
+                kind = ReceiptNote.Kind.Found,
+                title = R.string.receipt,
+                text = listOfNotNull(receipt.merchantName, receipt.merchantAfm?.let { "ΑΦΜ ${it.value}" })
+                    .joinToString(" · "),
+            )
         }
+    }
+
+    private fun pendingNote(receipt: Receipt): ReceiptNote {
+        val (title, text) = when {
+            receiptLookup == ReceiptLookupState.OFFLINE -> R.string.receipt_offline to R.string.receipt_offline_later
+            receiptLookup == ReceiptLookupState.STOPPED -> R.string.receipt_not_read to R.string.receipt_read_later
+            // Saved without a connection
+            receipt.lastCheckedAt == null -> R.string.receipt_not_read to R.string.receipt_pending_later
+            else -> R.string.receipt_pending to R.string.receipt_pending_later
+        }
+        // Only the shop is filled in later, never the amount
+        val now = context.getString(R.string.receipt_type_the_amount).takeIf { amount == 0.0 }
+        return note(ReceiptNote.Kind.Later, title, listOfNotNull(now, context.getString(text)).joinToString(" "))
+    }
+
+    /** What the receipt has already filled in stays, and it's looked up again after the expense is saved. */
+    private fun stopReadingReceipt() {
+        receiptLookupJob?.cancel()
+        showReceiptSteps()
+        receiptLookup = ReceiptLookupState.STOPPED
     }
 
     private fun formatEuros(value: BigDecimal): String =
@@ -1578,7 +1601,7 @@ class EditTransactionViewModel @Inject constructor(
 
     private enum class EditedField { TITLE, CATEGORY, ACCOUNT, DATE }
 
-    private enum class ReceiptLookupState { PROVIDER_FAILED, OFFLINE, DONE }
+    private enum class ReceiptLookupState { PROVIDER_FAILED, OFFLINE, STOPPED, DONE }
 
     private enum class ReceiptStep(@StringRes val label: Int) {
         OPEN_PROVIDER(R.string.receipt_step_open_provider),

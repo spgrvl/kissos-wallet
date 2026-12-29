@@ -1,265 +1,346 @@
 package com.spgrvl.kissos.balance
 
-import com.spgrvl.kissos.ui.CurrencyDisplay
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.spgrvl.kissos.base.legacy.Theme
+import com.spgrvl.kissos.base.legacy.Transaction
+import com.spgrvl.kissos.base.model.TransactionType
 import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.legacy.KissosWalletPreview
-import com.spgrvl.kissos.legacy.data.model.Month
-import com.spgrvl.kissos.legacy.data.model.TimePeriod
-import com.spgrvl.kissos.legacy.utils.format
+import com.spgrvl.kissos.legacy.data.AppBaseData
+import com.spgrvl.kissos.legacy.datamodel.Account
 import com.spgrvl.kissos.navigation.BalanceScreen
+import com.spgrvl.kissos.navigation.EditPlannedScreen
 import com.spgrvl.kissos.navigation.navigation
+import com.spgrvl.kissos.navigation.screenScopedViewModel
+import com.spgrvl.kissos.ui.CurrencyDisplay
 import com.spgrvl.kissos.ui.R
-import com.spgrvl.kissos.wallet.ui.theme.Gradient
-import com.spgrvl.kissos.wallet.ui.theme.Gray
-import com.spgrvl.kissos.wallet.ui.theme.Orange
+import com.spgrvl.kissos.wallet.domain.deprecated.logic.WaitingAmount
 import com.spgrvl.kissos.wallet.ui.theme.White
-import com.spgrvl.kissos.wallet.ui.theme.components.BalanceRow
-import com.spgrvl.kissos.wallet.ui.theme.components.KissosCircleButton
-import com.spgrvl.kissos.wallet.ui.theme.components.KissosDividerLine
-import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModal
-import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModalData
-import com.spgrvl.kissos.wallet.ui.theme.wallet.PeriodSelector
+import com.spgrvl.kissos.wallet.ui.theme.components.ChoiceDialog
+import com.spgrvl.kissos.wallet.ui.theme.components.IconChip
+import com.spgrvl.kissos.wallet.ui.theme.components.ItemIconSDefaultIcon
+import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
+import com.spgrvl.kissos.wallet.ui.theme.components.LargeText
+import com.spgrvl.kissos.wallet.ui.theme.components.MenuSection
+import com.spgrvl.kissos.wallet.ui.theme.components.PageText
+import com.spgrvl.kissos.wallet.ui.theme.components.PageTitle
+import com.spgrvl.kissos.wallet.ui.theme.components.QuietButton
+import com.spgrvl.kissos.wallet.ui.theme.components.TransactionRow
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
-val FAB_BUTTON_SIZE = 56.dp
+/** So that something paid every day doesn't fill the page. */
+private const val FirstShown = 8
 
+@Suppress("UnusedParameter")
 @Composable
 fun BoxWithConstraintsScope.BalanceScreen(screen: BalanceScreen) {
-    val viewModel: BalanceViewModel = viewModel()
-    val uiState = viewModel.uiState()
-
-    UI(
-        state = uiState,
-        onEvent = viewModel::onEvent
-    )
+    val viewModel: BalanceViewModel = screenScopedViewModel()
+    UI(state = viewModel.uiState(), onEvent = viewModel::onEvent)
 }
 
 @Composable
-private fun BoxWithConstraintsScope.UI(
-    state: BalanceState,
-    onEvent: (BalanceEvent) -> Unit = {}
-) {
-    var choosePeriodModal: ChoosePeriodModalData? by remember { mutableStateOf(null) }
+private fun UI(state: BalanceState?, onEvent: (BalanceEvent) -> Unit) {
+    val nav = navigation()
+    var choosing by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        KissosToolbar(onBack = { nav.onBackPressed() }, paddingBottom = 8.dp)
+        if (state == null) {
+            PageTitle(stringResource(R.string.balance_title))
+        } else {
+            Content(state = state, onChoose = { choosing = true })
+        }
+    }
+    if (choosing && state != null) {
+        ChoiceDialog(
+            title = stringResource(R.string.balance_until_when),
+            options = state.choices,
+            selected = state.until,
+            name = { untilText(it) },
+            onDismiss = { choosing = false },
+            onPick = {
+                choosing = false
+                onEvent(BalanceEvent.OnUntilChange(it))
+            },
+        )
+    }
+}
 
+@Composable
+private fun Content(state: BalanceState, onChoose: () -> Unit) {
+    var showAll by rememberSaveable(state.until) { mutableStateOf(false) }
+    LazyColumn(Modifier.fillMaxSize().testTag("balance")) {
+        item { PageTitle(stringResource(R.string.balance_title)) }
+        item { ResultCard(state) }
+        item {
+            IconChip(
+                icon = R.drawable.ic_vue_main_calendar,
+                text = untilText(state.until),
+                onClick = onChoose,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp).testTag("balance_until"),
+            )
+        }
+        item { Calculation(state) }
+        if (state.waiting.isEmpty()) {
+            item { PageText(stringResource(R.string.balance_nothing_waits), Modifier.padding(vertical = 12.dp)) }
+        } else {
+            waiting(state = state, showAll = showAll, onShowAll = { showAll = true })
+        }
+    }
+}
+
+private fun LazyListScope.waiting(state: BalanceState, showAll: Boolean, onShowAll: () -> Unit) {
+    val baseData = AppBaseData(
+        baseCurrency = state.currency,
+        accounts = state.accounts,
+        categories = state.categories,
+    )
+    item { MenuSection(stringResource(R.string.balance_what_waits), spaceAbove = 16.dp) }
+    items(items = if (showAll) state.waiting else state.waiting.take(FirstShown), key = { it.transaction.id }) {
+        val nav = navigation()
+        TransactionRow(
+            transaction = it.transaction,
+            baseData = baseData,
+            // One that isn't made yet only has its rule to open
+            onClick = if (it.isMade) null else ({ nav.navigateTo(it.transaction.rule()) }),
+        )
+    }
+    if (!showAll && state.waiting.size > FirstShown) {
+        item {
+            QuietButton(
+                text = stringResource(R.string.balance_all_waiting),
+                onClick = onShowAll,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                color = UI.colors.primary,
+            )
+        }
+    }
+}
+
+private fun Transaction.rule(): EditPlannedScreen =
+    EditPlannedScreen(plannedPaymentRuleId = recurringRuleId, type = type)
+
+@Composable
+private fun ResultCard(state: BalanceState) {
     Column(
         modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding()
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .background(UI.colors.primary, RoundedCornerShape(24.dp))
+            .padding(horizontal = 20.dp, vertical = 16.dp),
     ) {
-        Spacer(Modifier.height(20.dp))
-
-        PeriodSelector(
-            period = state.period,
-            onPreviousMonth = { onEvent(BalanceEvent.OnPreviousMonth) },
-            onNextMonth = { onEvent(BalanceEvent.OnNextMonth) },
-            onShowChoosePeriodModal = {
-                choosePeriodModal = ChoosePeriodModalData(
-                    period = state.period
-                )
+        CardText(
+            if (state.until.isEndOfMonth()) {
+                stringResource(R.string.balance_at_end_of_month, monthOf(state.until))
+            } else {
+                stringResource(R.string.balance_at_end_of_day, dayAndMonth(state.until))
             }
         )
-
-        Spacer(Modifier.height(32.dp))
-
-        CurrentBalance(
-            currency = state.baseCurrencyCode,
-            currentBalance = state.currentBalance
+        Text(
+            modifier = Modifier.testTag("balance_end"),
+            text = money(state.forecast.end, state.currency),
+            style = UI.typo.nH2.style(color = White, fontWeight = FontWeight.ExtraBold)
         )
-
-        Spacer(Modifier.height(32.dp))
-
-        KissosDividerLine(
-            modifier = Modifier
-                .padding(horizontal = 24.dp)
-        )
-
-        Spacer(Modifier.height(40.dp))
-
-        BalanceAfterPlannedPayments(
-            currency = state.baseCurrencyCode,
-            currentBalance = state.currentBalance,
-            plannedPaymentsAmount = state.plannedPaymentsAmount,
-            balanceAfterPlannedPayments = state.balanceAfterPlannedPayments
-        )
-
-        Spacer(Modifier.weight(1f))
-
-        CloseButton()
-
-        Spacer(Modifier.height(48.dp))
+        CardText(stringResource(R.string.balance_if_nothing_else))
     }
+}
 
-    ChoosePeriodModal(
-        modal = choosePeriodModal,
-        dismiss = {
-            choosePeriodModal = null
+@Composable
+private fun CardText(text: String) {
+    Text(text = text, style = UI.typo.nB2.style(color = White, fontWeight = FontWeight.Medium))
+}
+
+@Composable
+private fun Calculation(state: BalanceState) {
+    val forecast = state.forecast
+    Column {
+        MenuSection(stringResource(R.string.balance_how), spaceAbove = 4.dp)
+        AmountLine(
+            icon = R.drawable.ic_vue_money_wallet,
+            label = stringResource(R.string.balance_you_have),
+            amount = money(forecast.now, state.currency),
+        )
+        if (forecast.toReceive > 0) {
+            AmountLine(
+                icon = R.drawable.ic_income,
+                label = stringResource(R.string.balance_to_receive),
+                amount = "+${money(forecast.toReceive, state.currency)}",
+                color = UI.colors.green,
+            )
         }
-    ) {
-        onEvent(BalanceEvent.OnSetPeriod(it))
+        if (forecast.toPay > 0) {
+            AmountLine(
+                icon = R.drawable.ic_expense,
+                label = stringResource(R.string.balance_to_pay),
+                amount = "−${money(forecast.toPay, state.currency)}",
+            )
+        }
+        if (forecast.lowest != null) {
+            Text(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 20.dp, top = 12.dp)
+                    .background(UI.colors.medium, RoundedCornerShape(16.dp))
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .testTag("balance_lowest"),
+                text = stringResource(
+                    R.string.balance_lowest,
+                    money(forecast.lowest.amount, state.currency),
+                    dayAndMonth(forecast.lowest.date),
+                ),
+                style = UI.typo.nB2.style(fontWeight = FontWeight.Medium)
+            )
+        }
     }
 }
 
 @Composable
-private fun ColumnScope.CurrentBalance(
-    currency: String,
-    currentBalance: Double
+private fun AmountLine(
+    @DrawableRes icon: Int,
+    label: String,
+    amount: String,
+    color: Color = UI.colors.pureInverse,
 ) {
-    Text(
-        modifier = Modifier.align(Alignment.CenterHorizontally),
-        text = stringResource(R.string.current_balance),
-        style = UI.typo.b2.style(
-            color = Gray,
-            fontWeight = FontWeight.ExtraBold
-        )
-    )
-
-    Spacer(Modifier.height(4.dp))
-
-    BalanceRow(
-        modifier = Modifier.align(Alignment.CenterHorizontally),
-        currency = currency,
-        balance = currentBalance
-    )
-}
-
-@Composable
-private fun ColumnScope.BalanceAfterPlannedPayments(
-    currency: String,
-    currentBalance: Double,
-    plannedPaymentsAmount: Double,
-    balanceAfterPlannedPayments: Double
-) {
-    Text(
-        modifier = Modifier
-            .padding(horizontal = 32.dp),
-        text = stringResource(R.string.balance_after_payments),
-        style = UI.typo.b2.style(
-            color = Orange,
-            fontWeight = FontWeight.ExtraBold
-        )
-    )
-
-    Spacer(Modifier.height(8.dp))
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Spacer(Modifier.width(32.dp))
-
-        BalanceRow(
-            currency = currency,
-            balance = balanceAfterPlannedPayments,
-
-            balanceFontSize = 30.sp,
-            currencyFontSize = 18.sp,
-
-        )
-
-        Spacer(Modifier.weight(1f))
-
-        Column(
-            horizontalAlignment = Alignment.End,
+    val largeText = LocalDensity.current.fontScale >= LargeText
+    val amountText = @Composable {
+        Text(text = amount, style = UI.typo.nB1.style(color = color, fontWeight = FontWeight.ExtraBold))
+    }
+    Column(Modifier.padding(horizontal = 24.dp)) {
+        Row(
+            modifier = Modifier.heightIn(min = 60.dp).padding(vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Spacer(Modifier.height(4.dp))
-
-            Text(
-                text = CurrencyDisplay.format(currentBalance.format(2), currency),
-                style = UI.typo.nC.style(
-                    color = UI.colors.pureInverse,
-                    fontWeight = FontWeight.Normal
-                )
-            )
-
-            Spacer(Modifier.height(2.dp))
-
-            val plusSign = if (plannedPaymentsAmount >= 0) "+" else ""
-            Text(
-                text = CurrencyDisplay.format("$plusSign${plannedPaymentsAmount.format(2)}", currency),
-                style = UI.typo.nC.style(
-                    color = UI.colors.pureInverse,
-                    fontWeight = FontWeight.ExtraBold
-                )
-            )
+            Box(
+                modifier = Modifier.size(44.dp).background(UI.colors.medium, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                ItemIconSDefaultIcon(iconName = null, defaultIcon = icon, tint = UI.colors.pureInverse)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(text = label, style = UI.typo.b2.style(fontWeight = FontWeight.Bold))
+                if (largeText) amountText()
+            }
+            if (!largeText) amountText()
         }
-
-        Spacer(Modifier.width(32.dp))
+        HorizontalDivider(color = UI.colors.medium)
     }
 }
 
 @Composable
-private fun ColumnScope.CloseButton() {
-    val nav = navigation()
-    KissosCircleButton(
-        modifier = Modifier
-            .align(Alignment.CenterHorizontally)
-            .size(FAB_BUTTON_SIZE)
-            .rotate(45f)
-            .zIndex(200f),
-        backgroundPadding = 8.dp,
-        icon = R.drawable.ic_add,
-        backgroundGradient = Gradient.solid(Gray),
-        hasShadow = false,
-        tint = White
-    ) {
-        nav.back()
-    }
+private fun money(amount: Double, currency: String): String =
+    CurrencyDisplay.money(LocalContext.current, amount, currency)
+
+private fun LocalDate.isEndOfMonth(): Boolean = dayOfMonth == lengthOfMonth()
+
+@Composable
+private fun untilText(date: LocalDate): String = if (date.isEndOfMonth()) {
+    stringResource(R.string.balance_until_end_of_month, monthOf(date))
+} else {
+    stringResource(R.string.balance_until_day, dayAndMonth(date))
 }
 
-@Preview
+/** As in "the end of January", which in Greek isn't the month's name on its own. */
 @Composable
-private fun Preview(theme: Theme = Theme.LIGHT) {
-    KissosWalletPreview(theme) {
+private fun monthOf(date: LocalDate): String = date.formatted("MMMM")
+
+@Composable
+private fun dayAndMonth(date: LocalDate): String = date.formatted("d MMMM")
+
+@Composable
+private fun LocalDate.formatted(pattern: String): String =
+    DateTimeFormatter.ofPattern(pattern, LocalConfiguration.current.locales[0]).format(this)
+
+enum class BalancePreview { Payments, NothingWaits }
+
+/** For screenshot tests. */
+@Suppress("MagicNumber")
+@Composable
+internal fun BalanceUiTest(preview: BalancePreview, dark: Boolean) {
+    val account = Account(name = "Bank", color = 0)
+    val payment = { title: String, day: Int, amount: Double ->
+        WaitingAmount(
+            transaction = Transaction(
+                type = if (amount > 0) TransactionType.INCOME else TransactionType.EXPENSE,
+                accountId = account.id,
+                amount = kotlin.math.abs(amount).toBigDecimal(),
+                title = title,
+                dueDate = LocalDate.of(2027, 1, day).atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant(),
+            ),
+            isMade = true,
+            amount = amount,
+        )
+    }
+    val waiting = if (preview == BalancePreview.NothingWaits) {
+        persistentListOf()
+    } else {
+        persistentListOf(
+            payment("Rent", 1, -420.0),
+            payment("Mobile", 5, -15.0),
+            payment("Electricity", 20, -64.3),
+            payment("Salary", 28, 1100.0),
+        )
+    }
+    val until = LocalDate.of(2027, 1, 31)
+    KissosWalletPreview(if (dark) Theme.DARK else Theme.LIGHT) {
         UI(
             state = BalanceState(
-                period = TimePeriod(month = Month.monthsList().first()),
-                baseCurrencyCode = "BGN",
-                currentBalance = 9326.55,
-                balanceAfterPlannedPayments = 8426.0,
-                plannedPaymentsAmount = -900.55,
-            )
+                currency = "EUR",
+                forecast = forecast(
+                    now = 1284.5,
+                    payments = waiting.map {
+                        val due = checkNotNull(it.transaction.dueDate)
+                        due.atZone(ZoneId.systemDefault()).toLocalDate() to it.amount
+                    },
+                    today = LocalDate.of(2026, 12, 29),
+                ),
+                until = until,
+                choices = persistentListOf(until),
+                waiting = waiting.toImmutableList(),
+                accounts = persistentListOf(account),
+                categories = persistentListOf(),
+            ),
+            onEvent = {},
         )
     }
-}
-
-/** For screenshot testing */
-@Composable
-fun BalanceScreenUiTest(isDark: Boolean) {
-    val theme = when (isDark) {
-        true -> Theme.DARK
-        false -> Theme.LIGHT
-    }
-    Preview(theme)
 }

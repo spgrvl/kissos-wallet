@@ -36,6 +36,7 @@ import java.util.UUID
 /**
  * A transaction in one short row; a tap opens it.
  * @param showDay false where the day is already above it
+ * @param onClick instead of opening it
  * @param accountId the account whose page it's on, so that a transfer to it counts as received
  */
 @Composable
@@ -45,6 +46,7 @@ fun TransactionRow(
     modifier: Modifier = Modifier,
     showDay: Boolean = true,
     accountId: UUID? = null,
+    onClick: (() -> Unit)? = null,
 ) {
     val nav = navigation()
     val category = baseData.categories.find { it.id.value == transaction.categoryId }
@@ -73,7 +75,13 @@ fun TransactionRow(
         modifier
             .fillMaxWidth()
             .clickable(role = Role.Button) {
-                nav.navigateTo(EditTransactionScreen(initialTransactionId = transaction.id, type = transaction.type))
+                if (onClick != null) {
+                    onClick()
+                } else {
+                    nav.navigateTo(
+                        EditTransactionScreen(initialTransactionId = transaction.id, type = transaction.type)
+                    )
+                }
             }
             .padding(horizontal = 24.dp)
     ) {
