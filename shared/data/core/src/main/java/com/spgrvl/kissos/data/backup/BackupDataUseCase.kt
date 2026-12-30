@@ -345,8 +345,7 @@ class BackupDataUseCase @Inject constructor(
             val plannedPayments =
                 async { plannedPaymentRuleWriter.saveMany(completeData.plannedPaymentRules) }
             val settings = async {
-                settingsWriter.deleteAll()
-                settingsWriter.saveMany(completeData.settings)
+                if (completeData.settings.isNotEmpty()) settingsWriter.replaceAll(completeData.settings)
             }
 
             sharedPrefs.putBoolean(

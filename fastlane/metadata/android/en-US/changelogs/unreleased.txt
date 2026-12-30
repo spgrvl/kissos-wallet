@@ -1,0 +1,1 @@
+• Fixed: the app could close and not open again after deleting all data.

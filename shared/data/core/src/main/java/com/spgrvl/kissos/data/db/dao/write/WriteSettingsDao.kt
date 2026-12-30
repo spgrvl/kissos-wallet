@@ -2,6 +2,7 @@ package com.spgrvl.kissos.data.db.dao.write
 
 import androidx.room.Dao
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Upsert
 import com.spgrvl.kissos.data.db.entity.SettingsEntity
 import java.util.UUID
@@ -19,4 +20,11 @@ interface WriteSettingsDao {
 
     @Query("DELETE FROM settings")
     suspend fun deleteAll()
+
+    /** In one step, since pages that are still open can't do without settings. */
+    @Transaction
+    suspend fun replaceAll(value: List<SettingsEntity>) {
+        deleteAll()
+        saveMany(value)
+    }
 }

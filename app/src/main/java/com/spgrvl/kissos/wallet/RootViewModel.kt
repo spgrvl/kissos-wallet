@@ -93,7 +93,8 @@ class RootViewModel @Inject constructor(
                 // new one: the navigation, which outlives it, says whether the user is in already
                 if (recreated && nav.currentScreen != null) return@ioThread
 
-                if (isOnboardingCompleted()) {
+                // Without settings, e.g. after an interrupted reset, no page can open
+                if (isOnboardingCompleted() && settingsDao.findFirstOrNull() != null) {
                     navigateOnboardedUser(intent)
                     if (!legalRepo.isDisclaimerAccepted()) {
                         nav.navigateTo(DisclaimerScreen)
