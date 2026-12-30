@@ -5,9 +5,11 @@ import android.net.Uri
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.spgrvl.kissos.base.legacy.SharedPrefs
 import com.spgrvl.kissos.base.legacy.getFileName
 import com.spgrvl.kissos.data.backup.BackupDataUseCase
 import com.spgrvl.kissos.data.backup.ImportResult
+import com.spgrvl.kissos.data.db.dao.read.SettingsDao
 import com.spgrvl.kissos.data.file.FileSystem
 import com.spgrvl.kissos.frp.test.TestIdlingResource
 import com.spgrvl.kissos.legacy.domain.deprecated.logic.csv.CSVImporter
@@ -35,7 +37,9 @@ class ImportViewModel @Inject constructor(
     private val csvNormalizer: CSVNormalizer,
     private val csvMapper: CSVMapper,
     private val csvImporter: CSVImporter,
-    private val backupDataUseCase: BackupDataUseCase
+    private val backupDataUseCase: BackupDataUseCase,
+    private val settingsDao: SettingsDao,
+    private val sharedPrefs: SharedPrefs,
 ) : ViewModel() {
     private val _importStep = MutableLiveData<ImportStep>()
     val importStep = _importStep.asLiveData()
@@ -98,7 +102,7 @@ class ImportViewModel @Inject constructor(
                             _importProgressPercent.value =
                                 (progressPercent * 100).roundToInt()
                         }
-                    }
+                    }.also { showRestoredColors() }
                 }
 
                 _importStep.value = ImportStep.RESULT
@@ -106,6 +110,12 @@ class ImportViewModel @Inject constructor(
                 TestIdlingResource.decrement()
             }
         }
+    }
+
+    /** Light or dark and the app's color, which came with the backup. */
+    private suspend fun showRestoredColors() {
+        ioThread { settingsDao.findAll().firstOrNull() }?.let { kissosContext.switchTheme(it.theme) }
+        kissosContext.loadColors(sharedPrefs)
     }
 
     @ExperimentalStdlibApi
