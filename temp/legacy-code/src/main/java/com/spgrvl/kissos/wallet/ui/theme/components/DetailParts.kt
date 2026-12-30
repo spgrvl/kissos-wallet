@@ -48,6 +48,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -241,7 +242,7 @@ fun ActionButton(
     }
 }
 
-/** Types a name or a note. */
+/** Types a name or a note, or a number. */
 @Suppress("LongParameterList")
 @Composable
 fun TextDialog(
@@ -250,6 +251,7 @@ fun TextDialog(
     onDismiss: () -> Unit,
     onDone: (String) -> Unit,
     singleLine: Boolean = true,
+    isNumber: Boolean = false,
     suggestions: Set<String> = emptySet(),
     onType: (String) -> Unit = {},
 ) {
@@ -267,6 +269,7 @@ fun TextDialog(
                     singleLine = singleLine,
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Sentences,
+                        keyboardType = if (isNumber) KeyboardType.Number else KeyboardType.Text,
                         imeAction = if (singleLine) ImeAction.Done else ImeAction.Default,
                     ),
                     keyboardActions = KeyboardActions(onDone = { onDone(value.text) }),

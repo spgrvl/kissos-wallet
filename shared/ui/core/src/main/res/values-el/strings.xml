@@ -65,7 +65,7 @@
     <string name="skip">Παράλειψη</string>
     <string name="add_new">Προσθήκη νέου</string>
     <string name="from_date">Από %1$s</string>
-    <string name="to_date">Έως %1$s</string>
+    <string name="to_date">Μέχρι %1$s</string>
     <string name="range">Εύρος</string>
     <string name="privacy_policy">Πολιτική απορρήτου</string>
     <string name="what_is_your_name">Πώς σε λένε;</string>
@@ -125,13 +125,7 @@
     <string name="create_budget">Νέο όριο</string>
     <string name="confirm_budget_deletion_warning">Σίγουρα θέλεις να διαγράψεις το όριο «%1$s»;</string>
     <string name="choose_icon">Επιλογή εικονιδίου</string>
-    <string name="choose_month">Επιλογή μήνα</string>
-    <string name="or_custom_range">ή προσαρμοσμένο διάστημα</string>
-    <string name="add_date">Επιλογή ημερομηνίας</string>
-    <string name="or_in_the_last">ή τελευταίο διάστημα</string>
-    <string name="or_all_time">ή όλο το διάστημα</string>
-    <string name="unselect_all_time">Αποεπιλογή «όλο το διάστημα»</string>
-    <string name="select_all_time">Επιλογή «όλο το διάστημα»</string>
+    <string name="add_date">Διάλεξε ημερομηνία</string>
     <string name="choose_start_date_of_month">Διάλεξε την ημέρα έναρξης του μήνα</string>
     <string name="supports_crypto">υποστηρίζει κρυπτονομίσματα</string>
     <string name="delete">Διαγραφή</string>
@@ -194,13 +188,9 @@
     <string name="november">Νοέμβριος</string>
     <string name="december">Δεκέμβριος</string>
     <string name="days">μέρες</string>
-    <string name="day">μέρα</string>
     <string name="weeks">εβδομάδες</string>
-    <string name="week">εβδομάδα</string>
     <string name="months">μήνες</string>
-    <string name="month">μήνα</string>
     <string name="years">χρόνια</string>
-    <string name="year">χρόνο</string>
     <string name="transfers_as_income_expense"><![CDATA[Μεταφορές ως έσοδα & έξοδα]]></string>
     <string name="transfers_as_income_expense_description">Οι μεταφορές μεταξύ λογαριασμών μετρούν ως έσοδα ή έξοδα στη σελίδα «Κάρτες και μετρητά»</string>
     <string name="skip_all">Παράλειψη όλων</string>
@@ -305,39 +295,39 @@
     <string name="csv_to_account_currency">Νόμισμα λογαριασμού προορισμού</string>
     <string name="csv_to_amount">Ποσό προορισμού</string>
 
-    <string name="range_to">Έως</string>
+    <string name="range_to">Μέχρι</string>
 
     <!-- Time periods, e.g. "Last 3 months" -->
     <plurals name="last_n_days">
-        <item quantity="one">Τελευταία %d ημέρα</item>
-        <item quantity="other">Τελευταίες %d ημέρες</item>
+        <item quantity="one">Τελευταία μέρα</item>
+        <item quantity="other">Τελευταίες %d μέρες</item>
     </plurals>
     <plurals name="last_n_weeks">
-        <item quantity="one">Τελευταία %d εβδομάδα</item>
+        <item quantity="one">Τελευταία εβδομάδα</item>
         <item quantity="other">Τελευταίες %d εβδομάδες</item>
     </plurals>
     <plurals name="last_n_months">
-        <item quantity="one">Τελευταίος %d μήνας</item>
+        <item quantity="one">Τελευταίος μήνας</item>
         <item quantity="other">Τελευταίοι %d μήνες</item>
     </plurals>
     <plurals name="last_n_years">
-        <item quantity="one">Τελευταίος %d χρόνος</item>
+        <item quantity="one">Τελευταίος χρόνος</item>
         <item quantity="other">Τελευταία %d χρόνια</item>
     </plurals>
     <plurals name="the_last_n_days">
-        <item quantity="one">Τελευταία %d ημέρα</item>
-        <item quantity="other">Τελευταίες %d ημέρες</item>
+        <item quantity="one">Τελευταία μέρα</item>
+        <item quantity="other">Τελευταίες %d μέρες</item>
     </plurals>
     <plurals name="the_last_n_weeks">
-        <item quantity="one">Τελευταία %d εβδομάδα</item>
+        <item quantity="one">Τελευταία εβδομάδα</item>
         <item quantity="other">Τελευταίες %d εβδομάδες</item>
     </plurals>
     <plurals name="the_last_n_months">
-        <item quantity="one">Τελευταίος %d μήνας</item>
+        <item quantity="one">Τελευταίος μήνας</item>
         <item quantity="other">Τελευταίοι %d μήνες</item>
     </plurals>
     <plurals name="the_last_n_years">
-        <item quantity="one">Τελευταίος %d χρόνος</item>
+        <item quantity="one">Τελευταίος χρόνος</item>
         <item quantity="other">Τελευταία %d χρόνια</item>
     </plurals>
 
@@ -1066,4 +1056,46 @@
         <item quantity="other">Δεν κατάλαβα %d γραμμές του αρχείου, οπότε δεν τις έβαλα.</item>
     </plurals>
     <string name="remove">Αφαίρεση</string>
+    <string name="period_which_month">Ποιον μήνα;</string>
+    <string name="period_or_else">Ή κάτι άλλο</string>
+    <string name="period_whole_year">Όλο το %1$s</string>
+    <string name="period_whole_year_description">Από Ιανουάριο μέχρι Δεκέμβριο</string>
+    <string name="period_whole_year_in_sentence">όλο το %1$s</string>
+    <string name="period_shown_now">Αυτό βλέπεις τώρα</string>
+    <string name="period_last_n">Τελευταίες μέρες, εβδομάδες ή μήνες</string>
+    <string name="period_last_n_example">Π.χ. τις τελευταίες 2 εβδομάδες</string>
+    <string name="period_now">Τώρα: %1$s</string>
+    <string name="period_dates">Από μια μέρα μέχρι μια άλλη</string>
+    <string name="period_dates_description">Βάζεις εσύ τις ημερομηνίες</string>
+    <string name="period_everything">Όλα</string>
+    <string name="period_everything_in_sentence">όλα</string>
+    <string name="period_everything_description">Από την πρώτη μέρα που έγραψες κάτι</string>
+    <string name="period_how_far_back">Πόσο πίσω;</string>
+    <string name="period_which_days">Ποιες μέρες;</string>
+    <string name="period_empty_side">Αν αφήσεις κενή μία από τις δύο, δεν θα υπάρχει όριο από εκείνη την πλευρά.</string>
+    <string name="period_from_until_today">Από %1$s μέχρι σήμερα</string>
+    <string name="period_less">Λιγότερα</string>
+    <string name="period_more">Περισσότερα</string>
+    <string name="period_type_number">Γράψε τον αριθμό</string>
+    <string name="period_ok">Εντάξει</string>
+    <string name="period_ok_day">Εντάξει, %1$s</string>
+    <string name="period_ok_from">Εντάξει, από %1$s</string>
+    <string name="period_ok_to">Εντάξει, μέχρι %1$s</string>
+    <string name="period_ok_from_to">Εντάξει, από %1$s μέχρι %2$s</string>
+    <plurals name="period_ok_days">
+        <item quantity="one">Εντάξει, την τελευταία μέρα</item>
+        <item quantity="other">Εντάξει, τις τελευταίες %d μέρες</item>
+    </plurals>
+    <plurals name="period_ok_weeks">
+        <item quantity="one">Εντάξει, την τελευταία εβδομάδα</item>
+        <item quantity="other">Εντάξει, τις τελευταίες %d εβδομάδες</item>
+    </plurals>
+    <plurals name="period_ok_months">
+        <item quantity="one">Εντάξει, τον τελευταίο μήνα</item>
+        <item quantity="other">Εντάξει, τους τελευταίους %d μήνες</item>
+    </plurals>
+    <plurals name="period_ok_years">
+        <item quantity="one">Εντάξει, τον τελευταίο χρόνο</item>
+        <item quantity="other">Εντάξει, τα τελευταία %d χρόνια</item>
+    </plurals>
 </resources>

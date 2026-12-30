@@ -14,18 +14,24 @@ import com.spgrvl.kissos.ui.time.TimeFormatter
 import java.time.Instant
 import java.time.LocalDate
 import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 private const val MonthNameAbbreviationLength = 3
 
-@Suppress("DataClassFunctions")
+@Suppress("DataClassFunctions", "DataClassDefaultValues")
 @Immutable
 data class TimePeriod(
     val month: Month? = null,
     val year: Int? = null,
     val fromToRange: FromToTimeRange? = null,
     val lastNRange: LastNTimeRange? = null,
+    val isAllTime: Boolean = false,
 ) {
+    /** A [year] without a month. */
+    val isWholeYear: Boolean
+        get() = year != null && month == null
+
     companion object {
         /**
          * Examples:
@@ -64,7 +70,7 @@ data class TimePeriod(
     }
 
     fun isValid(): Boolean =
-        month != null || fromToRange != null || lastNRange != null
+        month != null || fromToRange != null || lastNRange != null || isAllTime || isWholeYear
 
     fun toRange(
         startDateOfMonth: Int,
@@ -100,6 +106,17 @@ data class TimePeriod(
                     to = timeProvider.utcNow()
                 )
             }
+
+            isAllTime -> FromToTimeRange(
+                from = null,
+                // With what's due until tomorrow
+                to = timeProvider.utcNow().plus(1, ChronoUnit.DAYS)
+            )
+
+            year != null -> FromToTimeRange(
+                from = LocalDate.of(year, 1, 1).atStartOfDay().toUTC(),
+                to = LocalDate.of(year + 1, 1, 1).atStartOfDay().minusNanos(1).toUTC()
+            )
 
             else -> {
                 val date = dateNowUTC()
@@ -162,6 +179,10 @@ data class TimePeriod(
                 lastNRange.forDisplay()
             }
 
+            isAllTime -> stringRes(R.string.period_everything)
+
+            year != null -> stringRes(R.string.period_whole_year, year.toString())
+
             else -> stringRes(R.string.custom_period)
         }
     }
@@ -209,6 +230,10 @@ data class TimePeriod(
             lastNRange != null -> {
                 lastNRange.forDisplay(inSentence = true)
             }
+
+            isAllTime -> stringRes(R.string.period_everything_in_sentence)
+
+            year != null -> stringRes(R.string.period_whole_year_in_sentence, year.toString())
 
             else -> {
                 toRange(

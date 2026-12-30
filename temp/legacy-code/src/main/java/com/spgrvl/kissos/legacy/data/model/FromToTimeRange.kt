@@ -48,7 +48,8 @@ data class FromToTimeRange(
         val style = TimeFormatter.Style.DateOnly(includeWeekDay = false)
         when {
             from != null && to != null -> {
-                "${from.formatLocal(style)} - ${to.formatLocal(style)}"
+                val days = listOf(from.formatLocal(style), to.formatLocal(style))
+                days.distinct().joinToString(" - ")
             }
 
             from != null && to == null -> {

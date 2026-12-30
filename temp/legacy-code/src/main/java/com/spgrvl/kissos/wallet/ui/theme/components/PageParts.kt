@@ -56,7 +56,7 @@ fun MainButton(
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
         onClick = onClick,
     ) {
-        ButtonText(text, White)
+        ButtonText(text, if (enabled) White else secondaryTextColor)
     }
 }
 
@@ -123,7 +123,21 @@ fun PageTitle(text: String, modifier: Modifier = Modifier) {
 
 /** A small button for a choice or a tool, which shows what is chosen. */
 @Composable
-fun IconChip(@DrawableRes icon: Int, text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun IconChip(
+    @DrawableRes icon: Int,
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    iconAtEnd: Boolean = false,
+) {
+    val chipIcon = @Composable {
+        Icon(
+            modifier = Modifier.size(20.dp),
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = UI.colors.pureInverse,
+        )
+    }
     Row(
         modifier = modifier
             .fillMaxHeight()
@@ -135,17 +149,13 @@ fun IconChip(@DrawableRes icon: Int, text: String, onClick: () -> Unit, modifier
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            modifier = Modifier.size(20.dp),
-            painter = painterResource(icon),
-            contentDescription = null,
-            tint = UI.colors.pureInverse,
-        )
+        if (!iconAtEnd) chipIcon()
         Text(
             modifier = Modifier.weight(1f, fill = false),
             text = text,
             style = UI.typo.nB2.style(fontWeight = FontWeight.Bold)
         )
+        if (iconAtEnd) chipIcon()
     }
 }
 

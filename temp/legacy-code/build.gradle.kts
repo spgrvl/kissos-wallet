@@ -1,6 +1,7 @@
 plugins {
     id("kissos.feature")
     id("kissos.room")
+    id("kissos.paparazzi")
 }
 
 android {
@@ -22,4 +23,6 @@ dependencies {
     implementation(libs.datastore)
     implementation(libs.keval)
     implementation(libs.androidx.recyclerview)
+
+    testImplementation(projects.shared.ui.testing)
 }

@@ -37,6 +37,9 @@ import com.spgrvl.kissos.wallet.ui.theme.White
 /** From this text size on, a row's value goes under its title instead of beside it. */
 private const val LargeFontScale = 1.3f
 
+/** Digits as tall as the capital letters: by default this font's 2026 goes up and down. */
+const val EvenDigits = "lnum"
+
 /** For descriptions and values: quieter than the titles, but still easy to read on both themes, unlike Gray. */
 val secondaryTextColor: Color
     @Composable get() = UI.colors.pureInverse.copy(alpha = 0.7f)
@@ -135,7 +138,11 @@ private fun RowLayout(
                 )
             }
             Column(Modifier.weight(1f)) {
-                Text(text = title, style = UI.typo.b2.style(color = color, fontWeight = FontWeight.Bold))
+                Text(
+                    text = title,
+                    style = UI.typo.b2.style(color = color, fontWeight = FontWeight.Bold)
+                        .copy(fontFeatureSettings = EvenDigits)
+                )
                 if (description != null) {
                     Text(
                         text = description,

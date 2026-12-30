@@ -125,13 +125,7 @@
     <string name="create_budget">New limit</string>
     <string name="confirm_budget_deletion_warning">Are you sure you want to delete the "%1$s" limit?</string>
     <string name="choose_icon">Select an icon</string>
-    <string name="choose_month">Choose month</string>
-    <string name="or_custom_range">or custom range</string>
-    <string name="add_date">Add date</string>
-    <string name="or_in_the_last">or in the last</string>
-    <string name="or_all_time">or all time</string>
-    <string name="unselect_all_time">Unselect All Time</string>
-    <string name="select_all_time">Select All Time</string>
+    <string name="add_date">Pick a date</string>
     <string name="choose_start_date_of_month">Select start date of month</string>
     <string name="supports_crypto">supports crypto</string>
     <string name="delete">Delete</string>
@@ -194,13 +188,9 @@
     <string name="november">November</string>
     <string name="december">December</string>
     <string name="days">days</string>
-    <string name="day">day</string>
     <string name="weeks">weeks</string>
-    <string name="week">week</string>
     <string name="months">months</string>
-    <string name="month">month</string>
     <string name="years">years</string>
-    <string name="year">year</string>
     <string name="transfers_as_income_expense"><![CDATA[Transfers as income & expenses]]></string>
     <string name="transfers_as_income_expense_description">Treat account transfers as income or expense on the Cards and cash page</string>
     <string name="skip_all">Skip all</string>
@@ -309,35 +299,35 @@
 
     <!-- Time periods, e.g. "Last 3 months" -->
     <plurals name="last_n_days">
-        <item quantity="one">Last %d day</item>
+        <item quantity="one">Last day</item>
         <item quantity="other">Last %d days</item>
     </plurals>
     <plurals name="last_n_weeks">
-        <item quantity="one">Last %d week</item>
+        <item quantity="one">Last week</item>
         <item quantity="other">Last %d weeks</item>
     </plurals>
     <plurals name="last_n_months">
-        <item quantity="one">Last %d month</item>
+        <item quantity="one">Last month</item>
         <item quantity="other">Last %d months</item>
     </plurals>
     <plurals name="last_n_years">
-        <item quantity="one">Last %d year</item>
+        <item quantity="one">Last year</item>
         <item quantity="other">Last %d years</item>
     </plurals>
     <plurals name="the_last_n_days">
-        <item quantity="one">the last %d day</item>
+        <item quantity="one">the last day</item>
         <item quantity="other">the last %d days</item>
     </plurals>
     <plurals name="the_last_n_weeks">
-        <item quantity="one">the last %d week</item>
+        <item quantity="one">the last week</item>
         <item quantity="other">the last %d weeks</item>
     </plurals>
     <plurals name="the_last_n_months">
-        <item quantity="one">the last %d month</item>
+        <item quantity="one">the last month</item>
         <item quantity="other">the last %d months</item>
     </plurals>
     <plurals name="the_last_n_years">
-        <item quantity="one">the last %d year</item>
+        <item quantity="one">the last year</item>
         <item quantity="other">the last %d years</item>
     </plurals>
 
@@ -1068,4 +1058,46 @@
         <item quantity="other">I didn\'t understand %d lines of the file, so I didn\'t add them.</item>
     </plurals>
     <string name="remove">Remove</string>
+    <string name="period_which_month">Which month?</string>
+    <string name="period_or_else">Or something else</string>
+    <string name="period_whole_year">All of %1$s</string>
+    <string name="period_whole_year_description">January to December</string>
+    <string name="period_whole_year_in_sentence">all of %1$s</string>
+    <string name="period_shown_now">This is what you see now</string>
+    <string name="period_last_n">Last days, weeks or months</string>
+    <string name="period_last_n_example">E.g. the last 2 weeks</string>
+    <string name="period_now">Now: %1$s</string>
+    <string name="period_dates">From one day to another</string>
+    <string name="period_dates_description">You choose the dates</string>
+    <string name="period_everything">Everything</string>
+    <string name="period_everything_in_sentence">everything</string>
+    <string name="period_everything_description">From the first day you added something</string>
+    <string name="period_how_far_back">How far back?</string>
+    <string name="period_which_days">Which days?</string>
+    <string name="period_empty_side">If you leave one of the two empty, there is no limit on that side.</string>
+    <string name="period_from_until_today">From %1$s until today</string>
+    <string name="period_less">Less</string>
+    <string name="period_more">More</string>
+    <string name="period_type_number">Type the number</string>
+    <string name="period_ok">OK</string>
+    <string name="period_ok_day">OK, %1$s</string>
+    <string name="period_ok_from">OK, from %1$s</string>
+    <string name="period_ok_to">OK, until %1$s</string>
+    <string name="period_ok_from_to">OK, from %1$s to %2$s</string>
+    <plurals name="period_ok_days">
+        <item quantity="one">OK, the last day</item>
+        <item quantity="other">OK, the last %d days</item>
+    </plurals>
+    <plurals name="period_ok_weeks">
+        <item quantity="one">OK, the last week</item>
+        <item quantity="other">OK, the last %d weeks</item>
+    </plurals>
+    <plurals name="period_ok_months">
+        <item quantity="one">OK, the last month</item>
+        <item quantity="other">OK, the last %d months</item>
+    </plurals>
+    <plurals name="period_ok_years">
+        <item quantity="one">OK, the last year</item>
+        <item quantity="other">OK, the last %d years</item>
+    </plurals>
 </resources>

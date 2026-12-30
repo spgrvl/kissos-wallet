@@ -75,7 +75,7 @@ fun KissosOutlinedButton(
         val textStyle = UI.typo.b2.style(
             fontWeight = FontWeight.Bold,
             color = textColor,
-        )
+        ).copy(fontFeatureSettings = EvenDigits)
         if (singleLine) {
             SingleLineText(
                 modifier = Modifier
