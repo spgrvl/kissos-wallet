@@ -51,7 +51,7 @@
     <string name="account_transfers">Account Transfers</string>
     <string name="edit">Edit</string>
     <string name="home">Home</string>
-    <string name="add_planned_payment">Add planned payment</string>
+    <string name="add_planned_payment">Add it</string>
     <string name="skip">Skip</string>
     <string name="add_new">Add new</string>
     <string name="from_date">From %1$s</string>
@@ -130,8 +130,8 @@
     <string name="adjust_initial_balance">Adjust your initial balance</string>
     <string name="to_accounts">To accounts</string>
     <string name="adjust_initial_balance_description">Tap an account → tap its balance → enter how much is in it now. That\'s it!</string>
-    <string name="create_first_planned_payment">Create your first planned payment</string>
-    <string name="create_first_planned_payment_description">Track your recurring transactions, like subscriptions, rent, and paychecks. Stay on top of your finances by being aware of how much you owe or expect to receive.</string>
+    <string name="create_first_planned_payment">Do you pay something every month?</string>
+    <string name="create_first_planned_payment_description">Add rent, electricity or subscriptions and see what’s coming.</string>
     <string name="did_you_know">Did you know?</string>
     <string name="widget_description">Kissos offers a convenient widget that allows you to add transactions with just one tap from your home screen.\n\nNote: If the "Add widget" button isn\’t working, please add it manually from your launcher\’s widgets menu.</string>
     <string name="add_widget">Add widget</string>

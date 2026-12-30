@@ -51,7 +51,7 @@
     <string name="account_transfers">Μεταφορές λογαριασμών</string>
     <string name="edit">Επεξεργασία</string>
     <string name="home">Αρχική</string>
-    <string name="add_planned_payment">Προσθήκη προγραμματισμένης πληρωμής</string>
+    <string name="add_planned_payment">Πρόσθεσέ το</string>
     <string name="skip">Παράλειψη</string>
     <string name="add_new">Προσθήκη νέου</string>
     <string name="from_date">Από %1$s</string>
@@ -130,8 +130,8 @@
     <string name="adjust_initial_balance">Όρισε το αρχικό σου υπόλοιπο</string>
     <string name="to_accounts">Στους λογαριασμούς</string>
     <string name="adjust_initial_balance_description">Πάτησε έναν λογαριασμό → πάτησε το υπόλοιπό του → γράψε πόσα έχει τώρα. Αυτό ήταν!</string>
-    <string name="create_first_planned_payment">Δημιούργησε την πρώτη σου προγραμματισμένη πληρωμή</string>
-    <string name="create_first_planned_payment_description">Παρακολούθησε τις επαναλαμβανόμενες συναλλαγές σου, όπως συνδρομές, ενοίκιο και μισθό. Έχεις τον έλεγχο των οικονομικών σου ξέροντας πόσα χρωστάς ή περιμένεις να εισπράξεις.</string>
+    <string name="create_first_planned_payment">Πληρώνεις κάτι κάθε μήνα;</string>
+    <string name="create_first_planned_payment_description">Βάλε ενοίκιο, ρεύμα ή συνδρομές και θα βλέπεις τι έρχεται.</string>
     <string name="did_you_know">Το ήξερες;</string>
     <string name="widget_description">Το Kissos έχει ένα βολικό widget για να προσθέτεις συναλλαγές με ένα πάτημα από την αρχική οθόνη.\n\nΣημείωση: Αν το κουμπί «Προσθήκη widget» δεν λειτουργεί, πρόσθεσέ το χειροκίνητα από το μενού widget της αρχικής οθόνης.</string>
     <string name="add_widget">Προσθήκη widget</string>
