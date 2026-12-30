@@ -34,6 +34,11 @@ class LoanScreenPaparazziTest(
     }
 
     @Test
+    fun `payment without an exchange rate`() {
+        snapshot(theme) { LoanRecordModalUiTest(theme == PaparazziTheme.Dark, lacksRate = true) }
+    }
+
+    @Test
     fun payment() {
         snapshot(theme) { LoanRecordModalUiTest(theme == PaparazziTheme.Dark) }
     }

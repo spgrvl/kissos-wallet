@@ -36,6 +36,7 @@ import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.ui.theme.GreenDark
 import com.spgrvl.kissos.wallet.ui.theme.components.ActionButton
+import com.spgrvl.kissos.wallet.ui.theme.components.Banner
 import com.spgrvl.kissos.wallet.ui.theme.components.BigMessage
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
 import com.spgrvl.kissos.wallet.ui.theme.components.MainButton

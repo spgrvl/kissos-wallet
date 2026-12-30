@@ -38,6 +38,8 @@ import com.spgrvl.kissos.wallet.ui.theme.components.PageTitle
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.FormName
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.FormTile
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.TileGrid
+import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.persistentSetOf
 import java.time.Instant
 import java.time.LocalDateTime
 import java.util.UUID
@@ -74,6 +76,10 @@ private class LoanForm(private val modal: LoanModalData) : LoanFields(
     val changesCurrency: Boolean
         get() = modal.loan != null && modal.selectedAccount != null &&
             currency != (modal.selectedAccount.currency ?: modal.baseCurrency)
+
+    /** Whether saving would need an exchange rate that isn't here yet, for what was paid until now. */
+    fun needsRate(missingRates: Set<String>): Boolean =
+        changesCurrency && lacksRate(modal.selectedAccount?.currency ?: modal.baseCurrency, missingRates)
 
     fun save(
         loan: Loan?,
@@ -127,6 +133,8 @@ fun BoxWithConstraintsScope.LoanModal(
     onCreateAccount: (CreateAccountData) -> Unit = {},
     onPerformCalculations: () -> Unit = {},
     onDelete: (() -> Unit)? = null,
+    missingRates: ImmutableSet<String> = persistentSetOf(),
+    onFindRates: () -> Unit = {},
     dismiss: () -> Unit,
 ) {
     AddModalBackHandling(modalId = modal?.id, visible = modal != null, action = dismiss)
@@ -151,7 +159,7 @@ fun BoxWithConstraintsScope.LoanModal(
             sheet = opened
         }
         FormPage(
-            canSave = form.canSave,
+            canSave = form.canSave && !form.needsRate(missingRates),
             onSave = { if (form.changesCurrency) open(LoanSheet.OtherCurrency) else save() },
             onClose = close,
             modifier = modifier,
@@ -189,6 +197,7 @@ fun BoxWithConstraintsScope.LoanModal(
             },
         ) {
             LoanFormFields(form = form, isNew = modal.loan == null, time = time, onOpen = open, onSetDate, onSetTime)
+            if (form.needsRate(missingRates)) FormMissingRate(onRetry = onFindRates)
             if (modal.loan != null && onDelete != null) {
                 FormDelete(
                     onClick = {

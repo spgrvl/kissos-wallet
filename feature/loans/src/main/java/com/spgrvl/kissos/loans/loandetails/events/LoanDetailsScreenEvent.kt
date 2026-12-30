@@ -7,5 +7,6 @@ sealed interface LoanDetailsScreenEvent {
     data object OnEditLoanClick : LoanDetailsScreenEvent
     data object OnAmountClick : LoanDetailsScreenEvent
     data class OnAddRecord(val type: LoanRecordType) : LoanDetailsScreenEvent
+    data object OnFindRates : LoanDetailsScreenEvent
     data class OnCreateAccount(val data: CreateAccountData) : LoanDetailsScreenEvent
 }

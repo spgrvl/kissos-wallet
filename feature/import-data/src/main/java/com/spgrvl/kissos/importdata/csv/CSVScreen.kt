@@ -14,7 +14,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.spgrvl.kissos.design.l0_system.UI
-import com.spgrvl.kissos.importdata.csvimport.flow.Banner
 import com.spgrvl.kissos.importdata.csvimport.flow.ImportProcessing
 import com.spgrvl.kissos.importdata.csvimport.flow.ImportResultUI
 import com.spgrvl.kissos.importdata.csvimport.flow.TwiceWarning
@@ -23,6 +22,7 @@ import com.spgrvl.kissos.navigation.CSVScreen
 import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.onboarding.viewmodel.OnboardingViewModel
 import com.spgrvl.kissos.ui.R
+import com.spgrvl.kissos.wallet.ui.theme.components.Banner
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
 import com.spgrvl.kissos.wallet.ui.theme.components.MainButton
 import com.spgrvl.kissos.wallet.ui.theme.components.PageText

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
@@ -36,6 +37,7 @@ import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.spgrvl.kissos.wallet.ui.theme.components.AccountDialog
 import com.spgrvl.kissos.wallet.ui.theme.components.ActionButton
+import com.spgrvl.kissos.wallet.ui.theme.components.Banner
 import com.spgrvl.kissos.wallet.ui.theme.components.DetailRow
 import com.spgrvl.kissos.wallet.ui.theme.components.IconChip
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
@@ -97,6 +99,27 @@ internal fun FormAccountRow(account: Account?, moneyLeaves: Boolean, onClick: ()
         onClick = onClick,
         modifier = Modifier.testTag("form_account"),
     )
+}
+
+/** The loan's currency and the account's need a rate between them before anything is saved. */
+@Composable
+internal fun FormMissingRate(onRetry: () -> Unit) {
+    // Maybe there's internet by now
+    LaunchedEffect(Unit) { onRetry() }
+    Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp).testTag("form_missing_rate")) {
+        Banner(
+            icon = R.drawable.ic_vue_money_coins,
+            title = stringResource(R.string.rate_missing),
+            text = stringResource(R.string.rate_missing_hint),
+            color = UI.colors.orange,
+        )
+        ActionButton(
+            icon = R.drawable.ic_refresh,
+            text = stringResource(R.string.try_again),
+            onClick = onRetry,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        )
+    }
 }
 
 @Composable
@@ -231,6 +254,9 @@ internal open class LoanFields(amount: Double, account: Account?, note: String?,
 
     val noteOrNull: String?
         get() = note.trim().ifEmpty { null }
+
+    protected fun lacksRate(other: String, missingRates: Set<String>): Boolean =
+        currency != other && (currency in missingRates || other in missingRates)
 
     open fun pick(picked: Account) {
         account = picked

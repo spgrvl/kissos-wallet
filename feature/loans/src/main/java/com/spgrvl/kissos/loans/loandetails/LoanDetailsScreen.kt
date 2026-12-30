@@ -79,6 +79,7 @@ import com.spgrvl.kissos.wallet.ui.theme.modal.ProgressModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.loanRecordTitle
 import com.spgrvl.kissos.wallet.ui.theme.toComposeColor
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import java.time.Instant
 import java.time.LocalDateTime
 
@@ -141,6 +142,8 @@ private fun BoxWithConstraintsScope.Forms(
         onSetDate = { onEvent(LoanModalEvent.OnChangeDate) },
         onSetTime = { onEvent(LoanModalEvent.OnChangeTime) },
         onDelete = { onEvent(DeleteLoanModalEvent.OnDismissDeleteLoan(isDeleteModalVisible = true)) },
+        missingRates = state.missingRates,
+        onFindRates = { onEvent(LoanDetailsScreenEvent.OnFindRates) },
         dismiss = { onEvent(LoanModalEvent.OnDismissLoanModal) },
     )
     LoanRecordModal(
@@ -153,6 +156,8 @@ private fun BoxWithConstraintsScope.Forms(
         onCreateAccount = { onEvent(LoanDetailsScreenEvent.OnCreateAccount(it)) },
         onSetDate = { onEvent(LoanRecordModalEvent.OnChangeDate) },
         onSetTime = { onEvent(LoanRecordModalEvent.OnChangeTime) },
+        missingRates = state.missingRates,
+        onFindRates = { onEvent(LoanDetailsScreenEvent.OnFindRates) },
         dismiss = { onEvent(LoanRecordModalEvent.OnDismissLoanRecord) },
     )
     DeleteModal(
@@ -372,6 +377,7 @@ private fun previewState(): LoanDetailsScreenState {
         waitModalVisible = false,
         isDeleteModalVisible = false,
         dateTime = Instant.EPOCH,
+        missingRates = persistentSetOf(),
     )
 }
 

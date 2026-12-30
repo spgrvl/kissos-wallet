@@ -912,6 +912,8 @@
     <string name="rate_is">%1$s είναι</string>
     <string name="rate_the_other_way">Δηλαδή %1$s είναι %2$s</string>
     <string name="rates_no_internet">Χωρίς ίντερνετ κρατάω την παλιά ισοτιμία.</string>
+    <string name="rate_missing">Δεν έχω ακόμα ισοτιμία για αυτό το νόμισμα</string>
+    <string name="rate_missing_hint">Σύνδεσε το κινητό στο ίντερνετ και δοκίμασε ξανά.</string>
     <string name="rate_question">Πόσο είναι %1$s σε %2$s;</string>
     <string name="merchants_description">Όσα θυμάμαι από τις αποδείξεις σου. Όταν ξανασκανάρεις από εκεί, συμπληρώνω μόνο μου τα στοιχεία.</string>
     <string name="merchants_search">Ψάξε κατάστημα</string>

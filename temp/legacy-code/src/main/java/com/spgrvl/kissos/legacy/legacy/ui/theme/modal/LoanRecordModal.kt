@@ -33,6 +33,8 @@ import com.spgrvl.kissos.wallet.ui.theme.components.MenuSwitchRow
 import com.spgrvl.kissos.wallet.ui.theme.components.PageTitle
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.FormTile
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.TileGrid
+import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.persistentSetOf
 import java.time.Instant
 import java.time.LocalDateTime
 import java.util.UUID
@@ -76,6 +78,12 @@ private class RecordForm(private val modal: LoanRecordModalData) : LoanFields(
     val changesCurrency: Boolean
         get() = modal.loanRecord != null && modal.selectedAccount != null &&
             modal.baseCurrency != currency && currency != loanCurrency
+
+    /** Whether saving would need an exchange rate that isn't here yet. */
+    fun needsRate(missingRates: Set<String>): Boolean {
+        val keepsRate = modal.loanRecord?.convertedAmount != null && currency == modal.baseCurrency && !recalculates
+        return !keepsRate && lacksRate(loanCurrency ?: modal.baseCurrency, missingRates)
+    }
 
     /** Money that's lent leaves the account, and comes back when it's returned. The opposite when it's borrowed. */
     val moneyLeaves: Boolean
@@ -155,6 +163,8 @@ fun BoxWithConstraintsScope.LoanRecordModal(
     modifier: Modifier = Modifier,
     accounts: List<Account> = emptyList(),
     onCreateAccount: (CreateAccountData) -> Unit = {},
+    missingRates: ImmutableSet<String> = persistentSetOf(),
+    onFindRates: () -> Unit = {},
     dismiss: () -> Unit,
 ) {
     AddModalBackHandling(modalId = modal?.id, visible = modal != null, action = dismiss)
@@ -173,7 +183,7 @@ fun BoxWithConstraintsScope.LoanRecordModal(
             close()
         }
         FormPage(
-            canSave = form.canSave,
+            canSave = form.canSave && !form.needsRate(missingRates),
             onSave = { if (form.changesCurrency) sheet = LoanSheet.OtherCurrency else save() },
             onClose = close,
             modifier = modifier,
@@ -215,6 +225,7 @@ fun BoxWithConstraintsScope.LoanRecordModal(
                 onOpen = { sheet = it },
                 onSetDate = onSetDate,
                 onSetTime = onSetTime,
+                missingRate = { if (form.needsRate(missingRates)) FormMissingRate(onRetry = onFindRates) },
             )
             if (modal.loanRecord != null) FormDelete(onClick = { sheet = LoanSheet.Delete })
         }
@@ -230,6 +241,7 @@ private fun RecordFields(
     onOpen: (LoanSheet) -> Unit,
     onSetDate: () -> Unit,
     onSetTime: () -> Unit,
+    missingRate: @Composable () -> Unit,
 ) {
     val isNew = modal.loanRecord == null
     Column {
@@ -257,6 +269,7 @@ private fun RecordFields(
             modifier = Modifier.padding(vertical = 8.dp),
         )
         FormAccountRow(form.account, moneyLeaves = form.moneyLeaves, onClick = { onOpen(LoanSheet.Account) })
+        missingRate()
         FormDateRow(dateTime = time, onDate = onSetDate, onTime = onSetTime)
         FormNoteRow(note = form.note, onClick = { onOpen(LoanSheet.Note) })
         FormBalanceSwitch(
@@ -288,7 +301,7 @@ private fun RecordFields(
 
 /** For screenshot tests. */
 @Composable
-fun LoanRecordModalUiTest(dark: Boolean) {
+fun LoanRecordModalUiTest(dark: Boolean, lacksRate: Boolean = false) {
     KissosWalletPreview(if (dark) Theme.DARK else Theme.LIGHT) {
         LoanRecordModal(
             modal = LoanRecordModalData(
@@ -298,7 +311,8 @@ fun LoanRecordModalUiTest(dark: Boolean) {
                     dateTime = Instant.EPOCH,
                     loanRecordType = LoanRecordType.DECREASE,
                 ),
-                baseCurrency = "EUR",
+                baseCurrency = if (lacksRate) "JPY" else "EUR",
+                loanAccountCurrencyCode = "EUR",
                 selectedAccount = Account(name = "Bank", color = Kissos.toArgb()),
                 createLoanRecordTransaction = true,
             ),
@@ -308,6 +322,7 @@ fun LoanRecordModalUiTest(dark: Boolean) {
             onCreate = {},
             onEdit = {},
             onDelete = {},
+            missingRates = if (lacksRate) persistentSetOf("JPY") else persistentSetOf(),
             dismiss = {},
         )
     }

@@ -914,6 +914,8 @@
     <string name="rate_is">%1$s is</string>
     <string name="rate_the_other_way">So %1$s is %2$s</string>
     <string name="rates_no_internet">No internet, so I keep the old rate.</string>
+    <string name="rate_missing">There’s no exchange rate for this currency yet</string>
+    <string name="rate_missing_hint">Connect the phone to the internet and try again.</string>
     <string name="rate_question">How much is %1$s in %2$s?</string>
     <string name="merchants_description">What I remember from your receipts. The next time you scan one from there, I fill in the details for you.</string>
     <string name="merchants_search">Search for a shop</string>
