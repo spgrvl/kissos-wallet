@@ -31,15 +31,16 @@ import com.spgrvl.kissos.wallet.ui.theme.modal.CurrencyRow
 /** Second setup step: the base currency, or a backup to restore instead of setting up. */
 @Composable
 fun OnboardingSetCurrency(
-    preselectedCurrency: KissosCurrency,
+    selected: KissosCurrency,
+    onSelect: (KissosCurrency) -> Unit,
     onRestoreBackup: () -> Unit,
-    onSetCurrency: (KissosCurrency) -> Unit,
+    onNext: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     setStatusBarDarkTextCompat(darkText = UI.colors.isLight)
 
-    // Starts again if the preselected currency changes, e.g. after restoring a backup
-    var code by remember(preselectedCurrency) { mutableStateOf(preselectedCurrency.code) }
+    val code = selected.code
+    val pick = { new: String -> KissosCurrency.fromCode(new)?.let(onSelect) ?: Unit }
     var showsAll by remember { mutableStateOf(false) }
     val locale = LocalConfiguration.current.locales[0]
 
@@ -58,7 +59,7 @@ fun OnboardingSetCurrency(
                 )
                 MainButton(
                     text = stringResource(R.string.next),
-                    onClick = { onSetCurrency(KissosCurrency.fromCode(code) ?: preselectedCurrency) },
+                    onClick = onNext,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp).testTag("currency_next"),
                 )
             },
@@ -69,7 +70,7 @@ fun OnboardingSetCurrency(
                     code = it,
                     name = currencyName(it, locale),
                     selected = it == code,
-                    onClick = { code = it },
+                    onClick = { pick(it) },
                 )
             }
             MenuRow(
@@ -80,7 +81,7 @@ fun OnboardingSetCurrency(
             )
         }
         if (showsAll) {
-            CurrencyPage(selected = code, onBack = { showsAll = false }, onPick = { code = it })
+            CurrencyPage(selected = code, onBack = { showsAll = false }, onPick = pick)
         }
     }
 }
@@ -90,9 +91,10 @@ fun OnboardingSetCurrency(
 private fun Preview() {
     KissosWalletPreview {
         OnboardingSetCurrency(
-            preselectedCurrency = KissosCurrency.getDefault(),
+            selected = KissosCurrency.getDefault(),
+            onSelect = {},
             onRestoreBackup = {},
-            onSetCurrency = {},
+            onNext = {},
         )
     }
 }

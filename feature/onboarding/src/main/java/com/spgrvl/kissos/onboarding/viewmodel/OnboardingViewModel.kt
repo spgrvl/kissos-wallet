@@ -108,7 +108,8 @@ class OnboardingViewModel @Inject constructor(
                 is OnboardingEvent.SelectLanguage -> language.value = event.language
                 is OnboardingEvent.WelcomeNext -> welcomeNext(event.language)
                 OnboardingEvent.RestoreBackup -> router.restoreBackup()
-                is OnboardingEvent.SetBaseCurrency -> setBaseCurrency(event.baseCurrency)
+                is OnboardingEvent.SelectCurrency -> selectCurrency(event.currency)
+                OnboardingEvent.CurrencyNext -> currencyNext()
                 is OnboardingEvent.ToggleAccount -> updateAccount(event.index) {
                     it.copy(selected = !it.selected)
                 }
@@ -140,17 +141,26 @@ class OnboardingViewModel @Inject constructor(
         router.welcomeNext(chosen)
     }
 
-    private suspend fun setBaseCurrency(new: KissosCurrency) {
+    private suspend fun selectCurrency(new: KissosCurrency) {
         val old = currency.value
+        currency.value = new
+        accounts.value = accounts.value
+            .withBaseCurrency(old = old.code, new = new.code)
+            .toImmutableList()
+        saveCurrency(new)
+    }
+
+    private suspend fun currencyNext() {
+        val chosen = currency.value
+        saveCurrency(chosen)
+        accounts.value = accounts.value.ifEmpty { suggestedAccounts(chosen) }.toImmutableList()
+        router.currencyNext(chosen)
+    }
+
+    private suspend fun saveCurrency(new: KissosCurrency) {
         ioThread {
             settingsWriter.save(settingsDao.findFirst().copy(currency = new.code))
         }
-        currency.value = new
-        accounts.value = accounts.value
-            .ifEmpty { suggestedAccounts(new) }
-            .withBaseCurrency(old = old.code, new = new.code)
-            .toImmutableList()
-        router.currencyNext(new)
     }
 
     /** Cash is what nearly everyone has, so it starts selected. */

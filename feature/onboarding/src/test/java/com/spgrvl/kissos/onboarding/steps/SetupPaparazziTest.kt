@@ -29,9 +29,10 @@ class SetupPaparazziTest(
     @Test
     fun currency() = snapshot {
         OnboardingSetCurrency(
-            preselectedCurrency = KissosCurrency(code = "EUR", name = "Euro", isCrypto = false),
+            selected = KissosCurrency(code = "EUR", name = "Euro", isCrypto = false),
+            onSelect = {},
             onRestoreBackup = {},
-            onSetCurrency = {},
+            onNext = {},
         )
     }
 
