@@ -149,23 +149,6 @@ fun ModalAdd(
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
-fun ModalNegativeButton(
-    text: String,
-    @DrawableRes iconStart: Int,
-    enabled: Boolean = true,
-    onClick: () -> Unit,
-) {
-    KissosButton(
-        text = text,
-        backgroundGradient = GradientRed,
-        iconStart = iconStart,
-        onClick = onClick,
-        enabled = enabled
-    )
-}
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-@Composable
 fun ModalPositiveButton(
     modifier: Modifier = Modifier,
     text: String,

@@ -18,6 +18,7 @@ import com.spgrvl.kissos.data.backup.BackupDataUseCase
 import com.spgrvl.kissos.data.db.dao.read.SettingsDao
 import com.spgrvl.kissos.data.db.dao.write.WriteSettingsDao
 import com.spgrvl.kissos.data.model.primitive.AssetCode
+import com.spgrvl.kissos.data.repository.TransactionRepository
 import com.spgrvl.kissos.domain.RootScreen
 import com.spgrvl.kissos.domain.banknotification.BankNotificationPrefs
 import com.spgrvl.kissos.domain.usecase.csv.ExportCsvUseCase
@@ -62,6 +63,7 @@ class SettingsViewModel @Inject constructor(
     private val updateSettingsAct: UpdateSettingsAct,
     private val settingsWriter: WriteSettingsDao,
     private val exportCsvUseCase: ExportCsvUseCase,
+    private val transactionRepository: TransactionRepository,
 ) : ComposeViewModel<SettingsState, SettingsEvent>() {
 
     private val currencyCode = mutableStateOf("")
@@ -76,6 +78,7 @@ class SettingsViewModel @Inject constructor(
     private val treatTransfersAsIncomeExpense = mutableStateOf(false)
     private val startDateOfMonth = mutableIntStateOf(1)
     private val progressState = mutableStateOf(false)
+    private val transactionCount = mutableIntStateOf(0)
     private val canReadNotifications = mutableStateOf(true)
     private val lastBackupAt = mutableStateOf<Instant?>(null)
     private val backupResult = mutableStateOf<BackupResult?>(null)
@@ -97,6 +100,7 @@ class SettingsViewModel @Inject constructor(
             treatTransfersAsIncomeExpense = getTreatTransfersAsIncomeExpense(),
             startDateOfMonth = getStartDateOfMonth(),
             progressState = getProgressState(),
+            transactionCount = transactionCount.intValue,
             hideIncome = getHideIncome(),
             showBalanceOnHome = showBalanceOnHome.value,
             bankPayments = getBankPayments(),
@@ -122,6 +126,7 @@ class SettingsViewModel @Inject constructor(
         showBalanceOnHome.value = sharedPrefs.getBoolean(SharedPrefs.SHOW_BALANCE_ON_HOME, true)
         initializeTransfersAsIncomeExpense()
         initializeStartDateOfMonth()
+        transactionCount.intValue = transactionRepository.countHappenedTransactions().value.toInt()
     }
 
     private suspend fun initializeCurrency() {

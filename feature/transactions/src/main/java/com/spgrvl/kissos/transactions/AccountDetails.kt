@@ -142,6 +142,7 @@ internal fun BoxWithConstraintsScope.AccountDetails(
         category = null,
         updateAccountNameConfirmation = { onEvent(TransactionsEvent.UpdateAccountDeletionState(it)) },
         enableDeletionButton = state.enableDeletionButton,
+        transactionCount = state.transactionCount,
         onDelete = { onEvent(TransactionsEvent.Delete(screen)) },
         skipAllModalVisible = state.skipAllModalVisible,
         onSkipAllModalVisible = { onEvent(TransactionsEvent.SetSkipAllModalVisible(it)) },

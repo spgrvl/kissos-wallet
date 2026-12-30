@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.spgrvl.kissos.design.api.LocalTimeProvider
 import com.spgrvl.kissos.design.l0_system.UI
@@ -185,10 +186,16 @@ private fun Years(year: Int, onChange: (Int) -> Unit) {
 
 /** Choices beside each other: up to [inRow], and fewer when the text is too large to fit. */
 @Composable
-internal fun Tiles(texts: List<String>, selected: Int?, inRow: Int, onPick: (Int) -> Unit) {
+internal fun Tiles(
+    texts: List<String>,
+    selected: Int?,
+    inRow: Int,
+    tileWidth: Dp = TileWidth,
+    onPick: (Int) -> Unit,
+) {
     val fontScale = LocalDensity.current.fontScale
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
-        val columns = (maxWidth / (TileWidth * fontScale)).toInt().coerceIn(1, inRow)
+        val columns = (maxWidth / (tileWidth * fontScale)).toInt().coerceIn(1, inRow)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             texts.withIndex().chunked(columns).forEach { row ->
                 Row(
@@ -203,6 +210,7 @@ internal fun Tiles(texts: List<String>, selected: Int?, inRow: Int, onPick: (Int
                             modifier = Modifier.weight(1f).fillMaxHeight(),
                         )
                     }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }

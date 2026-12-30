@@ -29,13 +29,12 @@ import com.spgrvl.kissos.ui.SupportEmail
 import com.spgrvl.kissos.ui.androidVersion
 import com.spgrvl.kissos.ui.emailSupport
 import com.spgrvl.kissos.ui.kissosVersion
-import com.spgrvl.kissos.wallet.domain.data.KissosCurrency
 import com.spgrvl.kissos.wallet.ui.theme.components.ChoiceDialog
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuPage
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuRow
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuSwitchRow
-import com.spgrvl.kissos.wallet.ui.theme.modal.CurrencyModal
-import com.spgrvl.kissos.wallet.ui.theme.modal.NameModal
+import com.spgrvl.kissos.wallet.ui.theme.modal.CurrencyPage
+import com.spgrvl.kissos.wallet.ui.theme.modal.NamePage
 import com.spgrvl.kissos.wallet.ui.theme.modal.ProgressModal
 import kotlinx.collections.immutable.persistentListOf
 import java.time.Instant
@@ -162,24 +161,21 @@ private fun BoxWithConstraintsScope.UI(
     Dialogs(state = state, dialog = dialog, onEvent = onEvent, onDismiss = { dialog = null })
     state.backupResult?.let { BackupDone(result = it, onDismiss = { onEvent(SettingsEvent.BackupResultSeen) }) }
 
-    CurrencyModal(
-        title = stringResource(R.string.set_currency),
-        initialCurrency = KissosCurrency.fromCode(state.currencyCode),
-        visible = dialog == SettingsDialog.Currency,
-        dismiss = { dialog = null },
-        onSetCurrency = { onEvent(SettingsEvent.SetCurrency(it)) },
-    )
-    NameModal(
-        visible = dialog == SettingsDialog.Name,
-        name = state.name,
-        dismiss = { dialog = null },
-        onNameChanged = { onEvent(SettingsEvent.SetName(it)) },
-    )
-    ProgressModal(
-        title = stringResource(R.string.exporting_data),
-        description = stringResource(R.string.exporting_data_description),
-        visible = state.progressState,
-    )
+    if (dialog == SettingsDialog.Currency) {
+        CurrencyPage(
+            selected = state.currencyCode,
+            onBack = { dialog = null },
+            onPick = { onEvent(SettingsEvent.SetCurrency(it)) },
+        )
+    }
+    if (dialog == SettingsDialog.Name) {
+        NamePage(
+            name = state.name,
+            onBack = { dialog = null },
+            onNameChanged = { onEvent(SettingsEvent.SetName(it)) },
+        )
+    }
+    ProgressModal(description = stringResource(R.string.wait_backup), visible = state.progressState)
 }
 
 @Composable
@@ -239,7 +235,7 @@ private fun Dialogs(
 
 /** Says how saving a backup went, and offers to also keep it somewhere other than this phone. */
 @Composable
-private fun BackupDone(result: BackupResult, onDismiss: () -> Unit) {
+internal fun BackupDone(result: BackupResult, onDismiss: () -> Unit) {
     val rootScreen = rootScreen()
     val saved = result as? BackupResult.Saved
     AlertDialog(
@@ -323,6 +319,7 @@ internal val previewSettingsState = SettingsState(
     treatTransfersAsIncomeExpense = false,
     startDateOfMonth = "1",
     progressState = false,
+    transactionCount = 0,
     bankPayments = BankPaymentsStatus.On,
     lastBackupAt = null,
     backupResult = null,

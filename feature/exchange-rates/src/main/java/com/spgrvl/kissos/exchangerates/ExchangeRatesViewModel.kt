@@ -20,6 +20,7 @@ import com.spgrvl.kissos.data.repository.CurrencyRepository
 import com.spgrvl.kissos.data.repository.ExchangeRatesRepository
 import com.spgrvl.kissos.domain.usecase.exchange.SyncExchangeRatesUseCase
 import com.spgrvl.kissos.exchangerates.data.RateUi
+import com.spgrvl.kissos.legacy.utils.countryCurrencyName
 import com.spgrvl.kissos.ui.ComposeViewModel
 import com.spgrvl.kissos.ui.R
 import dagger.hilt.android.lifecycle.HiltViewModel

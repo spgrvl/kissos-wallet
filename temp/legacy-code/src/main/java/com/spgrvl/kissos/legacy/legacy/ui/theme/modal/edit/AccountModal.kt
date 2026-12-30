@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -38,11 +39,11 @@ import com.spgrvl.kissos.domain.legacy.ui.ColorRow
 import com.spgrvl.kissos.legacy.KissosWalletPreview
 import com.spgrvl.kissos.legacy.datamodel.Account
 import com.spgrvl.kissos.legacy.utils.consumeClicks
+import com.spgrvl.kissos.legacy.utils.currencyName
 import com.spgrvl.kissos.legacy.utils.hideKeyboard
 import com.spgrvl.kissos.legacy.utils.rememberInteractionSource
 import com.spgrvl.kissos.legacy.utils.selectEndTextFieldValue
 import com.spgrvl.kissos.ui.R
-import com.spgrvl.kissos.wallet.domain.data.KissosCurrency
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.spgrvl.kissos.wallet.ui.theme.Green
 import com.spgrvl.kissos.wallet.ui.theme.Kissos
@@ -57,8 +58,8 @@ import com.spgrvl.kissos.wallet.ui.theme.components.MenuSwitchRow
 import com.spgrvl.kissos.wallet.ui.theme.components.PageTitle
 import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
 import com.spgrvl.kissos.wallet.ui.theme.modal.AddModalBackHandling
-import com.spgrvl.kissos.wallet.ui.theme.modal.ChooseIconModal
-import com.spgrvl.kissos.wallet.ui.theme.modal.CurrencyModal
+import com.spgrvl.kissos.wallet.ui.theme.modal.CurrencyPage
+import com.spgrvl.kissos.wallet.ui.theme.modal.IconPage
 import java.util.UUID
 
 private const val DeleteAlpha = 0.1f
@@ -270,11 +271,11 @@ private fun AccountFields(
 @Composable
 private fun CurrencyAndTotal(form: AccountForm, onCurrencyClick: () -> Unit) {
     Column {
-        val currencyName = KissosCurrency.fromCode(form.currency)?.name
+        val name = currencyName(form.currency, LocalConfiguration.current.locales[0])
         DetailRow(
             icon = R.drawable.ic_vue_money_coins,
             label = stringResource(R.string.currency),
-            value = listOfNotNull(currencyName, form.currency).joinToString(),
+            value = listOf(name, form.currency).distinct().joinToString(),
             onClick = onCurrencyClick,
             modifier = Modifier.testTag("account_modal_currency"),
         )
@@ -308,22 +309,11 @@ private fun BoxWithConstraintsScope.AccountSheets(
         form.amount = it
         onAmount()
     }
-    CurrencyModal(
-        title = stringResource(R.string.choose_currency),
-        initialCurrency = KissosCurrency.fromCode(form.currency),
-        visible = sheet == AccountSheet.Currency,
-        dismiss = onClose,
-    ) {
-        form.currency = it
+    if (sheet == AccountSheet.Currency) {
+        CurrencyPage(selected = form.currency, onBack = onClose, onPick = { form.currency = it })
     }
-    ChooseIconModal(
-        visible = sheet == AccountSheet.Icon,
-        initialIcon = form.icon ?: "account",
-        color = form.color,
-        id = remember(form.icon) { UUID.randomUUID() },
-        dismiss = onClose,
-    ) {
-        form.icon = it
+    if (sheet == AccountSheet.Icon) {
+        IconPage(selected = form.icon, onBack = onClose, onPick = { form.icon = it })
     }
 }
 

@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalView
@@ -19,8 +17,7 @@ import com.spgrvl.kissos.navigation.TransactionsScreen
 import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.navigation.screenScopedViewModel
 import com.spgrvl.kissos.ui.R
-import com.spgrvl.kissos.wallet.ui.theme.modal.DeleteConfirmationModal
-import com.spgrvl.kissos.wallet.ui.theme.modal.DeleteModal
+import com.spgrvl.kissos.wallet.ui.theme.modal.QuestionModal
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -61,63 +58,38 @@ internal fun BoxWithConstraintsScope.DeleteModals(
     category: Category?,
     updateAccountNameConfirmation: (String) -> Unit,
     enableDeletionButton: Boolean,
+    transactionCount: Int,
     onDelete: () -> Unit,
     skipAllModalVisible: Boolean,
     onSkipAllModalVisible: (Boolean) -> Unit,
     onSkipAllTransactions: (List<Transaction>) -> Unit,
     overdue: ImmutableList<Transaction> = persistentListOf(),
 ) {
-    var deleteModal3Visible by remember { mutableStateOf(false) }
-
-    DeleteModal(
-        visible = deleteModal1Visible,
-        title = stringResource(R.string.confirm_deletion),
-        description = if (account != null) {
-            stringResource(R.string.account_confirm_deletion_description)
-        } else {
-            stringResource(R.string.category_confirm_deletion_description)
-        },
-        dismiss = {
-            setDeleteModal1Visible(false)
-        }
-    ) {
-        deleteModal3Visible = true
+    if (deleteModal1Visible) {
+        DeletePage(
+            account = account,
+            category = category,
+            transactionCount = transactionCount,
+            canDelete = enableDeletionButton,
+            onType = updateAccountNameConfirmation,
+            onBack = {
+                updateAccountNameConfirmation("")
+                setDeleteModal1Visible(false)
+            },
+            onDelete = {
+                onDelete()
+                updateAccountNameConfirmation("")
+                setDeleteModal1Visible(false)
+            },
+        )
     }
-
-    DeleteConfirmationModal(
-        visible = deleteModal3Visible,
-        title = stringResource(id = R.string.confirm_deletion),
-        description = if (account != null) {
-            stringResource(
-                id = R.string.account_confirm_deletion_type_account_name,
-                account.name
-            )
-        } else {
-            stringResource(R.string.please_type_category_name, category?.name?.value ?: "")
-        },
-        hint = stringResource(if (account != null) R.string.account_name else R.string.category_name),
-        onAccountNameChange = updateAccountNameConfirmation,
-        enableDeletionButton = enableDeletionButton,
-        dismiss = {
-            updateAccountNameConfirmation("")
-            deleteModal3Visible = false
-            setDeleteModal1Visible(false)
-        }
-    ) {
-        onDelete()
-        updateAccountNameConfirmation("")
-        setDeleteModal1Visible(false)
-    }
-
-    DeleteModal(
+    QuestionModal(
         visible = skipAllModalVisible,
         title = stringResource(R.string.confirm_skip_all),
         description = stringResource(R.string.confirm_skip_all_description),
-        buttonText = stringResource(R.string.skip),
-        iconStart = R.drawable.ic_check,
-        dismiss = {
-            onSkipAllModalVisible(false)
-        }
+        yes = stringResource(R.string.skip_them),
+        no = stringResource(R.string.keep_those),
+        dismiss = { onSkipAllModalVisible(false) },
     ) {
         onSkipAllTransactions(overdue)
         onSkipAllModalVisible(false)

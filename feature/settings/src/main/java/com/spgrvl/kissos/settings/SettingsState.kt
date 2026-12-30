@@ -17,6 +17,8 @@ data class SettingsState(
     val treatTransfersAsIncomeExpense: Boolean,
     val startDateOfMonth: String,
     val progressState: Boolean,
+    /** How many transactions there are, for the page that deletes everything. */
+    val transactionCount: Int,
     /** Null until it's known. */
     val bankPayments: BankPaymentsStatus?,
     /** When a backup was last saved on this phone, or null if never or before Kissos kept track of it. */

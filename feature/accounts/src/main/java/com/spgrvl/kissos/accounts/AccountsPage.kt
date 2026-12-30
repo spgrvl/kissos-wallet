@@ -67,9 +67,10 @@ import com.spgrvl.kissos.wallet.ui.theme.components.MainButton
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuSection
 import com.spgrvl.kissos.wallet.ui.theme.components.PageText
 import com.spgrvl.kissos.wallet.ui.theme.components.PageTitle
-import com.spgrvl.kissos.wallet.ui.theme.components.ReorderModalSingleType
 import com.spgrvl.kissos.wallet.ui.theme.components.monthInSentence
 import com.spgrvl.kissos.wallet.ui.theme.components.periodText
+import com.spgrvl.kissos.wallet.ui.theme.modal.OrderRow
+import com.spgrvl.kissos.wallet.ui.theme.modal.ReorderPage
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AccountModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AccountModalData
 import com.spgrvl.kissos.wallet.ui.theme.toComposeColor
@@ -111,19 +112,12 @@ private fun BoxWithConstraintsScope.UI(state: AccountsState, onEvent: (AccountsE
                 .testTag("new_account"),
         )
     }
-    ReorderModalSingleType(
-        visible = state.reorderVisible,
-        initialItems = state.accountsData,
-        dismiss = { onEvent(AccountsEvent.OnReorderModalVisible(reorderVisible = false)) },
-        onReordered = { onEvent(AccountsEvent.OnReorder(reorderedList = it)) },
-    ) { _, item ->
-        Text(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(end = 24.dp)
-                .padding(vertical = 8.dp),
-            text = item.account.name.value,
-            style = UI.typo.b1.style(fontWeight = FontWeight.Bold)
+    if (state.reorderVisible) {
+        ReorderPage(
+            items = state.accountsData,
+            row = { OrderRow(it.account.name.value, it.account.icon?.id, R.drawable.ic_custom_account_s) },
+            onBack = { onEvent(AccountsEvent.OnReorderModalVisible(reorderVisible = false)) },
+            onSave = { onEvent(AccountsEvent.OnReorder(reorderedList = it)) },
         )
     }
     AccountModal(

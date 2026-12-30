@@ -86,12 +86,13 @@ import com.spgrvl.kissos.wallet.ui.theme.components.LargeText
 import com.spgrvl.kissos.wallet.ui.theme.components.MainButton
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuSection
 import com.spgrvl.kissos.wallet.ui.theme.components.PageTitle
-import com.spgrvl.kissos.wallet.ui.theme.components.ReorderModalSingleType
 import com.spgrvl.kissos.wallet.ui.theme.components.periodText
 import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
 import com.spgrvl.kissos.wallet.ui.theme.findContrastTextColor
 import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModalData
+import com.spgrvl.kissos.wallet.ui.theme.modal.OrderRow
+import com.spgrvl.kissos.wallet.ui.theme.modal.ReorderPage
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.CategoryModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.CategoryModalData
 import com.spgrvl.kissos.wallet.ui.theme.toComposeColor
@@ -186,20 +187,13 @@ private fun BoxWithConstraintsScope.UI(
             },
         )
     }
-    ReorderModalSingleType(
-        visible = reordering,
-        // The saved order, whatever the page is sorted by now
-        initialItems = remember(state.categories) { state.categories.sortedBy { it.category.orderNum } },
-        dismiss = { reordering = false },
-        onReordered = { onEvent(CategoriesScreenEvent.OnReorder(it)) },
-    ) { _, item ->
-        Text(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(end = 24.dp)
-                .padding(vertical = 8.dp),
-            text = item.category.name.value,
-            style = UI.typo.b1.style(fontWeight = FontWeight.Bold)
+    if (reordering) {
+        ReorderPage(
+            // The saved order, whatever the page is sorted by now
+            items = state.categories.sortedBy { it.category.orderNum },
+            row = { OrderRow(it.category.name.value, it.category.icon?.id, R.drawable.ic_custom_category_s) },
+            onBack = { reordering = false },
+            onSave = { onEvent(CategoriesScreenEvent.OnReorder(it)) },
         )
     }
     ChoosePeriodModal(modal = periodModal, dismiss = { periodModal = null }) {

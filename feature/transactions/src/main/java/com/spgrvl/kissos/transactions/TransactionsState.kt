@@ -36,6 +36,8 @@ data class TransactionsState(
     val overdueIncome: Double,
     val overdueExpenses: Double,
     val enableDeletionButton: Boolean,
+    /** All the transactions that go together with the account. */
+    val transactionCount: Int,
     val skipAllModalVisible: Boolean,
     val deleteModal1Visible: Boolean,
     val choosePeriodModal: ChoosePeriodModalData?,

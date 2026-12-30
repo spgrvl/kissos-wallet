@@ -79,6 +79,24 @@ fun MenuRow(
     }
 }
 
+/** A row that only says something. */
+@Composable
+fun InfoRow(
+    @DrawableRes icon: Int,
+    title: String,
+    modifier: Modifier = Modifier,
+    description: String? = null,
+) {
+    RowLayout(
+        modifier = modifier,
+        icon = icon,
+        title = title,
+        description = description,
+        color = UI.colors.pureInverse,
+        end = {},
+    )
+}
+
 /** A row that turns something on or off, from anywhere on it. */
 @Composable
 fun MenuSwitchRow(

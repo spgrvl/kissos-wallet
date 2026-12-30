@@ -56,7 +56,7 @@ import com.spgrvl.kissos.wallet.ui.theme.components.transactionDays
 import com.spgrvl.kissos.wallet.ui.theme.components.waitingTransactions
 import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModalData
-import com.spgrvl.kissos.wallet.ui.theme.modal.DeleteModal
+import com.spgrvl.kissos.wallet.ui.theme.modal.QuestionModal
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import java.math.BigDecimal
@@ -169,12 +169,12 @@ fun BoxWithConstraintsScope.HomeUi(
         } then2 onEvent
     )
 
-    DeleteModal(
+    QuestionModal(
         visible = skipAllModalVisible,
         title = stringResource(R.string.confirm_skip_all),
         description = stringResource(R.string.confirm_skip_all_description),
-        buttonText = stringResource(R.string.skip),
-        iconStart = R.drawable.ic_check,
+        yes = stringResource(R.string.skip_them),
+        no = stringResource(R.string.keep_those),
         dismiss = {
             skipAllModalVisible = false
         }

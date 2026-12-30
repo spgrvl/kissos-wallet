@@ -20,7 +20,6 @@ data class ReportScreenState(
     val draft: ReportFilter? = null,
     val draftCount: Int? = null,
     val tags: ImmutableList<Tag> = persistentListOf(),
-    val foundTags: ImmutableList<Tag> = persistentListOf(),
 )
 
 @Immutable

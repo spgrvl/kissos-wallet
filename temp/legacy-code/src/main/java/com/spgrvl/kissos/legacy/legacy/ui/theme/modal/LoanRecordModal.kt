@@ -197,24 +197,26 @@ fun BoxWithConstraintsScope.LoanRecordModal(
                 )
                 DeleteModal(
                     visible = sheet == LoanSheet.Delete,
-                    title = stringResource(R.string.confirm_deletion),
+                    title = stringResource(R.string.delete_loan_record),
                     description = stringResource(R.string.loan_record_delete),
+                    yes = stringResource(R.string.delete_her),
+                    no = stringResource(R.string.keep_her),
                     dismiss = { sheet = null },
                 ) {
                     modal.loanRecord?.let(onDelete)
                     close()
                 }
-                DeleteModal(
+                QuestionModal(
                     visible = sheet == LoanSheet.OtherCurrency,
-                    title = stringResource(R.string.confirm_account_change),
-                    description = stringResource(R.string.account_change_warning),
-                    buttonText = stringResource(R.string.confirm),
-                    iconStart = R.drawable.ic_agreed,
+                    title = stringResource(R.string.change_account_question),
+                    description = stringResource(R.string.change_account_hint),
+                    yes = stringResource(R.string.change_account_yes),
+                    no = stringResource(R.string.change_account_no),
                     dismiss = {
                         form.restoreAccount(modal.selectedAccount)
                         sheet = null
                     },
-                    onDelete = save,
+                    onYes = save,
                 )
             },
         ) {

@@ -3,6 +3,7 @@ package com.spgrvl.kissos.transactions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.viewModelScope
@@ -135,6 +136,7 @@ class TransactionsViewModel @Inject constructor(
     private val treatTransfersAsIncomeExpense = mutableStateOf(false)
     private val accountNameConfirmation = mutableStateOf(selectEndTextFieldValue(""))
     private val enableDeletionButton = mutableStateOf(false)
+    private val transactionCount = mutableIntStateOf(0)
     private val skipAllModalVisible = mutableStateOf(false)
     private val deleteModal1Visible = mutableStateOf(false)
     private val choosePeriodModal = mutableStateOf<ChoosePeriodModalData?>(null)
@@ -166,6 +168,7 @@ class TransactionsViewModel @Inject constructor(
             overdueIncome = getOverdueIncome(),
             overdueExpenses = getOverdueExpenses(),
             enableDeletionButton = getEnableDeletionButton(),
+            transactionCount = transactionCount.intValue,
             skipAllModalVisible = getSkipAllModalVisible(),
             deleteModal1Visible = getDeleteModal1Visible(),
             choosePeriodModal = getChoosePeriodModal(),
@@ -806,6 +809,8 @@ class TransactionsViewModel @Inject constructor(
 
     private suspend fun deleteCategory(categoryId: UUID) {
         ioThread {
+            transactionRepository.removeCategory(CategoryId(categoryId))
+            plannedPaymentRuleWriter.removeCategory(categoryId)
             categoryRepository.deleteById(CategoryId(categoryId))
 
             nav.back()
@@ -813,7 +818,15 @@ class TransactionsViewModel @Inject constructor(
     }
 
     private fun setDeleteModal1Visible(delete: Boolean) {
-        deleteModal1Visible.value = delete
+        val accountId = account.value?.id?.let(::AccountId)
+        if (!delete || accountId == null) {
+            deleteModal1Visible.value = delete
+            return
+        }
+        viewModelScope.launch {
+            transactionCount.intValue = transactionRepository.countByAccount(accountId)
+            deleteModal1Visible.value = true
+        }
     }
 
     private fun setChoosePeriodModalData(data: ChoosePeriodModalData?) {

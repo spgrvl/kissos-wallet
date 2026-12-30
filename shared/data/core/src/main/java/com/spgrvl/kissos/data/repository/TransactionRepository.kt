@@ -285,6 +285,13 @@ class TransactionRepository @Inject constructor(
         }
     }
 
+    /** Leaves the transactions of a category that is deleted without one, so that they can get another. */
+    suspend fun removeCategory(categoryId: CategoryId) {
+        withContext(dispatchersProvider.io) {
+            writeTransactionDao.removeCategory(categoryId.value)
+        }
+    }
+
     suspend fun deletedByRecurringRuleIdAndNoDateTime(recurringRuleId: UUID) {
         withContext(dispatchersProvider.io) {
             writeTransactionDao.deletedByRecurringRuleIdAndNoDateTime(recurringRuleId)
@@ -295,6 +302,11 @@ class TransactionRepository @Inject constructor(
         withContext(dispatchersProvider.io) {
             writeTransactionDao.deleteAll()
         }
+    }
+
+    /** With the ones that wait to be paid; without the transfers from other accounts to this one. */
+    suspend fun countByAccount(accountId: AccountId): Int = withContext(dispatchersProvider.io) {
+        transactionDao.countByAccount(accountId.value).toInt()
     }
 
     suspend fun countHappenedTransactions(): NonNegativeLong = withContext(dispatchersProvider.io) {

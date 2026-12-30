@@ -33,6 +33,7 @@ import com.spgrvl.kissos.data.model.ReceiptStatus
 import com.spgrvl.kissos.data.model.Tag
 import com.spgrvl.kissos.data.model.TagId
 import com.spgrvl.kissos.data.model.TransactionId
+import com.spgrvl.kissos.data.model.primitive.AssetCode
 import com.spgrvl.kissos.data.model.primitive.AssociationId
 import com.spgrvl.kissos.data.model.primitive.NotBlankTrimmedString
 import com.spgrvl.kissos.data.receipt.AadeDataSource
@@ -56,11 +57,13 @@ import com.spgrvl.kissos.domain.banknotification.summary
 import com.spgrvl.kissos.domain.category.FrequentCategories
 import com.spgrvl.kissos.domain.features.Features
 import com.spgrvl.kissos.domain.receipt.ReceiptLookupScheduler
+import com.spgrvl.kissos.domain.usecase.exchange.SyncExchangeRatesUseCase
 import com.spgrvl.kissos.legacy.data.EditTransactionDisplayLoan
 import com.spgrvl.kissos.legacy.datamodel.Account
 import com.spgrvl.kissos.legacy.datamodel.temp.toDomain
 import com.spgrvl.kissos.legacy.domain.deprecated.logic.AccountCreator
 import com.spgrvl.kissos.legacy.utils.computationThread
+import com.spgrvl.kissos.legacy.utils.forSearch
 import com.spgrvl.kissos.legacy.utils.ioThread
 import com.spgrvl.kissos.legacy.utils.toLowerCaseLocal
 import com.spgrvl.kissos.legacy.utils.uiThread
@@ -86,16 +89,17 @@ import com.spgrvl.kissos.widget.balance.WalletBalanceWidgetReceiver
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.text.NumberFormat
@@ -118,6 +122,7 @@ class EditTransactionViewModel @Inject constructor(
     private val nav: Navigation,
     private val sharedPrefs: SharedPrefs,
     private val exchangeRatesLogic: ExchangeRatesLogic,
+    private val syncExchangeRates: SyncExchangeRatesUseCase,
     private val categoryCreator: CategoryCreator,
     private val accountCreator: AccountCreator,
     private val plannedPaymentsLogic: PlannedPaymentsLogic,
@@ -155,6 +160,7 @@ class EditTransactionViewModel @Inject constructor(
     private var accounts by mutableStateOf<ImmutableList<Account>>(persistentListOf())
     private var categories by mutableStateOf<ImmutableList<Category>>(persistentListOf())
     private var tags by mutableStateOf<ImmutableList<Tag>>(persistentListOf())
+    private var tagUses by mutableStateOf<ImmutableMap<TagId, Int>>(persistentMapOf())
     private var transactionAssociatedTags by mutableStateOf<ImmutableList<TagId>>(persistentListOf())
     private var account by mutableStateOf<Account?>(null)
     private var toAccount by mutableStateOf<Account?>(null)
@@ -185,8 +191,6 @@ class EditTransactionViewModel @Inject constructor(
 
     private var title by mutableStateOf<String?>(null)
     private lateinit var baseUserCurrency: String
-    private var tagSearchJob: Job? = null
-    private val tagSearchDebounceTimeInMills: Long = 500
 
     // Receipt scanning
     private var receipt by mutableStateOf<Receipt?>(null)
@@ -323,6 +327,7 @@ class EditTransactionViewModel @Inject constructor(
             backgroundProcessingStarted = getBackgroundProcessingStarted(),
             customExchangeRateState = getCustomExchangeRateState(),
             tags = getTags(),
+            tagUses = tagUses,
             transactionAssociatedTags = getTransactionAssociatedTags(),
             receiptNote = getReceiptNote(),
             originCaption = getOriginCaption(),
@@ -464,6 +469,7 @@ class EditTransactionViewModel @Inject constructor(
             is EditTransactionViewEvent.Save -> save(event.closeScreen)
             is EditTransactionViewEvent.SetHasChanges -> setHasChanges(event.hasChangesValue)
             is EditTransactionViewEvent.UpdateExchangeRate -> updateExchangeRate(event.exRate)
+            EditTransactionViewEvent.FindRate -> findRate()
             is EditTransactionViewEvent.TagEvent -> handleTagEvent(event)
             is EditTransactionViewEvent.ReceiptEvent -> handleReceiptEvent(event)
         }
@@ -529,7 +535,6 @@ class EditTransactionViewModel @Inject constructor(
             is EditTransactionViewEvent.TagEvent.SaveTag -> onTagSaved(event.name)
             is EditTransactionViewEvent.TagEvent.OnTagSelect -> associateTagToTransaction(event.selectedTag)
             is EditTransactionViewEvent.TagEvent.OnTagDeSelect -> removeTagAssociation(event.selectedTag)
-            is EditTransactionViewEvent.TagEvent.OnTagSearch -> searchTag(event.query)
             is EditTransactionViewEvent.TagEvent.OnTagDelete -> deleteTag(event.selectedTag)
             is EditTransactionViewEvent.TagEvent.OnTagEdit -> updateTagInformation(event.newTag)
         }
@@ -998,11 +1003,7 @@ class EditTransactionViewModel @Inject constructor(
             return false
         }
 
-        if (amount == 0.0) {
-            return false
-        }
-
-        return true
+        return amount != 0.0 && !customExchangeRateState.isMissing
     }
 
     private fun hasNotChosenAccountToTransfer(): Boolean {
@@ -1043,6 +1044,14 @@ class EditTransactionViewModel @Inject constructor(
         }
     }
 
+    private fun findRate() {
+        viewModelScope.launch {
+            AssetCode.from(baseUserCurrency).onRight { syncExchangeRates.sync(it) }
+            // It may have been typed meanwhile
+            if (customExchangeRateState.isMissing) updateCustomExchangeRateState()
+        }
+    }
+
     private suspend fun updateCustomExchangeRateState(
         toAccountValue: Account? = null,
         fromAccount: Account? = null,
@@ -1062,21 +1071,18 @@ class EditTransactionViewModel @Inject constructor(
                 return@computationThread
             }
 
-            val exRate = exchangeRate
-                ?: if (isCustomExchangeRateCurrencyCodeMatchingWithSourceAndDestinationAccountCurrencyCode(
+            val keepsRate = !resetRate && !customExchangeRateState.isMissing &&
+                    isCustomExchangeRateCurrencyCodeMatchingWithSourceAndDestinationAccountCurrencyCode(
                         toAccCurrencyCode = toAccCurrencyCode,
                         fromAccCurrencyCode = fromAccCurrencyCode
-                    ) && !resetRate
-                ) {
-                    customExchangeRateState.exchangeRate
-                } else {
-                    exchangeRatesLogic.convertAmount(
-                        baseCurrency = baseUserCurrency,
-                        amount = 1.0,
-                        fromCurrency = fromAccCurrencyCode,
-                        toCurrency = toAccCurrencyCode
                     )
-                }
+            val knownRate = exchangeRate ?: customExchangeRateState.exchangeRate.takeIf { keepsRate }
+            val exRate = knownRate ?: exchangeRatesLogic.convertAmount(
+                baseCurrency = baseUserCurrency,
+                amount = 1.0,
+                fromCurrency = fromAccCurrencyCode,
+                toCurrency = toAccCurrencyCode
+            )
 
             val amount = amt ?: amount
 
@@ -1085,7 +1091,9 @@ class EditTransactionViewModel @Inject constructor(
                 toCurrencyCode = toAccCurrencyCode,
                 fromCurrencyCode = fromAccCurrencyCode,
                 exchangeRate = exRate,
-                convertedAmount = exRate * amount
+                convertedAmount = exRate * amount,
+                isMissing = knownRate == null &&
+                        exchangeRatesLogic.lacksRate(baseUserCurrency, fromAccCurrencyCode, toAccCurrencyCode)
             )
 
             customExchangeRateState = customTransferExchangeRateState
@@ -1112,16 +1120,20 @@ class EditTransactionViewModel @Inject constructor(
         }
     }
 
-    private suspend fun getAllTags(): ImmutableList<Tag> =
-        tagRepository.findAll().toImmutableList()
+    private suspend fun getAllTags(): ImmutableList<Tag> {
+        tagUses = tagRepository.countUses().toImmutableMap()
+        return tagRepository.findAll().toImmutableList()
+    }
 
+    /** A new tag goes on this transaction at once: that's why it was added. */
     private fun onTagSaved(name: String) {
         viewModelScope.launch(Dispatchers.IO) {
             NotBlankTrimmedString.from(name.toLowerCaseLocal())
-                .onRight {
-                    val tag = with(tagMapper) { createNewTag(name = it) }
-                    tagRepository.save(tag)
+                .onRight { newName ->
+                    val tag = tags.find { it.name.value.forSearch() == newName.value.forSearch() }
+                        ?: with(tagMapper) { createNewTag(name = newName) }.also { tagRepository.save(it) }
                     this@EditTransactionViewModel.tags = getAllTags()
+                    associateTagToTransaction(tag)
                 }
 
             saveIfEditMode()
@@ -1134,6 +1146,7 @@ class EditTransactionViewModel @Inject constructor(
             tagRepository.associateTagToEntity(associatedId, selectedTag.id)
             transactionAssociatedTags =
                 tagRepository.findByAssociatedId(associatedId).map(Tag::id).toImmutableList()
+            tagUses = tagRepository.countUses().toImmutableMap()
         }
     }
 
@@ -1143,6 +1156,7 @@ class EditTransactionViewModel @Inject constructor(
             tagRepository.associateTagToEntity(associatedId, selectedTag.id)
             transactionAssociatedTags =
                 tagRepository.findByAssociatedId(associatedId).map(Tag::id).toImmutableList()
+            tagUses = tagRepository.countUses().toImmutableMap()
         }
     }
 
@@ -1152,37 +1166,22 @@ class EditTransactionViewModel @Inject constructor(
             tagRepository.removeTagAssociation(associatedId, selectedTag.id)
             transactionAssociatedTags =
                 tagRepository.findByAssociatedId(associatedId).map(Tag::id).toImmutableList()
-        }
-    }
-
-    private fun searchTag(query: String) {
-        viewModelScope.launch(Dispatchers.IO) {
-            tagSearchJob?.cancelAndJoin()
-            delay(tagSearchDebounceTimeInMills) // Debounce effect
-            tagSearchJob = launch(Dispatchers.IO) {
-                NotBlankTrimmedString.from(query.toLowerCaseLocal())
-                    .onRight {
-                        tags =
-                            tagRepository.findByText(text = it.value).toImmutableList()
-                    }
-                    .onLeft {
-                        tags = tagRepository.findAll().toImmutableList()
-                    }
-            }
+            tagUses = tagRepository.countUses().toImmutableMap()
         }
     }
 
     private fun deleteTag(selectedTag: Tag) {
         viewModelScope.launch(Dispatchers.IO) {
             tagRepository.deleteById(selectedTag.id)
-            tags = tagRepository.findAll().toImmutableList()
+            transactionAssociatedTags = transactionAssociatedTags.filter { it != selectedTag.id }.toImmutableList()
+            tags = getAllTags()
         }
     }
 
     private fun updateTagInformation(newTag: Tag) {
         viewModelScope.launch(Dispatchers.IO) {
             tagRepository.save(newTag)
-            tags = tagRepository.findAll().toImmutableList()
+            tags = getAllTags()
         }
     }
 

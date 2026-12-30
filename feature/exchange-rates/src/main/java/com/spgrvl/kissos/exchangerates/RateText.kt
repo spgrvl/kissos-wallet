@@ -4,23 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
 import com.spgrvl.kissos.exchangerates.data.unitsFor
 import com.spgrvl.kissos.ui.CurrencyDisplay
-import com.spgrvl.kissos.wallet.domain.data.KissosCurrency
 import java.text.NumberFormat
-import java.util.Currency
-import java.util.Locale
 
 private const val Digits = 2
 private const val MoreDigits = 4
-
-/** Null for crypto: the phone takes any three letters, but it has a name only for the ones it knows. */
-internal fun countryCurrencyName(code: String, locale: Locale): String? =
-    runCatching { Currency.getInstance(code).getDisplayName(locale) }.getOrNull()?.takeIf { it != code }
-
-/** In the user's language, e.g. "Δολάριο ΗΠΑ"; crypto has only its own name. */
-internal fun currencyName(code: String, locale: Locale): String =
-    countryCurrencyName(code, locale)?.replaceFirstChar { it.titlecase(locale) }
-        ?: KissosCurrency.fromCode(code)?.name
-        ?: code
 
 /** E.g. "1 $ = 0,92 €" or "100 JP¥ = 0,61 €". */
 @Composable

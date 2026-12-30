@@ -21,7 +21,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.spgrvl.kissos.data.model.TagId
 import com.spgrvl.kissos.design.l0_system.UI
-import com.spgrvl.kissos.legacy.ui.component.tags.ShowTagModal
 import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.ui.theme.components.DetailRow
@@ -35,8 +34,8 @@ import com.spgrvl.kissos.wallet.ui.theme.components.TextDialog
 import com.spgrvl.kissos.wallet.ui.theme.components.periodText
 import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModalData
+import com.spgrvl.kissos.wallet.ui.theme.modal.TagsPage
 import kotlinx.collections.immutable.toImmutableList
-import java.util.UUID
 
 private enum class FilterDialog { Types, Amount, IncludedWords, ExcludedWords, IncludedTags, ExcludedTags }
 
@@ -159,7 +158,7 @@ private fun BoxWithConstraintsScope.Filters(
         }
     }
     FilterDialogs(dialog, state = state, filter = filter, onChange = onChange, onClose = { dialog = null })
-    Tags(dialog, state = state, filter = filter, onChange = onChange, onEvent = onEvent, onClose = { dialog = null })
+    Tags(dialog, state = state, filter = filter, onChange = onChange, onClose = { dialog = null })
     ChoosePeriodModal(modal = period, dismiss = { period = null }) { onChange(filter.copy(period = it)) }
 }
 
@@ -260,7 +259,6 @@ private fun BoxWithConstraintsScope.Tags(
     state: ReportScreenState,
     filter: ReportFilter,
     onChange: (ReportFilter) -> Unit,
-    onEvent: (ReportScreenEvent) -> Unit,
     onClose: () -> Unit,
 ) {
     val isIncluded = dialog == FilterDialog.IncludedTags
@@ -268,22 +266,11 @@ private fun BoxWithConstraintsScope.Tags(
     val onSelect = { tags: List<TagId> ->
         onChange(if (isIncluded) filter.copy(includedTags = tags) else filter.copy(excludedTags = tags))
     }
-    ShowTagModal(
-        id = remember { UUID.randomUUID() },
-        visible = isIncluded || dialog == FilterDialog.ExcludedTags,
-        selectOnlyMode = true,
-        onDismiss = {
-            onClose()
-            // The next time, all of them are shown again
-            onEvent(ReportScreenEvent.SearchTags(""))
-        },
-        allTagList = state.foundTags,
-        selectedTagList = selected.toImmutableList(),
-        onTagAdd = {},
-        onTagEdit = { _, _ -> },
-        onTagDelete = {},
-        onTagSelected = { onSelect(selected + it.id) },
-        onTagDeSelected = { onSelect(selected - it.id) },
-        onTagSearch = { onEvent(ReportScreenEvent.SearchTags(it)) },
+    if (!isIncluded && dialog != FilterDialog.ExcludedTags) return
+    TagsPage(
+        tags = state.tags,
+        selected = selected.toImmutableList(),
+        onToggle = { tag, on -> onSelect(if (on) selected + tag.id else selected - tag.id) },
+        onDone = onClose,
     )
 }

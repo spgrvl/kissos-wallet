@@ -209,6 +209,11 @@ fun getCustomIconId(
         else -> IconStyle.UNKNOWN
     }
 
+    // Those have no "ic_custom_" version
+    if (iconName?.startsWith("ic_") == true) {
+        return fallbackToNewIconFormat(context = context, iconName = iconName, iconStyle = iconStyle)
+    }
+
     return iconName?.let {
         try {
             val iconNameNormalized = iconName

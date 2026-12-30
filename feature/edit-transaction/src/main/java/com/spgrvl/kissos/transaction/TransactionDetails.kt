@@ -3,6 +3,7 @@ package com.spgrvl.kissos.transaction
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.spgrvl.kissos.base.legacy.Theme
 import com.spgrvl.kissos.base.model.TransactionType
 import com.spgrvl.kissos.data.model.Category
+import com.spgrvl.kissos.data.model.primitive.NotBlankTrimmedString
 import com.spgrvl.kissos.design.api.LocalTimeConverter
 import com.spgrvl.kissos.design.api.LocalTimeFormatter
 import com.spgrvl.kissos.design.api.LocalTimeProvider
@@ -33,7 +35,6 @@ import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.legacy.KissosWalletPreview
 import com.spgrvl.kissos.legacy.datamodel.Account
 import com.spgrvl.kissos.legacy.kissosWalletCtx
-import com.spgrvl.kissos.legacy.ui.component.tags.ShowTagModal
 import com.spgrvl.kissos.legacy.utils.format
 import com.spgrvl.kissos.legacy.utils.onScreenStart
 import com.spgrvl.kissos.navigation.EditPlannedScreen
@@ -61,7 +62,11 @@ import com.spgrvl.kissos.wallet.ui.theme.components.TextDialog
 import com.spgrvl.kissos.wallet.ui.theme.components.dayText
 import com.spgrvl.kissos.wallet.ui.theme.components.typeName
 import com.spgrvl.kissos.wallet.ui.theme.modal.DeleteModal
+import com.spgrvl.kissos.wallet.ui.theme.modal.FormMissingRate
 import com.spgrvl.kissos.wallet.ui.theme.modal.ProgressModal
+import com.spgrvl.kissos.wallet.ui.theme.modal.QuestionModal
+import com.spgrvl.kissos.wallet.ui.theme.modal.TagChanges
+import com.spgrvl.kissos.wallet.ui.theme.modal.TagsPage
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AccountModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AccountModalData
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AmountModal
@@ -241,6 +246,9 @@ private fun Details(
         }
         Accounts(state = state, onOpen = onOpen)
         if (isTransfer && state.customExchangeRateState.showCard) {
+            if (state.customExchangeRateState.isMissing) {
+                FormMissingRate(onRetry = { onEvent(EditTransactionViewEvent.FindRate) })
+            }
             RateRow(state = state, onClick = { onOpen(DetailsDialog.Rate) })
         }
         Dates(state = state, onEvent = onEvent)
@@ -302,15 +310,21 @@ private fun Accounts(state: EditTransactionViewState, onOpen: (DetailsDialog) ->
 private fun RateRow(state: EditTransactionViewState, onClick: () -> Unit) {
     val rate = state.customExchangeRateState
     val toCurrency = rate.toCurrencyCode ?: state.currency
+    val decimals = rateDecimals(rate.exchangeRate, toCurrency)
     DetailRow(
         icon = R.drawable.ic_vue_money_coins,
         label = stringResource(R.string.exchange_rate),
-        value = stringResource(
-            R.string.rate_and_amount,
-            CurrencyDisplay.format("1", state.currency),
-            CurrencyDisplay.format(rate.exchangeRate.format(rateDecimals(rate.exchangeRate, toCurrency)), toCurrency),
-            CurrencyDisplay.money(LocalContext.current, rate.convertedAmount ?: 0.0, toCurrency),
-        ),
+        empty = stringResource(R.string.type_the_rate),
+        value = if (rate.isMissing) {
+            null
+        } else {
+            stringResource(
+                R.string.rate_and_amount,
+                CurrencyDisplay.format("1", state.currency),
+                CurrencyDisplay.format(rate.exchangeRate.format(decimals), toCurrency),
+                CurrencyDisplay.money(LocalContext.current, rate.convertedAmount ?: 0.0, toCurrency),
+            )
+        },
         onClick = onClick,
     )
 }
@@ -432,7 +446,7 @@ private fun SaveButton(
                 else -> R.string.mark_as_paid
             }
         ),
-        enabled = state.ready && state.amount > 0,
+        enabled = state.ready && state.amount > 0 && !state.customExchangeRateState.isMissing,
         onClick = {
             when {
                 !waits -> onEvent(EditTransactionViewEvent.Save(closeScreen = true))
@@ -543,20 +557,19 @@ private fun BoxWithConstraintsScope.AccountDialogs(
         onEditAccount = { _, _ -> },
         dismiss = { newAccount = null },
     )
-    DeleteModal(
+    QuestionModal(
         visible = toConfirm != null,
-        title = stringResource(R.string.confirm_account_change),
-        description = stringResource(R.string.confirm_account_change_description),
-        buttonText = stringResource(R.string.confirm),
-        iconStart = R.drawable.ic_agreed,
+        title = stringResource(R.string.change_account_question),
+        description = stringResource(R.string.change_account_hint),
+        yes = stringResource(R.string.change_account_yes),
+        no = stringResource(R.string.change_account_no),
         dismiss = { toConfirm = null },
     ) {
         toConfirm?.let { onEvent(EditTransactionViewEvent.OnAccountChanged(it)) }
         toConfirm = null
     }
     ProgressModal(
-        title = stringResource(R.string.confirm_account_change),
-        description = stringResource(R.string.confirm_account_loan_change),
+        description = stringResource(R.string.wait_loans),
         visible = state.backgroundProcessingStarted,
     )
 }
@@ -571,6 +584,7 @@ private fun BoxWithConstraintsScope.Sheets(
 ) {
     var editedCategory by remember { mutableStateOf<CategoryModalData?>(null) }
     val rate = state.customExchangeRateState
+    val isTransfer = state.transactionType == TransactionType.TRANSFER
 
     AmountModal(
         id = remember(state.amount, state.currency) { UUID.randomUUID() },
@@ -582,12 +596,16 @@ private fun BoxWithConstraintsScope.Sheets(
         onAmountChanged = { onEvent(EditTransactionViewEvent.OnAmountChanged(it)) },
     )
     AmountModal(
-        id = remember(rate.exchangeRate) { UUID.randomUUID() },
+        id = remember(rate.exchangeRate, rate.isMissing) { UUID.randomUUID() },
         visible = dialog == DetailsDialog.Rate,
         currency = "",
-        initialAmount = rate.exchangeRate,
+        initialAmount = rate.exchangeRate.takeUnless { rate.isMissing },
         dismiss = onClose,
-        decimalCountMax = rateDecimals(rate.exchangeRate, rate.toCurrencyCode ?: state.currency),
+        decimalCountMax = if (rate.isMissing) {
+            MaxRateDecimals
+        } else {
+            rateDecimals(rate.exchangeRate, rate.toCurrencyCode ?: state.currency)
+        },
         Header = {
             QuietButton(
                 text = stringResource(R.string.reset_rate),
@@ -621,37 +639,77 @@ private fun BoxWithConstraintsScope.Sheets(
     )
     DeleteModal(
         visible = dialog == DetailsDialog.Delete,
-        title = stringResource(R.string.confirm_deletion),
-        description = stringResource(R.string.transaction_confirm_deletion_description),
+        title = stringResource(
+            when (state.transactionType) {
+                TransactionType.EXPENSE -> R.string.delete_expense
+                TransactionType.INCOME -> R.string.delete_income
+                TransactionType.TRANSFER -> R.string.delete_transfer
+            }
+        ),
+        description = deleteDescription(state),
+        yes = stringResource(if (isTransfer) R.string.delete_her else R.string.delete_it),
+        no = stringResource(if (isTransfer) R.string.keep_her else R.string.keep_it),
         dismiss = onClose,
     ) {
         onEvent(EditTransactionViewEvent.Delete)
     }
-    ShowTagModal(
-        visible = dialog == DetailsDialog.Tags,
-        onDismiss = {
-            onClose()
-            // Reset TagList, avoids showing incorrect tag list when user has searched for a tag
-            onEvent(EditTransactionViewEvent.TagEvent.OnTagSearch(""))
+    if (dialog == DetailsDialog.Tags) TransactionTags(state = state, onEvent = onEvent, onClose = onClose)
+}
+
+@Composable
+private fun BoxScope.TransactionTags(
+    state: EditTransactionViewState,
+    onEvent: (EditTransactionViewEvent) -> Unit,
+    onClose: () -> Unit,
+) {
+    TagsPage(
+        tags = state.tags,
+        selected = state.transactionAssociatedTags,
+        onToggle = { tag, on ->
+            onEvent(
+                if (on) {
+                    EditTransactionViewEvent.TagEvent.OnTagSelect(tag)
+                } else {
+                    EditTransactionViewEvent.TagEvent.OnTagDeSelect(tag)
+                }
+            )
         },
-        allTagList = state.tags,
-        selectedTagList = state.transactionAssociatedTags,
-        onTagAdd = { onEvent(EditTransactionViewEvent.TagEvent.SaveTag(name = it)) },
-        onTagEdit = { old, new -> onEvent(EditTransactionViewEvent.TagEvent.OnTagEdit(old, new)) },
-        onTagDelete = { onEvent(EditTransactionViewEvent.TagEvent.OnTagDelete(it)) },
-        onTagSelected = { onEvent(EditTransactionViewEvent.TagEvent.OnTagSelect(it)) },
-        onTagDeSelected = { onEvent(EditTransactionViewEvent.TagEvent.OnTagDeSelect(it)) },
-        onTagSearch = { onEvent(EditTransactionViewEvent.TagEvent.OnTagSearch(it)) },
+        onDone = onClose,
+        changes = TagChanges(
+            uses = state.tagUses,
+            onAdd = { onEvent(EditTransactionViewEvent.TagEvent.SaveTag(name = it)) },
+            onRename = { tag, name ->
+                NotBlankTrimmedString.from(name).getOrNull()?.let {
+                    onEvent(EditTransactionViewEvent.TagEvent.OnTagEdit(tag, tag.copy(name = it)))
+                }
+            },
+            onDelete = { onEvent(EditTransactionViewEvent.TagEvent.OnTagDelete(it)) },
+        ),
     )
 }
 
-enum class DetailsPreview { Expense, Transfer, Waiting, ReadingReceipt, FromReceipt }
+/** What it is and how much, and what happens to the account's money. */
+@Composable
+private fun deleteDescription(state: EditTransactionViewState): String {
+    val money = CurrencyDisplay.money(LocalContext.current, state.amount, state.currency)
+    val what = listOfNotNull(state.title?.takeIf { it.isNotBlank() }, money).joinToString()
+    val account = state.account?.name.orEmpty()
+    val change = when {
+        state.dueDate != null -> stringResource(R.string.delete_waiting)
+        state.transactionType == TransactionType.INCOME -> stringResource(R.string.delete_money_out, account)
+        else -> stringResource(R.string.delete_money_back, account)
+    }
+    return "$what. $change"
+}
+
+enum class DetailsPreview { Expense, Transfer, TransferWithoutRate, Waiting, ReadingReceipt, FromReceipt }
 
 /** For screenshot tests. */
 @Composable
 internal fun TransactionDetailsUiTest(preview: DetailsPreview, dark: Boolean) {
     val day = LocalDateTime.parse("2026-12-22T18:42").atZone(ZoneId.systemDefault()).toInstant()
-    val isTransfer = preview == DetailsPreview.Transfer
+    val lacksRate = preview == DetailsPreview.TransferWithoutRate
+    val isTransfer = preview == DetailsPreview.Transfer || lacksRate
     val isReading = preview == DetailsPreview.ReadingReceipt
     val isNew = isReading || preview == DetailsPreview.FromReceipt
     val state = previewState(TransactionType.EXPENSE)
@@ -690,6 +748,7 @@ internal fun TransactionDetailsUiTest(preview: DetailsPreview, dark: Boolean) {
                     exchangeRate = PreviewRate,
                     convertedAmount = state.amount * PreviewRate,
                     toCurrencyCode = "GBP",
+                    isMissing = lacksRate,
                 ),
             ),
             onEvent = {},

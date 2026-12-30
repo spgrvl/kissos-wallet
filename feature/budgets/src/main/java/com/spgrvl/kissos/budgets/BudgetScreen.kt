@@ -67,10 +67,11 @@ import com.spgrvl.kissos.wallet.ui.theme.components.MenuSection
 import com.spgrvl.kissos.wallet.ui.theme.components.PageText
 import com.spgrvl.kissos.wallet.ui.theme.components.PageTitle
 import com.spgrvl.kissos.wallet.ui.theme.components.PartBar
-import com.spgrvl.kissos.wallet.ui.theme.components.ReorderModalSingleType
 import com.spgrvl.kissos.wallet.ui.theme.components.monthInSentence
 import com.spgrvl.kissos.wallet.ui.theme.components.part
 import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
+import com.spgrvl.kissos.wallet.ui.theme.modal.OrderRow
+import com.spgrvl.kissos.wallet.ui.theme.modal.ReorderPage
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AmountModal
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.firstOrNull
@@ -135,19 +136,12 @@ private fun BoxWithConstraintsScope.LimitSheets(
     onCloseGoal: () -> Unit,
     onEvent: (BudgetScreenEvent) -> Unit,
 ) {
-    ReorderModalSingleType(
-        visible = state.reorderModalVisible,
-        initialItems = state.budgets,
-        dismiss = { onEvent(BudgetScreenEvent.OnReorderModalVisible(false)) },
-        onReordered = { onEvent(BudgetScreenEvent.OnReorder(it)) },
-    ) { _, item ->
-        Text(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(end = 24.dp)
-                .padding(vertical = 8.dp),
-            text = item.budget.name,
-            style = UI.typo.b1.style(fontWeight = FontWeight.Bold)
+    if (state.reorderModalVisible) {
+        ReorderPage(
+            items = state.budgets,
+            row = { OrderRow(it.budget.name, state.categoryOf(it)?.icon?.id, R.drawable.ic_custom_category_s) },
+            onBack = { onEvent(BudgetScreenEvent.OnReorderModalVisible(false)) },
+            onSave = { onEvent(BudgetScreenEvent.OnReorder(it)) },
         )
     }
     BudgetModal(
@@ -262,8 +256,7 @@ private fun MainLimit(limit: DisplayBudget, state: BudgetScreenState, onClick: (
 private fun LimitRow(limit: DisplayBudget, state: BudgetScreenState, onClick: () -> Unit) {
     val left = limit.budget.amount - limit.spentAmount
     val isOver = left < 0
-    val categoryIds = limit.budget.parseCategoryIds()
-    val category = categoryIds.singleOrNull()?.let { id -> state.categories.find { it.id.value == id } }
+    val category = state.categoryOf(limit)
     Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).testTag("limit")) {
         Row(
             modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
@@ -401,3 +394,7 @@ internal fun previewCategory(name: String, icon: String): Category = Category(
     id = CategoryId(UUID.randomUUID()),
     orderNum = 0.0,
 )
+
+/** The category of a limit that is for only one. */
+private fun BudgetScreenState.categoryOf(limit: DisplayBudget): Category? =
+    limit.budget.parseCategoryIds().singleOrNull()?.let { id -> categories.find { it.id.value == id } }

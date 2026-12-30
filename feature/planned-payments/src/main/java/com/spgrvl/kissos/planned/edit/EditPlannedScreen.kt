@@ -391,8 +391,10 @@ private fun BoxWithConstraintsScope.Sheets(
     )
     DeleteModal(
         visible = dialog == PlannedDialog.Delete,
-        title = stringResource(R.string.confirm_deletion),
+        title = stringResource(R.string.delete_payment),
         description = stringResource(R.string.planned_payment_confirm_deletion_description),
+        yes = stringResource(R.string.delete_her),
+        no = stringResource(R.string.keep_her),
         dismiss = onClose,
     ) {
         onEvent(EditPlannedScreenEvent.OnDelete)

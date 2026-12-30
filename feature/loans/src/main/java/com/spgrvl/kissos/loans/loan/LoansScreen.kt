@@ -68,10 +68,11 @@ import com.spgrvl.kissos.wallet.ui.theme.components.MenuSection
 import com.spgrvl.kissos.wallet.ui.theme.components.PageText
 import com.spgrvl.kissos.wallet.ui.theme.components.PageTitle
 import com.spgrvl.kissos.wallet.ui.theme.components.PartBar
-import com.spgrvl.kissos.wallet.ui.theme.components.ReorderModalSingleType
 import com.spgrvl.kissos.wallet.ui.theme.components.part
 import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
 import com.spgrvl.kissos.wallet.ui.theme.modal.LoanModal
+import com.spgrvl.kissos.wallet.ui.theme.modal.OrderRow
+import com.spgrvl.kissos.wallet.ui.theme.modal.ReorderPage
 import com.spgrvl.kissos.wallet.ui.theme.toComposeColor
 import kotlinx.collections.immutable.persistentListOf
 import java.time.Instant
@@ -108,23 +109,12 @@ private fun BoxWithConstraintsScope.UI(state: LoanScreenState, onEvent: (LoanScr
         )
     }
 
-    ReorderModalSingleType(
-        visible = state.reorderModalVisible,
-        initialItems = if (state.paidOffLoanVisibility) {
-            state.pendingLoans + state.completedLoans
-        } else {
-            state.pendingLoans
-        },
-        dismiss = { onEvent(LoanScreenEvent.OnReOrderModalShow(show = false)) },
-        onReordered = { onEvent(LoanScreenEvent.OnReordered(reorderedList = it)) },
-    ) { _, item ->
-        Text(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(end = 24.dp)
-                .padding(vertical = 8.dp),
-            text = item.loan.name,
-            style = UI.typo.b1.style(fontWeight = FontWeight.Bold)
+    if (state.reorderModalVisible) {
+        ReorderPage(
+            items = if (state.paidOffLoanVisibility) state.pendingLoans + state.completedLoans else state.pendingLoans,
+            row = { OrderRow(it.loan.name, it.loan.icon, R.drawable.ic_custom_loan_s) },
+            onBack = { onEvent(LoanScreenEvent.OnReOrderModalShow(show = false)) },
+            onSave = { onEvent(LoanScreenEvent.OnReordered(reorderedList = it)) },
         )
     }
     LoanModal(

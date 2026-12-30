@@ -57,7 +57,7 @@ import com.spgrvl.kissos.wallet.ui.theme.components.transactionDays
 import com.spgrvl.kissos.wallet.ui.theme.components.waitingTransactions
 import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModalData
-import com.spgrvl.kissos.wallet.ui.theme.modal.DeleteModal
+import com.spgrvl.kissos.wallet.ui.theme.modal.QuestionModal
 import kotlinx.collections.immutable.toImmutableList
 
 /** The report, or one of the pages where its filters are set. */
@@ -162,12 +162,12 @@ private fun BoxWithConstraintsScope.ReportContent(
     ChoosePeriodModal(modal = period, dismiss = { period = null }) {
         onEvent(ReportScreenEvent.SetFilter(filter.copy(period = it)))
     }
-    DeleteModal(
+    QuestionModal(
         visible = skipping,
         title = stringResource(R.string.confirm_skip_all),
         description = stringResource(R.string.confirm_skip_all_description),
-        buttonText = stringResource(R.string.skip),
-        iconStart = R.drawable.ic_check,
+        yes = stringResource(R.string.skip_them),
+        no = stringResource(R.string.keep_those),
         dismiss = { skipping = false },
     ) {
         onEvent(ReportScreenEvent.SkipAll(report?.overdue.orEmpty()))

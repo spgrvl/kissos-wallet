@@ -11,6 +11,7 @@ import com.spgrvl.kissos.data.db.dao.write.WriteTransactionDao
 import com.spgrvl.kissos.data.db.entity.TransactionEntity
 import com.spgrvl.kissos.data.invalidTransactionEntity
 import com.spgrvl.kissos.data.model.AccountId
+import com.spgrvl.kissos.data.model.CategoryId
 import com.spgrvl.kissos.data.model.Expense
 import com.spgrvl.kissos.data.model.Income
 import com.spgrvl.kissos.data.model.Transaction
@@ -38,6 +39,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
+import java.util.UUID
 
 class TransactionRepositoryTest {
 
@@ -413,6 +415,29 @@ class TransactionRepositoryTest {
 
         // then
         repository.findById(trn.id) shouldBe null
+    }
+
+    @Test
+    fun `transactions of a deleted category are left without one`() = runTest {
+        // given
+        val dao = FakeTransactionDao()
+        val food = UUID.randomUUID()
+        val home = UUID.randomUUID()
+        val transactions = listOf(food, home, null).map {
+            TransactionEntity(
+                accountId = UUID.randomUUID(),
+                type = TransactionType.EXPENSE,
+                amount = 5.0,
+                categoryId = it,
+            )
+        }
+        dao.saveMany(transactions)
+
+        // when
+        newRepository(fakeDao = dao).removeCategory(CategoryId(food))
+
+        // then
+        dao.findAll().map { it.categoryId } shouldBe listOf(null, home, null)
     }
 
     @Test

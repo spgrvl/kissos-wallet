@@ -29,6 +29,8 @@ class FakeTagAssociationDao : TagAssociationDao, WriteTagAssociationDao {
         )
     }
 
+    override suspend fun countUses(): Map<UUID, Int> = items.groupingBy { it.tagId }.eachCount()
+
     override suspend fun save(value: TagAssociationEntity) {
         items.add(value)
     }

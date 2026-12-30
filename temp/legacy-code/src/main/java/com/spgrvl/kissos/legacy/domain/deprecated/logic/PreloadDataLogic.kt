@@ -9,7 +9,8 @@ import com.spgrvl.kissos.data.model.primitive.ColorInt
 import com.spgrvl.kissos.data.model.primitive.IconAsset
 import com.spgrvl.kissos.data.model.primitive.NotBlankTrimmedString
 import com.spgrvl.kissos.data.repository.CategoryRepository
-import com.spgrvl.kissos.design.l0_system.Blue
+import com.spgrvl.kissos.design.l0_system.Blue2Dark
+import com.spgrvl.kissos.design.l0_system.Blue3Dark
 import com.spgrvl.kissos.design.l0_system.BlueDark
 import com.spgrvl.kissos.design.l0_system.Green
 import com.spgrvl.kissos.design.l0_system.GreenLight
@@ -17,6 +18,7 @@ import com.spgrvl.kissos.design.l0_system.Kissos
 import com.spgrvl.kissos.design.l0_system.KissosDark
 import com.spgrvl.kissos.design.l0_system.KissosLight
 import com.spgrvl.kissos.design.l0_system.Orange
+import com.spgrvl.kissos.design.l0_system.Orange3
 import com.spgrvl.kissos.design.l0_system.Red
 import com.spgrvl.kissos.design.l0_system.RedLight
 import com.spgrvl.kissos.design.l0_system.YellowLight
@@ -24,7 +26,7 @@ import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.model.CreateCategoryData
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import java.util.UUID
 import javax.inject.Inject
 
@@ -34,30 +36,23 @@ class PreloadDataLogic @Inject constructor(
 ) {
     private var categoryOrderNum = 0.0
 
-    fun accountSuggestions(baseCurrency: String): ImmutableList<CreateAccountData> =
-        persistentListOf(
-            CreateAccountData(
-                name = stringRes(R.string.cash),
-                currency = baseCurrency,
-                color = Green,
-                icon = "cash",
-                balance = 0.0
-            ),
-            CreateAccountData(
-                name = stringRes(R.string.bank),
-                currency = baseCurrency,
-                color = KissosDark,
-                icon = "bank",
-                balance = 0.0
-            ),
-            CreateAccountData(
-                name = stringRes(R.string.revoult),
-                currency = baseCurrency,
-                color = Blue,
-                icon = "revolut",
-                balance = 0.0
-            ),
+    /** Cash, the banks most people here have, and Revolut. */
+    fun accountSuggestions(baseCurrency: String): ImmutableList<CreateAccountData> = listOf(
+        Triple(R.string.cash, "cash", Green),
+        Triple(R.string.bank_ethniki, "ic_bank_ethniki", Blue2Dark),
+        Triple(R.string.bank_eurobank, "ic_bank_eurobank", Red),
+        Triple(R.string.bank_alpha, "ic_bank_alpha", Blue3Dark),
+        Triple(R.string.bank_piraeus, "ic_bank_piraeus", Orange3),
+        Triple(R.string.revoult, "revolut", KissosDark),
+    ).map { (name, icon, color) ->
+        CreateAccountData(
+            name = stringRes(name),
+            currency = baseCurrency,
+            color = color,
+            icon = icon,
+            balance = 0.0,
         )
+    }.toImmutableList()
 
     suspend fun preloadCategories() {
         categoryOrderNum = 0.0

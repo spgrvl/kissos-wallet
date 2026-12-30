@@ -165,10 +165,10 @@ class OnboardingViewModel @Inject constructor(
         router.currencyNext(new)
     }
 
-    /** Cash and bank are what nearly everyone has, so they start selected. */
+    /** Cash is what nearly everyone has, so it starts selected. */
     private fun suggestedAccounts(baseCurrency: KissosCurrency): List<AccountChoice> =
         preloadDataLogic.accountSuggestions(baseCurrency.code).mapIndexed { index, data ->
-            AccountChoice(data = data, selected = index < PRESELECTED_ACCOUNTS)
+            AccountChoice(data = data, selected = index == 0)
         }
 
     private fun updateAccount(index: Int, update: (AccountChoice) -> AccountChoice) {
@@ -191,9 +191,5 @@ class OnboardingViewModel @Inject constructor(
         router.completeOnboarding(currency.value)
         accounts.value = persistentListOf()
         finishing = false
-    }
-
-    private companion object {
-        const val PRESELECTED_ACCOUNTS = 2
     }
 }

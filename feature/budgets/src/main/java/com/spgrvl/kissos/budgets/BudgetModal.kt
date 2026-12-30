@@ -175,8 +175,8 @@ fun BoxWithConstraintsScope.BudgetModal(
             }
             DeleteModal(
                 visible = deleteOpen,
-                title = stringResource(R.string.confirm_deletion),
-                description = stringResource(R.string.confirm_budget_deletion_warning, modal.budget?.name.orEmpty()),
+                title = stringResource(R.string.delete_limit, modal.budget?.name.orEmpty()),
+                description = stringResource(R.string.delete_limit_hint),
                 dismiss = { deleteOpen = false },
             ) {
                 modal.budget?.let(onDelete)

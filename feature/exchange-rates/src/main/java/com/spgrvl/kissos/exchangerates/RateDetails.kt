@@ -30,6 +30,7 @@ import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.exchangerates.data.RateUi
 import com.spgrvl.kissos.exchangerates.data.unitsFor
+import com.spgrvl.kissos.legacy.utils.currencyName
 import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.ui.theme.components.ActionButton

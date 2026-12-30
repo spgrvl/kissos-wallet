@@ -162,15 +162,16 @@ private fun BoxWithConstraintsScope.Forms(
     )
     DeleteModal(
         visible = state.isDeleteModalVisible,
-        title = stringResource(R.string.confirm_deletion),
+        title = stringResource(R.string.delete_loan),
         description = stringResource(R.string.loan_confirm_deletion_description),
+        yes = stringResource(R.string.delete_them),
+        no = stringResource(R.string.keep_them),
         dismiss = { onEvent(DeleteLoanModalEvent.OnDismissDeleteLoan(isDeleteModalVisible = false)) },
     ) {
         onEvent(DeleteLoanModalEvent.OnDeleteLoan)
     }
     ProgressModal(
-        title = stringResource(R.string.confirm_account_change),
-        description = stringResource(R.string.confirm_account_loan_change),
+        description = stringResource(R.string.wait_loans),
         visible = state.waitModalVisible,
     )
 }

@@ -1,7 +1,7 @@
 package com.spgrvl.kissos.onboarding.steps
 
 import android.content.res.Resources
-import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,13 +24,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -47,15 +48,14 @@ import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.legacy.KissosWalletPreview
 import com.spgrvl.kissos.legacy.utils.setStatusBarDarkTextCompat
-import com.spgrvl.kissos.onboarding.components.OnboardingTitle
 import com.spgrvl.kissos.ui.AppLanguage
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.ui.component.KissosPrivacyPolicyUrl
 import com.spgrvl.kissos.ui.component.TermsOfUseParagraphs
-import com.spgrvl.kissos.wallet.ui.theme.GradientKissos
 import com.spgrvl.kissos.wallet.ui.theme.Gray
-import com.spgrvl.kissos.wallet.ui.theme.White
-import com.spgrvl.kissos.wallet.ui.theme.components.OnboardingButton
+import com.spgrvl.kissos.wallet.ui.theme.components.ChoiceCard
+import com.spgrvl.kissos.wallet.ui.theme.components.MainButton
+import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
 
 /**
  * First setup step: the app language, with the terms linked under the button. The screen's own
@@ -85,29 +85,22 @@ fun OnboardingWelcome(
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
-        Spacer(Modifier.height(64.dp))
-        OnboardingTitle(
-            title = strings.getString(R.string.onboarding_welcome_title),
-            description = strings.getString(R.string.your_personal_money_manager),
-        )
         Spacer(Modifier.height(48.dp))
+        Welcome(
+            title = strings.getString(R.string.onboarding_welcome_title),
+            text = strings.getString(R.string.onboarding_welcome_text),
+        )
+        Spacer(Modifier.height(24.dp))
         LanguageOptions(strings = strings, shown = shown, onSelect = onSelect)
 
         Spacer(Modifier.weight(1f))
         Spacer(Modifier.height(40.dp))
 
-        OnboardingButton(
-            modifier = Modifier
-                .padding(horizontal = 24.dp)
-                .fillMaxWidth(),
-            text = strings.getString(R.string.next),
-            textColor = White,
-            backgroundGradient = GradientKissos,
-            hasNext = true,
-            enabled = true
-        ) {
-            onNext(shown)
-        }
+        MainButton(
+            text = strings.getString(R.string.onboarding_start),
+            onClick = { onNext(shown) },
+            modifier = Modifier.padding(horizontal = 20.dp).testTag("welcome_next"),
+        )
         Spacer(Modifier.height(16.dp))
         LegalNotice(strings = strings, onShowTerms = { termsVisible = true })
         Spacer(Modifier.height(20.dp))
@@ -119,60 +112,62 @@ fun OnboardingWelcome(
 }
 
 @Composable
+private fun Welcome(title: String, text: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 36.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Image(
+            modifier = Modifier.height(88.dp),
+            painter = painterResource(R.drawable.kissos_logo),
+            contentDescription = null,
+        )
+        Text(
+            modifier = Modifier.semantics { heading() },
+            text = title,
+            style = UI.typo.h2.style(fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
+        )
+        Text(
+            text = text,
+            style = UI.typo.nB2.style(
+                color = secondaryTextColor,
+                fontWeight = FontWeight.Normal,
+                textAlign = TextAlign.Center,
+            )
+        )
+    }
+}
+
+@Composable
 private fun LanguageOptions(
     strings: Resources,
     shown: AppLanguage,
     onSelect: (AppLanguage) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier) {
+    Column(
+        modifier = modifier.padding(horizontal = 20.dp).selectableGroup(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         Text(
-            modifier = Modifier.padding(horizontal = 32.dp),
+            modifier = Modifier.padding(horizontal = 4.dp),
             text = strings.getString(R.string.choose_language),
-            style = UI.typo.b1.style(fontWeight = FontWeight.ExtraBold)
+            style = UI.typo.b2.style(color = secondaryTextColor, fontWeight = FontWeight.Bold)
         )
-        Spacer(Modifier.height(16.dp))
-        Column(Modifier.selectableGroup()) {
-            LanguageOption(
-                name = stringResource(R.string.language_greek),
-                selected = shown == AppLanguage.GREEK,
-                onClick = { onSelect(AppLanguage.GREEK) }
-            )
-            Spacer(Modifier.height(12.dp))
-            LanguageOption(
-                name = stringResource(R.string.language_english),
-                selected = shown == AppLanguage.ENGLISH,
-                onClick = { onSelect(AppLanguage.ENGLISH) }
-            )
-        }
+        ChoiceCard(
+            title = stringResource(R.string.language_greek),
+            description = null,
+            selected = shown == AppLanguage.GREEK,
+            onClick = { onSelect(AppLanguage.GREEK) },
+        )
+        ChoiceCard(
+            title = stringResource(R.string.language_english),
+            description = null,
+            selected = shown == AppLanguage.ENGLISH,
+            onClick = { onSelect(AppLanguage.ENGLISH) },
+        )
     }
-}
-
-@Composable
-private fun LanguageOption(
-    name: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    val shape = UI.shapes.r3
-    Text(
-        modifier = Modifier
-            .padding(horizontal = 24.dp)
-            .fillMaxWidth()
-            .clip(shape)
-            .background(if (selected) UI.colors.primary else UI.colors.medium, shape)
-            .semantics {
-                this.selected = selected
-                role = Role.RadioButton
-            }
-            .clickable(onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 20.dp),
-        text = name,
-        style = UI.typo.b1.style(
-            fontWeight = FontWeight.Bold,
-            color = if (selected) White else UI.colors.pureInverse
-        )
-    )
 }
 
 @Composable

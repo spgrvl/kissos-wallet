@@ -1,74 +1,83 @@
 package com.spgrvl.kissos.wallet.ui.theme.modal
 
-import androidx.compose.foundation.layout.BoxWithConstraintsScope
-import androidx.compose.foundation.layout.Spacer
+import android.annotation.SuppressLint
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
-import com.spgrvl.kissos.wallet.ui.theme.Red
+import com.spgrvl.kissos.legacy.utils.consumeClicks
+import com.spgrvl.kissos.legacy.utils.rememberInteractionSource
+import com.spgrvl.kissos.ui.R
+import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
+import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AboveSheets
 import java.util.UUID
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+private val Scrim = Color(0x73111114)
+
+/** While Kissos does something that can't be interrupted; [description] says what. */
+@SuppressLint("ComposeModifierMissing")
 @Composable
-fun BoxWithConstraintsScope.ProgressModal(
-    id: UUID = UUID.randomUUID(),
-    title: String,
-    description: String,
-    visible: Boolean,
-    color: Color = UI.colors.orange,
-    dismiss: () -> Unit = {},
-) {
-    KissosModal(
-        id = id,
-        visible = visible,
-        dismiss = dismiss,
-        PrimaryAction = {}
+fun BoxScope.ProgressModal(description: String, visible: Boolean) {
+    // The phone's back button waits too
+    AddModalBackHandling(modalId = remember { UUID.randomUUID() }, visible = visible, action = {})
+    if (!visible) return
+    Box(
+        modifier = Modifier
+            .zIndex(AboveSheets)
+            .fillMaxSize()
+            .background(Scrim)
+            .consumeClicks(rememberInteractionSource()),
+        contentAlignment = Alignment.Center,
     ) {
-        Spacer(Modifier.height(32.dp))
-
-        Text(
-            modifier = Modifier.padding(horizontal = 32.dp),
-            text = title,
-            style = UI.typo.b1.style(
-                color = Red,
-                fontWeight = FontWeight.ExtraBold
-            )
-        )
-
-        Spacer(Modifier.height(24.dp))
-
-        Text(
-            modifier = Modifier.padding(horizontal = 32.dp),
-            text = description,
-            style = UI.typo.b2.style(
-                color = UI.colors.pureInverse,
-                fontWeight = FontWeight.Medium
-            )
-        )
-
-        Spacer(Modifier.height(24.dp))
-
-        LinearProgressIndicator(
+        Column(
             modifier = Modifier
+                .padding(horizontal = 24.dp)
                 .fillMaxWidth()
-                .padding(horizontal = 32.dp)
-                .height(8.dp)
-                .clip(
-                    UI.shapes.rFull
-                ),
-            color = color
-        )
-
-        Spacer(Modifier.height(48.dp))
+                .background(UI.colors.pure, RoundedCornerShape(28.dp))
+                .padding(horizontal = 24.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(56.dp),
+                color = UI.colors.primary,
+                trackColor = UI.colors.medium,
+                strokeWidth = 6.dp,
+            )
+            Text(
+                modifier = Modifier.semantics { heading() },
+                text = stringResource(R.string.please_wait),
+                textAlign = TextAlign.Center,
+                style = UI.typo.nB1.style(fontWeight = FontWeight.Black).copy(fontSize = 22.sp)
+            )
+            Text(
+                text = description,
+                textAlign = TextAlign.Center,
+                style = UI.typo.nB2.style(color = secondaryTextColor, fontWeight = FontWeight.Normal)
+            )
+        }
     }
 }

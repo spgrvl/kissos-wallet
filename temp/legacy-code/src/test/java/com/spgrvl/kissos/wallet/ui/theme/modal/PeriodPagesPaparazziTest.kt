@@ -71,7 +71,7 @@ class PeriodPagesPaparazziTest(
 
 private val Now = LocalDateTime.of(2026, 12, 30, 10, 0)
 
-private object FixedTime : TimeProvider {
+internal object FixedTime : TimeProvider {
     override fun getZoneId(): ZoneId = ZoneOffset.UTC
     override fun utcNow(): Instant = Now.toInstant(ZoneOffset.UTC)
     override fun localNow(): LocalDateTime = Now

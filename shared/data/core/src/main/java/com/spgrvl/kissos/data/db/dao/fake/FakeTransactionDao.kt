@@ -242,6 +242,9 @@ class FakeTransactionDao : TransactionDao, WriteTransactionDao {
             .sortedByDescending { it.dateTime }
     }
 
+    override suspend fun countByAccount(accountId: UUID): Long =
+        items.count { it.accountId == accountId && !it.isDeleted }.toLong()
+
     override suspend fun countHappenedTransactions(): Long {
         return items.count { it.dateTime != null && !it.isDeleted }.toLong()
     }
@@ -315,6 +318,10 @@ class FakeTransactionDao : TransactionDao, WriteTransactionDao {
 
     override suspend fun deleteById(id: UUID) {
         items.removeIf { it.id == id }
+    }
+
+    override suspend fun removeCategory(categoryId: UUID) {
+        items.replaceAll { if (it.categoryId == categoryId) it.copy(categoryId = null) else it }
     }
 
     override suspend fun deleteAllByAccountId(accountId: UUID) {

@@ -65,7 +65,7 @@ import com.spgrvl.kissos.wallet.ui.theme.components.MenuSection
 import com.spgrvl.kissos.wallet.ui.theme.components.PageTitle
 import com.spgrvl.kissos.wallet.ui.theme.dynamicContrast
 import com.spgrvl.kissos.wallet.ui.theme.modal.AddModalBackHandling
-import com.spgrvl.kissos.wallet.ui.theme.modal.ChooseIconModal
+import com.spgrvl.kissos.wallet.ui.theme.modal.IconPage
 import java.util.UUID
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
@@ -195,14 +195,8 @@ private fun BoxWithConstraintsScope.CategoryPage(
                 .testTag("save_category"),
         )
     }
-    ChooseIconModal(
-        visible = allIconsVisible,
-        initialIcon = icon ?: "category",
-        color = color,
-        id = remember(icon) { UUID.randomUUID() },
-        dismiss = { allIconsVisible = false },
-    ) {
-        icon = it
+    if (allIconsVisible) {
+        IconPage(selected = icon, onBack = { allIconsVisible = false }, onPick = { icon = it })
     }
 }
 

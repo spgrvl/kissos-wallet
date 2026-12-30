@@ -14,6 +14,7 @@ import com.spgrvl.kissos.wallet.domain.data.CustomExchangeRateState
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.model.CreateCategoryData
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.ImmutableSet
 import java.time.Instant
 import java.time.LocalDateTime
@@ -39,6 +40,7 @@ data class EditTransactionViewState(
     val backgroundProcessingStarted: Boolean,
     val customExchangeRateState: CustomExchangeRateState,
     val tags: ImmutableList<Tag>,
+    val tagUses: ImmutableMap<TagId, Int>,
     val transactionAssociatedTags: ImmutableList<TagId>,
     val receiptNote: ReceiptNote?,
     /** E.g. "Bank notification · Eurobank", for an expense added from a bank app's notification. */
@@ -75,6 +77,9 @@ sealed interface EditTransactionViewEvent {
     data class SetHasChanges(val hasChangesValue: Boolean) : EditTransactionViewEvent
     data class UpdateExchangeRate(val exRate: Double?) : EditTransactionViewEvent
 
+    /** Tries to get the missing exchange rate from the internet. */
+    data object FindRate : EditTransactionViewEvent
+
     sealed interface ReceiptEvent : EditTransactionViewEvent {
         data class OnScanned(val qrText: String) : ReceiptEvent
         data object OnScannerUnavailable : ReceiptEvent
@@ -109,7 +114,6 @@ sealed interface EditTransactionViewEvent {
         data class OnTagSelect(val selectedTag: Tag) : TagEvent
         data class OnTagDeSelect(val selectedTag: Tag) : TagEvent
         data class OnTagDelete(val selectedTag: Tag) : TagEvent
-        data class OnTagSearch(val query: String) : TagEvent
         data class OnTagEdit(val oldTag: Tag, val newTag: Tag) : TagEvent
     }
 }

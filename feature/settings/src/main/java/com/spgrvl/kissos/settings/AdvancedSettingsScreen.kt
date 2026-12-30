@@ -25,11 +25,11 @@ import com.spgrvl.kissos.wallet.ui.theme.components.MenuPage
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuRow
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuSection
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuSwitchRow
-import com.spgrvl.kissos.wallet.ui.theme.modal.ChooseStartDateOfMonthModal
-import com.spgrvl.kissos.wallet.ui.theme.modal.DeleteModal
+import com.spgrvl.kissos.wallet.ui.theme.modal.ProgressModal
+import com.spgrvl.kissos.wallet.ui.theme.modal.StartOfMonthPage
 import kotlinx.collections.immutable.persistentListOf
 
-private enum class AdvancedDialog { StartOfMonth, Csv, Delete, ConfirmDelete }
+private enum class AdvancedDialog { StartOfMonth, Csv, Delete }
 
 /** Settings Kissos works well without. */
 @Composable
@@ -60,27 +60,23 @@ private fun BoxWithConstraintsScope.UI(
     if (dialog == AdvancedDialog.Csv) {
         CsvDialog(onEvent = onEvent, onDismiss = { dialog = null })
     }
-    ChooseStartDateOfMonthModal(
-        visible = dialog == AdvancedDialog.StartOfMonth,
-        selectedStartDateOfMonth = state.startDateOfMonth.toInt(),
-        dismiss = { dialog = null },
-    ) {
-        onEvent(SettingsEvent.SetStartDateOfMonth(it))
+    if (dialog == AdvancedDialog.StartOfMonth) {
+        StartOfMonthPage(
+            day = state.startDateOfMonth.toIntOrNull() ?: 1,
+            onBack = { dialog = null },
+            onPick = { onEvent(SettingsEvent.SetStartDateOfMonth(it)) },
+        )
     }
-    DeleteModal(
-        title = stringResource(R.string.delete_all_user_data_question),
-        description = stringResource(R.string.delete_all_user_data_warning, stringResource(R.string.your_account)),
-        visible = dialog == AdvancedDialog.Delete,
-        dismiss = { dialog = null },
-        onDelete = { dialog = AdvancedDialog.ConfirmDelete },
-    )
-    DeleteModal(
-        title = stringResource(R.string.confirm_all_userd_data_deletion, stringResource(R.string.all_of_your_data)),
-        description = stringResource(R.string.final_deletion_warning),
-        visible = dialog == AdvancedDialog.ConfirmDelete,
-        dismiss = { dialog = null },
-        onDelete = { onEvent(SettingsEvent.DeleteAllUserData) },
-    )
+    if (dialog == AdvancedDialog.Delete) {
+        DeleteEverythingPage(
+            transactionCount = state.transactionCount,
+            onBack = { dialog = null },
+            onBackup = { onEvent(SettingsEvent.BackupData) },
+            onDelete = { onEvent(SettingsEvent.DeleteAllUserData) },
+        )
+    }
+    ProgressModal(description = stringResource(R.string.wait_backup), visible = state.progressState)
+    state.backupResult?.let { BackupDone(result = it, onDismiss = { onEvent(SettingsEvent.BackupResultSeen) }) }
 }
 
 private fun LazyListScope.calculations(

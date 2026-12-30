@@ -16,7 +16,6 @@ import com.spgrvl.kissos.data.model.Income
 import com.spgrvl.kissos.data.model.Tag
 import com.spgrvl.kissos.data.model.Transaction
 import com.spgrvl.kissos.data.model.Transfer
-import com.spgrvl.kissos.data.model.primitive.NotBlankTrimmedString
 import com.spgrvl.kissos.data.repository.CategoryRepository
 import com.spgrvl.kissos.data.repository.TagRepository
 import com.spgrvl.kissos.data.repository.TransactionRepository
@@ -50,7 +49,6 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import javax.inject.Inject
@@ -82,12 +80,10 @@ class ReportViewModel @Inject constructor(
     private var draft by mutableStateOf<ReportFilter?>(null)
     private var draftCount by mutableStateOf<Int?>(null)
     private var tags by mutableStateOf<ImmutableList<Tag>>(persistentListOf())
-    private var foundTags by mutableStateOf<ImmutableList<Tag>>(persistentListOf())
     private var items: List<Pair<Transaction, ReportItem>> = emptyList()
 
     private var loading: Job? = null
     private var counting: Job? = null
-    private var tagSearch: Job? = null
 
     @Composable
     override fun uiState(): ReportScreenState {
@@ -102,7 +98,6 @@ class ReportViewModel @Inject constructor(
             draft = draft,
             draftCount = draftCount,
             tags = tags,
-            foundTags = foundTags,
         )
     }
 
@@ -119,7 +114,6 @@ class ReportViewModel @Inject constructor(
             }
             is ReportScreenEvent.Export -> export(event.context)
             is ReportScreenEvent.SkipAll -> skipAll(event.transactions)
-            is ReportScreenEvent.SearchTags -> searchTags(event.text)
             ReportScreenEvent.Leave -> {
                 loading?.cancel()
                 filter = null
@@ -140,7 +134,6 @@ class ReportViewModel @Inject constructor(
                 categories = categoryRepository.findAll().toImmutableList(),
             )
             tags = tagRepository.findAll().toImmutableList()
-            foundTags = tags
             items = ioThread { transactionRepository.findAll().map { it to it.toItem(accounts, currency) } }
             val filter = filter ?: ReportFilter(period = kissosContext.selectedPeriod).also { filter = it }
             report = ioThread { reportOf(filter) }
@@ -219,15 +212,6 @@ class ReportViewModel @Inject constructor(
             upcoming = upcoming.toRows(),
             transactions = done.toRows(),
         )
-    }
-
-    private fun searchTags(text: String) {
-        tagSearch?.cancel()
-        tagSearch = viewModelScope.launch {
-            delay(TypingPauseMs)
-            val query = NotBlankTrimmedString.from(text.lowercase()).getOrNull()
-            foundTags = if (query == null) tags else tagRepository.findByText(text = query.value).toImmutableList()
-        }
     }
 
     private fun export(context: Context) {

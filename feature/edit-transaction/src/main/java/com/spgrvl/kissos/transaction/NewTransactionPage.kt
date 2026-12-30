@@ -71,6 +71,7 @@ import com.spgrvl.kissos.wallet.ui.theme.modal.edit.CategoryModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.CategoryModalData
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.ChooseCategoryModal
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
 import java.util.UUID
 
@@ -391,6 +392,7 @@ internal fun previewState(type: TransactionType): EditTransactionViewState {
         backgroundProcessingStarted = false,
         customExchangeRateState = CustomExchangeRateState(),
         tags = persistentListOf(),
+        tagUses = persistentMapOf(),
         transactionAssociatedTags = persistentListOf(),
         receiptNote = null,
         originCaption = null,

@@ -101,12 +101,12 @@ internal fun FormAccountRow(account: Account?, moneyLeaves: Boolean, onClick: ()
     )
 }
 
-/** The loan's currency and the account's need a rate between them before anything is saved. */
+/** Two currencies need a rate between them before anything is saved. */
 @Composable
-internal fun FormMissingRate(onRetry: () -> Unit) {
+fun FormMissingRate(onRetry: () -> Unit, modifier: Modifier = Modifier) {
     // Maybe there's internet by now
     LaunchedEffect(Unit) { onRetry() }
-    Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp).testTag("form_missing_rate")) {
+    Column(modifier.padding(horizontal = 20.dp, vertical = 12.dp).testTag("form_missing_rate")) {
         Banner(
             icon = R.drawable.ic_vue_money_coins,
             title = stringResource(R.string.rate_missing),

@@ -171,21 +171,15 @@ fun BoxWithConstraintsScope.LoanModal(
                     onOpen = open,
                     onCreateAccount = onCreateAccount,
                 )
-                ChooseIconModal(
-                    visible = sheet == LoanSheet.Icon,
-                    initialIcon = form.icon ?: "loan",
-                    color = form.color,
-                    id = remember(form.icon) { UUID.randomUUID() },
-                    dismiss = { open(null) },
-                ) {
-                    form.icon = it
+                if (sheet == LoanSheet.Icon) {
+                    IconPage(selected = form.icon, onBack = { open(null) }, onPick = { form.icon = it })
                 }
-                DeleteModal(
+                QuestionModal(
                     visible = sheet == LoanSheet.OtherCurrency,
-                    title = stringResource(R.string.confirm_account_change),
-                    description = stringResource(R.string.confirm_account_change_warning),
-                    buttonText = stringResource(R.string.confirm),
-                    iconStart = R.drawable.ic_agreed,
+                    title = stringResource(R.string.change_account_question),
+                    description = stringResource(R.string.change_account_hint),
+                    yes = stringResource(R.string.change_account_yes),
+                    no = stringResource(R.string.change_account_no),
                     dismiss = {
                         form.restoreAccount(modal.selectedAccount)
                         open(null)

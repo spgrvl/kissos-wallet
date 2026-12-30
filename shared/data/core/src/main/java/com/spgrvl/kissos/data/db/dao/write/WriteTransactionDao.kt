@@ -23,6 +23,9 @@ interface WriteTransactionDao {
     @Query("DELETE FROM transactions WHERE accountId = :accountId")
     suspend fun deleteAllByAccountId(accountId: UUID)
 
+    @Query("UPDATE transactions SET categoryId = NULL WHERE categoryId = :categoryId")
+    suspend fun removeCategory(categoryId: UUID)
+
     @Query("DELETE FROM transactions")
     suspend fun deleteAll()
 }

@@ -1,86 +1,54 @@
 package com.spgrvl.kissos.wallet.ui.theme.modal
 
-import androidx.compose.foundation.layout.BoxWithConstraintsScope
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.spgrvl.kissos.design.l0_system.UI
-import com.spgrvl.kissos.design.l0_system.style
-import com.spgrvl.kissos.legacy.KissosWalletPreview
+import com.spgrvl.kissos.legacy.utils.hideKeyboard
 import com.spgrvl.kissos.legacy.utils.selectEndTextFieldValue
 import com.spgrvl.kissos.ui.R
-import com.spgrvl.kissos.wallet.ui.theme.components.KissosTitleTextField
-import java.util.UUID
+import com.spgrvl.kissos.wallet.ui.theme.components.MainButton
+import com.spgrvl.kissos.wallet.ui.theme.components.PageText
+import com.spgrvl.kissos.wallet.ui.theme.modal.edit.FormName
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-@Suppress("ParameterNaming")
+/** The page for the user's own name. */
 @Composable
-fun BoxWithConstraintsScope.NameModal(
-    visible: Boolean,
+fun NamePage(
     name: String,
-    dismiss: () -> Unit,
-    id: UUID = UUID.randomUUID(),
-    onNameChanged: (String) -> Unit
+    onBack: () -> Unit,
+    onNameChanged: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    focusFirst: Boolean = true,
 ) {
-    var modalName by remember(id) { mutableStateOf(selectEndTextFieldValue(name)) }
-
-    KissosModal(
-        id = id,
-        visible = visible,
-        dismiss = dismiss,
-        PrimaryAction = {
-            ModalSave {
-                onNameChanged(modalName.text)
-                dismiss()
-            }
-        }
-    ) {
-        Spacer(Modifier.height(32.dp))
-
-        Text(
-            modifier = Modifier.padding(start = 32.dp),
-            text = stringResource(R.string.edit_name),
-            style = UI.typo.b1.style(
-                fontWeight = FontWeight.ExtraBold,
-                color = UI.colors.pureInverse
-            )
-        )
-
-        Spacer(Modifier.height(32.dp))
-
-        KissosTitleTextField(
-            modifier = Modifier.padding(horizontal = 32.dp),
-            dividerModifier = Modifier.padding(horizontal = 24.dp),
-            value = modalName,
-            hint = stringResource(R.string.what_is_your_name)
-        ) {
-            modalName = it
-        }
-
-        Spacer(Modifier.height(48.dp))
+    var typed by remember { mutableStateOf(selectEndTextFieldValue(name)) }
+    val view = LocalView.current
+    val close = {
+        hideKeyboard(view)
+        onBack()
     }
-}
-
-@Preview
-@Composable
-private fun Preview() {
-    KissosWalletPreview {
-        NameModal(
-            visible = true,
-            name = "Iliyan",
-            dismiss = {}
-        ) {
-        }
+    CoverPage(
+        title = stringResource(R.string.what_is_your_name),
+        onBack = close,
+        modifier = modifier,
+        buttons = {
+            MainButton(
+                text = stringResource(R.string.save),
+                onClick = {
+                    onNameChanged(typed.text.trim())
+                    close()
+                },
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp).testTag("save_name"),
+            )
+        },
+    ) {
+        FormName(name = typed, focusFirst = focusFirst, onType = { typed = it })
+        PageText(stringResource(R.string.your_name_hint), Modifier.padding(top = 4.dp))
     }
 }

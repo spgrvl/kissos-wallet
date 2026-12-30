@@ -43,6 +43,7 @@ import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.exchangerates.data.RateUi
 import com.spgrvl.kissos.legacy.ui.SearchInput
+import com.spgrvl.kissos.legacy.utils.currencyName
 import com.spgrvl.kissos.legacy.utils.forSearch
 import com.spgrvl.kissos.legacy.utils.matchesSearch
 import com.spgrvl.kissos.legacy.utils.selectEndTextFieldValue
@@ -56,7 +57,7 @@ import com.spgrvl.kissos.wallet.ui.theme.components.MenuSection
 import com.spgrvl.kissos.wallet.ui.theme.components.PageText
 import com.spgrvl.kissos.wallet.ui.theme.components.PageTitle
 import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
-import com.spgrvl.kissos.wallet.ui.theme.modal.CurrencyModal
+import com.spgrvl.kissos.wallet.ui.theme.modal.CurrencyPage
 
 @Composable
 fun BoxWithConstraintsScope.ExchangeRatesScreen() {
@@ -93,13 +94,13 @@ internal fun BoxWithConstraintsScope.RatesUi(
             onEvent = onEvent,
         )
     }
-    CurrencyModal(
-        title = stringResource(R.string.rates_add_currency),
-        initialCurrency = null,
-        visible = adding,
-        dismiss = { adding = false },
-        onSetCurrency = { if (it != state.baseCurrency) onOpen(it) },
-    )
+    if (adding) {
+        CurrencyPage(
+            selected = null,
+            onBack = { adding = false },
+            onPick = { if (it != state.baseCurrency) onOpen(it) },
+        )
+    }
 }
 
 @Composable
