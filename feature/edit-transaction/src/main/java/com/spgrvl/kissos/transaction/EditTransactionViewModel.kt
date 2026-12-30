@@ -1039,6 +1039,8 @@ class EditTransactionViewModel @Inject constructor(
     private fun loadedTransaction() = loadedTransaction ?: error("Loaded transaction is null")
 
     private fun updateExchangeRate(exRate: Double?) {
+        // Nothing would arrive
+        if (exRate != null && exRate <= 0) return
         viewModelScope.launch {
             updateCustomExchangeRateState(exchangeRate = exRate, resetRate = exRate == null)
         }
