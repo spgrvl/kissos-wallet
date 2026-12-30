@@ -5,19 +5,21 @@ import android.net.Uri
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.spgrvl.kissos.base.legacy.getFileName
+import com.spgrvl.kissos.data.backup.BackupDataUseCase
+import com.spgrvl.kissos.data.backup.ImportResult
+import com.spgrvl.kissos.data.file.FileSystem
 import com.spgrvl.kissos.frp.test.TestIdlingResource
 import com.spgrvl.kissos.legacy.domain.deprecated.logic.csv.CSVImporter
 import com.spgrvl.kissos.legacy.domain.deprecated.logic.csv.model.ImportType
-import com.spgrvl.kissos.data.backup.BackupDataUseCase
 import com.spgrvl.kissos.legacy.utils.asLiveData
-import com.spgrvl.kissos.base.legacy.getFileName
+import com.spgrvl.kissos.legacy.utils.ioThread
+import com.spgrvl.kissos.legacy.utils.uiThread
 import com.spgrvl.kissos.navigation.ImportScreen
 import com.spgrvl.kissos.navigation.Navigation
 import com.spgrvl.kissos.onboarding.viewmodel.OnboardingViewModel
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.csv.CSVMapper
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.csv.CSVNormalizer
-import com.spgrvl.kissos.data.file.FileSystem
-import com.spgrvl.kissos.data.backup.ImportResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
@@ -83,6 +85,7 @@ class ImportViewModel @Inject constructor(
             viewModelScope.launch {
                 TestIdlingResource.increment()
 
+                _importProgressPercent.value = 0
                 _importStep.value = ImportStep.LOADING
 
                 _importResult.value = if (hasCSVExtension(context, fileUri)) {
@@ -170,6 +173,10 @@ class ImportViewModel @Inject constructor(
         _importStep.value = ImportStep.INSTRUCTIONS
     }
 
+    fun pickAnother() {
+        _importStep.value = ImportStep.INSTRUCTIONS
+    }
+
     fun finish(
         screen: ImportScreen,
         onboardingViewModel: OnboardingViewModel
@@ -182,10 +189,11 @@ class ImportViewModel @Inject constructor(
         }
 
         nav.back()
-        resetState()
+        reset()
     }
 
-    private fun resetState() {
+    /** The next time, it starts again from the list. */
+    fun reset() {
         _importStep.value = ImportStep.IMPORT_FROM
     }
 

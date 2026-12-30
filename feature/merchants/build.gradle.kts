@@ -1,5 +1,6 @@
 plugins {
     id("kissos.feature")
+    id("kissos.paparazzi")
 }
 
 android {
@@ -13,4 +14,6 @@ dependencies {
     implementation(projects.shared.ui.navigation)
     implementation(projects.temp.legacyCode)
     implementation(projects.temp.oldDesign)
+
+    testImplementation(projects.shared.ui.testing)
 }

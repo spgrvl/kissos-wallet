@@ -173,6 +173,8 @@ fun BoxWithConstraintsScope.HomeUi(
         visible = skipAllModalVisible,
         title = stringResource(R.string.confirm_skip_all),
         description = stringResource(R.string.confirm_skip_all_description),
+        buttonText = stringResource(R.string.skip),
+        iconStart = R.drawable.ic_check,
         dismiss = {
             skipAllModalVisible = false
         }

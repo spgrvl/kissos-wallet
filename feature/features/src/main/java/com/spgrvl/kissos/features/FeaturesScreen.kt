@@ -1,190 +1,110 @@
 package com.spgrvl.kissos.features
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material3.Card
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import com.spgrvl.kissos.design.system.colors.KissosColors.Gray
-import com.spgrvl.kissos.navigation.navigation
-import com.spgrvl.kissos.navigation.screenScopedViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.spgrvl.kissos.ui.R
-import kotlinx.collections.immutable.ImmutableList
+import com.spgrvl.kissos.wallet.ui.theme.components.MenuPage
+import com.spgrvl.kissos.wallet.ui.theme.components.MenuSection
+import com.spgrvl.kissos.wallet.ui.theme.components.MenuSwitchRow
 
 @Composable
 fun FeaturesScreenImpl(
-    viewModel: FeaturesViewModel = screenScopedViewModel()
+    viewModel: FeaturesViewModel = viewModel()
 ) {
-    FeaturesUi(
-        uiState = viewModel.uiState(),
-        onEvent = viewModel::onEvent
-    )
+    FeaturesUi(state = viewModel.uiState(), onEvent = viewModel::onEvent)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FeaturesUi(
-    uiState: FeaturesUiState,
+internal fun FeaturesUi(state: FeaturesUiState, onEvent: (FeaturesUiEvent) -> Unit) {
+    MenuPage(title = stringResource(R.string.features), modifier = Modifier.testTag("display_settings")) {
+        settings(title = R.string.display_when_adding, settings = WhenAdding, state = state, onEvent = onEvent)
+        settings(title = R.string.display_on_pages, settings = OnPages, state = state, onEvent = onEvent)
+    }
+}
+
+private fun LazyListScope.settings(
+    @StringRes title: Int,
+    settings: List<DisplaySetting>,
+    state: FeaturesUiState,
     onEvent: (FeaturesUiEvent) -> Unit,
 ) {
-    Scaffold(
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Title()
-                },
-                navigationIcon = {
-                    BackButton()
-                },
-            )
-        },
-        content = { innerPadding ->
-            Content(
-                modifier = Modifier.padding(innerPadding),
-                items = uiState.featureItemViewStates,
-                onToggleFeature = {
-                    onEvent(FeaturesUiEvent.ToggleFeature(it))
-                }
-            )
-        }
-    )
-}
-
-@Composable
-private fun BackButton(
-    modifier: Modifier = Modifier,
-) {
-    val nav = navigation()
-    IconButton(
-        modifier = modifier,
-        onClick = {
-            nav.back()
-        }
-    ) {
-        Icon(
-            imageVector = Icons.Filled.ArrowBack,
-            contentDescription = "Back"
+    item { MenuSection(stringResource(title)) }
+    items(settings) { setting ->
+        MenuSwitchRow(
+            icon = setting.icon,
+            title = stringResource(setting.title),
+            description = stringResource(setting.description),
+            checked = setting.key in state.enabled,
+            onCheckedChange = { onEvent(FeaturesUiEvent.ToggleFeature(setting.key)) },
         )
     }
 }
 
-@Composable
-private fun Title(
-    modifier: Modifier = Modifier,
-) {
-    Text(
-        modifier = modifier,
-        text = stringResource(R.string.features),
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis
-    )
-}
+private data class DisplaySetting(
+    /** The feature's key in the settings that are saved. */
+    val key: String,
+    @DrawableRes val icon: Int,
+    @StringRes val title: Int,
+    @StringRes val description: Int,
+)
 
-@Composable
-private fun Content(
-    items: ImmutableList<FeatureItemViewState>,
-    onToggleFeature: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    LazyColumn(
-        modifier = modifier,
-        contentPadding = PaddingValues(
-            horizontal = 16.dp,
-            vertical = 12.dp
-        ),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        items(items) { item ->
-            when (item) {
-                is FeatureItemViewState.FeatureHeaderViewState -> {
-                    FeatureSectionDivider(text = item.name)
-                }
+private val WhenAdding = listOf(
+    DisplaySetting(
+        key = "enable_standard_keypad_layout",
+        icon = R.drawable.ic_vue_edu_calculator,
+        title = R.string.feature_standard_keypad,
+        description = R.string.feature_standard_keypad_description,
+    ),
+    DisplaySetting(
+        key = "show_title_suggestions",
+        icon = R.drawable.ic_vue_type_text,
+        title = R.string.feature_title_suggestions,
+        description = R.string.feature_title_suggestions_description,
+    ),
+    DisplaySetting(
+        key = "sort_categories_ascending",
+        icon = R.drawable.ic_sort_by_alpha_24,
+        title = R.string.feature_sort_categories,
+        description = R.string.feature_sort_categories_description,
+    ),
+)
 
-                is FeatureItemViewState.FeatureToggleViewState -> {
-                    FeatureRow(
-                        feature = item,
-                        onToggleClick = { onToggleFeature(item.key) }
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun FeatureRow(
-    feature: FeatureItemViewState.FeatureToggleViewState,
-    onToggleClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Card(
-        modifier = modifier.fillMaxSize(),
-        onClick = onToggleClick,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = feature.name,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.W700
-                )
-                if (feature.description != null) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = feature.description,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Switch(checked = feature.enabled, onCheckedChange = { onToggleClick() })
-        }
-    }
-}
-
-@Composable
-private fun FeatureSectionDivider(
-    text: String,
-    color: Color = Gray
-) {
-    Column {
-        Spacer(Modifier.height(16.dp))
-
-        Text(
-            modifier = Modifier.padding(start = 16.dp),
-            text = text,
-            style = MaterialTheme.typography.titleMedium.copy(
-                color = color,
-                fontWeight = FontWeight.Bold
-            )
-        )
-    }
-}
+private val OnPages = listOf(
+    DisplaySetting(
+        key = "show_account_color",
+        icon = R.drawable.ic_vue_design_color_swatch,
+        title = R.string.feature_account_colors,
+        description = R.string.feature_account_colors_description,
+    ),
+    DisplaySetting(
+        key = "search_categories",
+        icon = R.drawable.ic_search,
+        title = R.string.feature_search_categories,
+        description = R.string.feature_search_categories_description,
+    ),
+    DisplaySetting(
+        key = "compact_account_ui",
+        icon = R.drawable.ic_vue_money_wallet_cards,
+        title = R.string.feature_compact_accounts,
+        description = R.string.feature_compact_accounts_description,
+    ),
+    DisplaySetting(
+        key = "compact_category_ui",
+        icon = R.drawable.ic_custom_category_s,
+        title = R.string.feature_compact_categories,
+        description = R.string.feature_compact_categories_description,
+    ),
+    DisplaySetting(
+        key = "hide_total_balance",
+        icon = R.drawable.ic_hide_m,
+        title = R.string.feature_hide_total_balance,
+        description = R.string.feature_hide_total_balance_description,
+    ),
+)

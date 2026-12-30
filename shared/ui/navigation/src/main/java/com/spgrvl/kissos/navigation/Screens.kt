@@ -225,10 +225,22 @@ data object ExchangeRatesScreen : Screen {
         get() = true
 }
 
-data object FeaturesScreen : Screen
+data object FeaturesScreen : Screen {
+    override val isLegacy: Boolean
+        get() = true
+}
 
-data object AttributionsScreen : Screen
+data object AttributionsScreen : Screen {
+    override val isLegacy: Boolean
+        get() = true
+}
 
-data object ReleasesScreen : Screen
+data object ReleasesScreen : Screen {
+    override val isLegacy: Boolean
+        get() = true
+}
 
-data object DisclaimerScreen : Screen
+data object DisclaimerScreen : Screen {
+    override val isLegacy: Boolean
+        get() = true
+}

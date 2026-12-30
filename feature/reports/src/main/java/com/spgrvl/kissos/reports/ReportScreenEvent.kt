@@ -1,30 +1,17 @@
 package com.spgrvl.kissos.reports
 
 import android.content.Context
-import com.spgrvl.kissos.data.model.Transaction
+import com.spgrvl.kissos.base.legacy.Transaction
 
-sealed class ReportScreenEvent {
-    data class OnFilter(val filter: ReportFilter?) : ReportScreenEvent()
-    data class OnExport(val context: Context) : ReportScreenEvent()
-    data class OnPayOrGet(val transaction: Transaction) : ReportScreenEvent()
-    data class SkipTransaction(val transaction: Transaction) : ReportScreenEvent()
-    data class SkipTransactions(val transactions: List<Transaction>) : ReportScreenEvent()
-    data class OnUpcomingExpanded(val upcomingExpanded: Boolean) : ReportScreenEvent()
-    data class OnOverdueExpanded(val overdueExpanded: Boolean) : ReportScreenEvent()
-    data class OnFilterOverlayVisible(val filterOverlayVisible: Boolean) : ReportScreenEvent()
-    data class OnTagSearch(val data: String) : ReportScreenEvent()
-    data class OnTreatTransfersAsIncomeExpense(val transfersAsIncomeExpense: Boolean) :
-        ReportScreenEvent()
+sealed interface ReportScreenEvent {
+    data class SetFilter(val filter: ReportFilter) : ReportScreenEvent
 
-    @Deprecated("Uses legacy Transaction")
-    data class SkipTransactionsLegacy(val transactions: List<com.spgrvl.kissos.base.legacy.Transaction>) :
-        ReportScreenEvent()
+    /** Changes the filters without using them yet; null when their page closes. */
+    data class SetDraft(val filter: ReportFilter?) : ReportScreenEvent
+    data class Export(val context: Context) : ReportScreenEvent
+    data class SkipAll(val transactions: List<Transaction>) : ReportScreenEvent
+    data class SearchTags(val text: String) : ReportScreenEvent
 
-    @Deprecated("Uses legacy Transaction")
-    data class SkipTransactionLegacy(val transaction: com.spgrvl.kissos.base.legacy.Transaction) :
-        ReportScreenEvent()
-
-    @Deprecated("Uses legacy Transaction")
-    data class OnPayOrGetLegacy(val transaction: com.spgrvl.kissos.base.legacy.Transaction) :
-        ReportScreenEvent()
+    /** The next time it's opened, it starts again from this month. */
+    data object Leave : ReportScreenEvent
 }
