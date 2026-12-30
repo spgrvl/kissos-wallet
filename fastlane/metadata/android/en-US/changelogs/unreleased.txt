@@ -1,1 +1,1 @@
-• After you delete all your data, Kissos starts fresh as it should
+• Fixed a problem: if you deleted all your data, Kissos could close and not open again
