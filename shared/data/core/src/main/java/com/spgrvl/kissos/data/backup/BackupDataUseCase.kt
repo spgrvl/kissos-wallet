@@ -448,7 +448,8 @@ class BackupDataUseCase @Inject constructor(
     }
 
     /** This is used to replace account & category Ids in backup data with existing Ids
-     *  This removes the problem of duplicate Accounts & Categories
+     *  This removes the problem of duplicate Accounts & Categories.
+     *  Accounts in different currencies stay apart: joined, their amounts would change currency.
      *
      *  returns a Pair<A,B> of IDs where A is the UUID that needs to be replaced with B
      */
@@ -467,10 +468,14 @@ class BackupDataUseCase @Inject constructor(
             }
 
             val sumAccountList = existingAccountsList + backupAccountsList
+            val currency = settingsDao.findAll().firstOrNull()?.currency
+            val backupCurrency = completeData.settings.firstOrNull()?.currency
+            val keys = existingAccountsList.associate { it.id to (it.name to (it.currency ?: currency)) } +
+                backupAccountsList.associate { it.id to (it.name to (it.currency ?: backupCurrency)) }
             val sumCategoriesList = existingCategoryList + backupCategoryList
 
             val accountsReplace = async {
-                sumAccountList.groupBy { it.name }.filter { it.value.size == 2 }.map {
+                sumAccountList.groupBy { keys[it.id] }.filter { it.value.size == 2 }.map {
                     val accountsZero = it.value[0]
                     val accountsFirst = it.value[1]
 

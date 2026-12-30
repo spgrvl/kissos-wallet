@@ -27,6 +27,7 @@ import com.spgrvl.kissos.data.db.dao.fake.FakeTagDao
 import com.spgrvl.kissos.data.db.dao.fake.FakeTransactionDao
 import com.spgrvl.kissos.data.db.dao.read.ExchangeRatesDao
 import com.spgrvl.kissos.data.db.dao.write.WriteExchangeRatesDao
+import com.spgrvl.kissos.data.db.entity.AccountEntity
 import com.spgrvl.kissos.data.db.entity.CategoryHintMemoryEntity
 import com.spgrvl.kissos.data.db.entity.DetectedPaymentEntity
 import com.spgrvl.kissos.data.db.entity.DetectedPaymentKind
@@ -264,6 +265,34 @@ class BackupDataUseCaseTest {
         val addedAt = Regex(""""addedAt":(\d+)""").findAll(restored).map { it.groupValues[1].toLong() }
         addedAt.max() shouldBeGreaterThanOrEqual before
         newPhone.data.first()[booleanPreferencesKey("bank_notifications_enabled")] shouldBe null
+    }
+
+    @Test
+    fun `an account joins the one with the same name only in the same currency`() = runTest {
+        // given
+        val oldPhone = FakeAccountDao()
+        oldPhone.saveMany(
+            listOf(
+                AccountEntity(name = "Cash", currency = "EUR", color = 1),
+                AccountEntity(name = "Card", currency = "EUR", color = 1),
+            )
+        )
+        val backup = newBackupDataUseCase(accountDao = oldPhone).generateJsonBackup()
+        val newPhone = FakeAccountDao()
+        val cash = AccountEntity(name = "Cash", currency = "GBP", color = 1)
+        val card = AccountEntity(name = "Card", currency = "EUR", color = 1)
+        newPhone.saveMany(listOf(cash, card))
+
+        // when
+        newBackupDataUseCase(accountDao = newPhone).importJson(backup)
+
+        // then
+        val restored = newPhone.findAll()
+        restored.map { it.name to it.currency }.toSet() shouldBe
+            setOf("Cash" to "GBP", "Cash" to "EUR", "Card" to "EUR")
+        restored.size shouldBe 3
+        restored.single { it.name == "Card" }.id shouldBe card.id
+        restored.single { it.currency == "GBP" }.id shouldBe cash.id
     }
 
     @Test
