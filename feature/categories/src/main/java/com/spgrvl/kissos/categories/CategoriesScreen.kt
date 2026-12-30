@@ -409,9 +409,12 @@ private fun PartBar(part: Double, color: Color) {
                     .background(color, CircleShape)
             )
         }
-        val percent = (part * Percent).roundToInt()
+        val percent = part * Percent
         Text(
-            text = stringResource(R.string.percent, if (percent == 0 && part > 0) "<1" else percent.toString()),
+            text = stringResource(
+                R.string.percent,
+                if (part > 0 && percent < 1) "<1" else percent.roundToInt().toString()
+            ),
             style = UI.typo.nC.style(color = secondaryTextColor, fontWeight = FontWeight.Medium)
         )
     }

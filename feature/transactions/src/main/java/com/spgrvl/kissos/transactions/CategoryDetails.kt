@@ -343,8 +343,8 @@ private fun TotalCard(category: Category?, state: TransactionsState) {
             style = UI.typo.nH2.style(color = color, fontWeight = FontWeight.ExtraBold)
         )
         if (state.expenses > 0 && total > 0) {
-            val percent = (state.expenses / total * Percent).roundToInt().coerceAtMost(Percent)
-            line(stringResource(R.string.part_of_spending, percent.toString()))
+            val percent = (state.expenses / total * Percent).coerceAtMost(Percent.toDouble())
+            line(stringResource(R.string.part_of_spending, if (percent < 1) "<1" else percent.roundToInt().toString()))
         }
         if (!isIncome && state.income > 0) {
             line(
