@@ -44,7 +44,6 @@ import com.spgrvl.kissos.navigation.PieChartStatisticScreen
 import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.ui.CurrencyDisplay
 import com.spgrvl.kissos.ui.R
-import com.spgrvl.kissos.wallet.ui.theme.White
 import com.spgrvl.kissos.wallet.ui.theme.components.IncomeAndExpenses
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosIcon
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosOutlinedButton
@@ -57,7 +56,6 @@ import kotlin.math.roundToInt
 /** From this text size the month is abbreviated, so there's room for the greeting beside it. */
 private const val LargeText = 1.3f
 private const val Hidden = "****"
-private const val SecondaryAlpha = 0.85f
 private const val BarAlpha = 0.28f
 private const val Percent = 100
 
@@ -133,7 +131,7 @@ internal fun MonthSummary(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(28.dp))
-                .background(UI.colors.primary)
+                .background(UI.colors.primaryFill)
                 .thenIf(income <= 0) { clickable(role = Role.Button, onClick = onSpentClick) }
                 .padding(horizontal = 24.dp, vertical = 20.dp),
         ) {
@@ -151,7 +149,7 @@ internal fun MonthSummary(
                         else -> R.string.home_over
                     },
                 ),
-                style = UI.typo.b2.style(color = White, fontWeight = FontWeight.Bold)
+                style = UI.typo.b2.style(color = UI.colors.onPrimary, fontWeight = FontWeight.Bold)
             )
             Text(
                 text = CurrencyDisplay.money(
@@ -159,7 +157,7 @@ internal fun MonthSummary(
                     amount = if (showLeft) (income - spent).absoluteValue else spent,
                     code = currency,
                 ),
-                style = UI.typo.nH1.style(color = White, fontWeight = FontWeight.ExtraBold)
+                style = UI.typo.nH1.style(color = UI.colors.onPrimary, fontWeight = FontWeight.ExtraBold)
             )
             if (showLeft) SpentPart(spent / income)
         }
@@ -189,18 +187,18 @@ private fun SpentPart(part: Double) {
                 .padding(top = 10.dp, bottom = 8.dp)
                 .fillMaxWidth()
                 .height(12.dp)
-                .background(White.copy(alpha = BarAlpha), CircleShape)
+                .background(UI.colors.onPrimary.copy(alpha = BarAlpha), CircleShape)
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth(part.toFloat().coerceIn(0f, 1f))
                     .fillMaxHeight()
-                    .background(White, CircleShape)
+                    .background(UI.colors.onPrimary, CircleShape)
             )
         }
         Text(
             text = stringResource(R.string.home_spent_part, (part * Percent).roundToInt().toString()),
-            style = UI.typo.nB2.style(color = White.copy(alpha = SecondaryAlpha), fontWeight = FontWeight.Medium)
+            style = UI.typo.nB2.style(color = UI.colors.onPrimary, fontWeight = FontWeight.Medium)
         )
     }
 }

@@ -77,7 +77,6 @@ import com.spgrvl.kissos.wallet.ui.theme.toComposeColor
 import kotlinx.collections.immutable.toImmutableList
 import java.util.UUID
 
-private const val CardAlpha = 0.14f
 private const val LineAlpha = 0.35f
 
 @Composable
@@ -184,7 +183,7 @@ private fun TotalCard(amount: Double, currency: String) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 4.dp)
-            .background(UI.colors.primary.copy(alpha = CardAlpha), RoundedCornerShape(24.dp))
+            .background(UI.colors.primaryTint, RoundedCornerShape(24.dp))
             .padding(horizontal = 18.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         itemVerticalAlignment = Alignment.CenterVertically,

@@ -8,31 +8,35 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import com.spgrvl.kissos.base.legacy.AppColor
+import com.spgrvl.kissos.design.system.colors.Accent
 import com.spgrvl.kissos.design.system.colors.KissosColors
+import com.spgrvl.kissos.design.system.colors.accent
 import kotlin.math.ln
 
 @Composable
 fun KissosMaterial3Theme(
     isTrueBlack: Boolean,
     dark: Boolean = isSystemInDarkTheme(),
+    accent: Accent = AppColor.Purple.accent(dark),
     content: @Composable () -> Unit
 ) {
     MaterialTheme(
-        colorScheme = if (dark) kissosDarkColorScheme(isTrueBlack) else kissosLightColorScheme(),
+        colorScheme = if (dark) kissosDarkColorScheme(accent, isTrueBlack) else kissosLightColorScheme(accent),
         content = content,
     )
 }
 
-private fun kissosLightColorScheme(): ColorScheme {
+private fun kissosLightColorScheme(accent: Accent): ColorScheme {
     val surface = KissosColors.White
     val surfaceTint = KissosColors.Black
     val surfaceVariant = KissosColors.ExtraLightGray
     return lightColorScheme(
-        primary = KissosColors.Purple.primary,
-        onPrimary = KissosColors.White,
-        primaryContainer = KissosColors.Purple.light,
-        onPrimaryContainer = KissosColors.White,
-        inversePrimary = KissosColors.Purple.dark,
+        primary = accent.text,
+        onPrimary = accent.onText,
+        primaryContainer = accent.fill,
+        onPrimaryContainer = accent.onFill,
+        inversePrimary = accent.fill,
         secondary = KissosColors.Green.primary,
         onSecondary = KissosColors.White,
         secondaryContainer = KissosColors.Green.light,
@@ -71,16 +75,16 @@ private fun kissosLightColorScheme(): ColorScheme {
     )
 }
 
-private fun kissosDarkColorScheme(isTrueBlack: Boolean): ColorScheme {
+private fun kissosDarkColorScheme(accent: Accent, isTrueBlack: Boolean): ColorScheme {
     val surface = if (isTrueBlack) KissosColors.TrueBlack else KissosColors.Black
     val surfaceTint = KissosColors.White
     val surfaceVariant = KissosColors.ExtraDarkGray
     return darkColorScheme(
-        primary = KissosColors.Purple.primary,
-        onPrimary = KissosColors.White,
-        primaryContainer = KissosColors.Purple.light,
-        onPrimaryContainer = KissosColors.White,
-        inversePrimary = KissosColors.Purple.dark,
+        primary = accent.text,
+        onPrimary = accent.onText,
+        primaryContainer = accent.fill,
+        onPrimaryContainer = accent.onFill,
+        inversePrimary = accent.fill,
         secondary = KissosColors.Green.primary,
         onSecondary = KissosColors.White,
         secondaryContainer = KissosColors.Green.light,

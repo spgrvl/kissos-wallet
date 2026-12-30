@@ -25,6 +25,10 @@ class SharedPrefs @Inject constructor(
         const val HIDE_CURRENT_BALANCE = "hide_current_balance"
         const val HIDE_INCOME = "hide_income"
         const val SHOW_BALANCE_ON_HOME = "show_balance_on_home"
+        const val APP_COLOR = "app_color"
+
+        /** The colors come from the phone's wallpaper instead of [APP_COLOR]. */
+        const val PHONE_COLORS = "phone_colors"
 
         /** With the app lock on, the balance widget still shows the amounts (opt-in). */
         const val WIDGET_AMOUNTS_WHEN_LOCKED = "widget_amounts_when_locked"

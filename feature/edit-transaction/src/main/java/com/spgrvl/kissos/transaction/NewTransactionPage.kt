@@ -55,7 +55,6 @@ import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.ui.CurrencyDisplay
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.domain.data.CustomExchangeRateState
-import com.spgrvl.kissos.wallet.ui.theme.White
 import com.spgrvl.kissos.wallet.ui.theme.components.ChoiceDialog
 import com.spgrvl.kissos.wallet.ui.theme.components.IconChip
 import com.spgrvl.kissos.wallet.ui.theme.components.ItemIconSDefaultIcon
@@ -247,12 +246,12 @@ private fun CategoryTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val color = if (selected) White else UI.colors.pureInverse
+    val color = if (selected) UI.colors.onPrimary else UI.colors.pureInverse
     Column(
         modifier = modifier
             .fillMaxHeight()
             .clip(RoundedCornerShape(18.dp))
-            .background(if (selected) UI.colors.primary else UI.colors.medium)
+            .background(if (selected) UI.colors.primaryFill else UI.colors.medium)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .heightIn(min = 74.dp)
             .padding(horizontal = 4.dp, vertical = 8.dp),

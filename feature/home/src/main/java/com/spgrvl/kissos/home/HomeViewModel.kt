@@ -225,6 +225,7 @@ class HomeViewModel @Inject constructor(
 
         // This method is used to restore the theme when user imports locally backed up data
         kissosContext.switchTheme(theme = settings.theme)
+        kissosContext.loadColors(sharedPrefs)
 
         Pair(
             settings,

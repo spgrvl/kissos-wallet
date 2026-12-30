@@ -44,8 +44,6 @@ import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
-private const val PanelAlpha = 0.12f
-
 private enum class Picking { ACCOUNT, CATEGORY }
 
 /**
@@ -85,7 +83,7 @@ internal fun OnePayment(
                 .padding(horizontal = 20.dp, vertical = 16.dp)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(28.dp))
-                .background(UI.colors.primary.copy(alpha = PanelAlpha))
+                .background(UI.colors.primaryTint)
                 .padding(20.dp),
         ) {
             Text(text = payment.money, style = UI.typo.nH1.style(fontWeight = FontWeight.Bold))

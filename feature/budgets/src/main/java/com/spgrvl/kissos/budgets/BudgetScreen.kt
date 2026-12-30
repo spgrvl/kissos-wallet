@@ -58,7 +58,6 @@ import com.spgrvl.kissos.navigation.screenScopedViewModel
 import com.spgrvl.kissos.ui.CurrencyDisplay
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.ui.theme.Kissos
-import com.spgrvl.kissos.wallet.ui.theme.White
 import com.spgrvl.kissos.wallet.ui.theme.components.IconChip
 import com.spgrvl.kissos.wallet.ui.theme.components.ItemIconSDefaultIcon
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
@@ -224,14 +223,14 @@ private fun MainLimit(limit: DisplayBudget, state: BudgetScreenState, onClick: (
     val left = limit.budget.amount - limit.spentAmount
     val month = state.period?.month?.let { monthInSentence(it.monthValue) }.orEmpty()
     val line = @Composable { text: String ->
-        Text(text = text, style = UI.typo.nB2.style(color = White, fontWeight = FontWeight.Bold))
+        Text(text = text, style = UI.typo.nB2.style(color = UI.colors.onPrimary, fontWeight = FontWeight.Bold))
     }
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
             .clip(RoundedCornerShape(24.dp))
-            .background(UI.colors.primary)
+            .background(UI.colors.primaryFill)
             .clickable(role = Role.Button, onClick = onClick)
             .testTag("main_limit")
             .padding(horizontal = 20.dp, vertical = 16.dp),
@@ -239,12 +238,12 @@ private fun MainLimit(limit: DisplayBudget, state: BudgetScreenState, onClick: (
         line(stringResource(if (left < 0) R.string.limit_month_over else R.string.limit_month_left, month))
         Text(
             text = money(abs(left), state.baseCurrency),
-            style = UI.typo.nH2.style(color = White, fontWeight = FontWeight.ExtraBold)
+            style = UI.typo.nH2.style(color = UI.colors.onPrimary, fontWeight = FontWeight.ExtraBold)
         )
         PartBar(
             part = part(limit.spentAmount, limit.budget.amount),
-            color = White,
-            track = White.copy(alpha = TrackAlpha),
+            color = UI.colors.onPrimary,
+            track = UI.colors.onPrimary.copy(alpha = TrackAlpha),
             modifier = Modifier.padding(vertical = 8.dp),
         )
         line(spentOf(limit, state.baseCurrency))

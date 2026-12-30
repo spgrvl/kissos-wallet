@@ -5,9 +5,10 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.spgrvl.kissos.design.KissosContext
+import com.spgrvl.kissos.base.legacy.AppColor
 import com.spgrvl.kissos.base.legacy.SharedPrefs
 import com.spgrvl.kissos.data.model.Category
+import com.spgrvl.kissos.design.KissosContext
 import com.spgrvl.kissos.legacy.datamodel.Account
 import java.time.LocalDate
 import java.time.LocalTime
@@ -44,6 +45,12 @@ class KissosWalletCtx @Inject constructor() : KissosContext() {
         startDayOfMonth = sharedPrefs.getInt(SharedPrefs.START_DATE_OF_MONTH, 1)
         return startDayOfMonth
     }
+
+    @Deprecated("Legacy code. Don't use it, please.")
+    fun loadColors(sharedPrefs: SharedPrefs): Unit = switchColors(
+        appColor = AppColor.of(sharedPrefs.getString(SharedPrefs.APP_COLOR, null)),
+        phoneColors = sharedPrefs.getBoolean(SharedPrefs.PHONE_COLORS, false),
+    )
 
     @Deprecated("Legacy code. Don't use it, please.")
     var selectedPeriod: com.spgrvl.kissos.legacy.data.model.TimePeriod =
@@ -137,6 +144,7 @@ class KissosWalletCtx @Inject constructor() : KissosContext() {
     fun reset() {
         mainTab = com.spgrvl.kissos.legacy.data.model.MainTab.HOME
         startDayOfMonth = 1
+        switchColors(appColor = AppColor.Purple, phoneColors = false)
         selectedPeriodInitialized = false
         transactionsListState = null
         categoriesListState = null

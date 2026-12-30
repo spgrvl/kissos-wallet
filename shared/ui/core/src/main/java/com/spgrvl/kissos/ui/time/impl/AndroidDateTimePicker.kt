@@ -3,6 +3,7 @@ package com.spgrvl.kissos.ui.time.impl
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
@@ -76,7 +77,8 @@ class AndroidDateTimePicker @Inject constructor(
                 state = pickerState,
                 colors = DatePickerDefaults.colors(
                     titleContentColor = MaterialTheme.colorScheme.onBackground,
-                    selectedDayContainerColor = MaterialTheme.colorScheme.primary,
+                    selectedDayContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    selectedDayContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     todayContentColor = MaterialTheme.colorScheme.onBackground,
                     todayDateBorderColor = MaterialTheme.colorScheme.onBackground,
                     dayContentColor = MaterialTheme.colorScheme.onBackground
@@ -118,8 +120,10 @@ class AndroidDateTimePicker @Inject constructor(
                     modifier = Modifier.padding(16.dp),
                     state = pickerState,
                     colors = TimePickerDefaults.colors(
-                        selectorColor = MaterialTheme.colorScheme.primary,
-                        timeSelectorSelectedContainerColor = MaterialTheme.colorScheme.primary
+                        selectorColor = MaterialTheme.colorScheme.primaryContainer,
+                        clockDialSelectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        timeSelectorSelectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        timeSelectorSelectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
                 )
             }
@@ -133,6 +137,10 @@ class AndroidDateTimePicker @Inject constructor(
     ) {
         Button(
             modifier = modifier,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            ),
             onClick = onClick
         ) {
             Text(text = stringResource(R.string.select))

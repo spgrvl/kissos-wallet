@@ -8,7 +8,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.ui.R
-import com.spgrvl.kissos.wallet.ui.theme.White
 
 /** Asks before something is deleted. Its two buttons say what each of them does. */
 @SuppressLint("ComposeModifierMissing")
@@ -50,8 +49,8 @@ fun BoxScope.QuestionModal(
         SheetButton(
             text = yes,
             onClick = onYes,
-            background = UI.colors.primary,
-            color = White,
+            background = UI.colors.primaryFill,
+            color = UI.colors.onPrimary,
             modifier = Modifier.testTag("question_yes"),
         )
         KeepButton(text = no, onClick = dismiss, modifier = Modifier.testTag("question_no"))

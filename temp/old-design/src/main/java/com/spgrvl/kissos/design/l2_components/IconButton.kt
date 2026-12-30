@@ -10,7 +10,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.spgrvl.kissos.design.R
 import com.spgrvl.kissos.design.l0_system.UI
-import com.spgrvl.kissos.design.l0_system.White
 import com.spgrvl.kissos.design.l1_buildingBlocks.KissosIcon
 import com.spgrvl.kissos.design.l1_buildingBlocks.data.Background
 import com.spgrvl.kissos.design.l1_buildingBlocks.data.background
@@ -23,9 +22,9 @@ import com.spgrvl.kissos.design.utils.padding
 fun IconButton(
     modifier: Modifier = Modifier,
     @DrawableRes icon: Int,
-    iconTint: Color = White,
+    iconTint: Color = UI.colors.onPrimary,
     background: Background = Background.Solid(
-        color = UI.colors.primary,
+        color = UI.colors.primaryFill,
         shape = CircleShape,
         padding = padding(all = 8.dp)
     ),

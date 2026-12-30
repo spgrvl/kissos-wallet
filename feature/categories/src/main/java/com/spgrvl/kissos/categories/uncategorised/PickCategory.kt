@@ -52,8 +52,6 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import java.util.UUID
 
-private const val PanelAlpha = 0.14f
-
 /** From this text size the categories are one under the other, so their names aren't cut into pieces. */
 private const val LargeText = 1.3f
 
@@ -125,7 +123,7 @@ internal fun ColumnScope.OneExpense(
                 .padding(horizontal = 20.dp, vertical = 16.dp)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(28.dp))
-                .background(UI.colors.primary.copy(alpha = PanelAlpha))
+                .background(UI.colors.primaryTint)
                 .padding(20.dp),
         ) {
             Text(text = expense.money, style = UI.typo.nH1.style(fontWeight = FontWeight.Bold))

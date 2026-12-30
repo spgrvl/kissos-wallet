@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.sp
 import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.ui.R
-import com.spgrvl.kissos.wallet.ui.theme.White
 
 /** From this text size on, a row's value goes under its title instead of beside it. */
 private const val LargeFontScale = 1.3f
@@ -118,7 +117,10 @@ fun MenuSwitchRow(
             checked = checked,
             // The whole row is the switch
             onCheckedChange = null,
-            colors = SwitchDefaults.colors(checkedTrackColor = UI.colors.primary, checkedThumbColor = White)
+            colors = SwitchDefaults.colors(
+                checkedTrackColor = UI.colors.primaryFill,
+                checkedThumbColor = UI.colors.onPrimary,
+            )
         )
     }
 }

@@ -45,7 +45,6 @@ import com.spgrvl.kissos.legacy.utils.matchesSearch
 import com.spgrvl.kissos.ui.CurrencyDisplay
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.domain.data.KissosCurrency
-import com.spgrvl.kissos.wallet.ui.theme.White
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuSection
 import com.spgrvl.kissos.wallet.ui.theme.components.PageSearch
 import com.spgrvl.kissos.wallet.ui.theme.components.PageText
@@ -181,7 +180,7 @@ private fun Symbol(code: String, selected: Boolean) {
     Box(
         modifier = Modifier
             .size(44.dp)
-            .background(if (selected) UI.colors.primary else UI.colors.medium, CircleShape),
+            .background(if (selected) UI.colors.primaryFill else UI.colors.medium, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -189,7 +188,7 @@ private fun Symbol(code: String, selected: Boolean) {
             maxLines = 1,
             softWrap = false,
             style = UI.typo.nB2.style(
-                color = if (selected) White else UI.colors.pureInverse,
+                color = if (selected) UI.colors.onPrimary else UI.colors.pureInverse,
                 fontWeight = FontWeight.Bold,
             ).copy(fontSize = if (symbol.length > ShortSymbol) 11.sp else 17.sp)
         )

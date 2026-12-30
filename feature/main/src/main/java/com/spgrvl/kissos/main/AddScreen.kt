@@ -33,7 +33,6 @@ import com.spgrvl.kissos.navigation.EditTransactionScreen
 import com.spgrvl.kissos.navigation.Screen
 import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.ui.R
-import com.spgrvl.kissos.wallet.ui.theme.White
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuPage
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuRow
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuSection
@@ -63,8 +62,8 @@ fun AddScreen(modifier: Modifier = Modifier) {
                     icon = R.drawable.ic_vue_edu_pen,
                     title = stringResource(R.string.expense),
                     description = stringResource(R.string.add_expense_description),
-                    background = UI.colors.primary,
-                    color = White,
+                    background = UI.colors.primaryFill,
+                    color = UI.colors.onPrimary,
                     onClick = { new(TransactionType.EXPENSE) },
                 )
                 BigChoice(

@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import com.spgrvl.kissos.base.legacy.AppColor
 import com.spgrvl.kissos.base.legacy.Theme
 import com.spgrvl.kissos.legacy.KissosWalletPreview
 import com.spgrvl.kissos.legacy.rootScreen
@@ -29,7 +30,6 @@ import com.spgrvl.kissos.ui.SupportEmail
 import com.spgrvl.kissos.ui.androidVersion
 import com.spgrvl.kissos.ui.emailSupport
 import com.spgrvl.kissos.ui.kissosVersion
-import com.spgrvl.kissos.wallet.ui.theme.components.ChoiceDialog
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuPage
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuRow
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuSwitchRow
@@ -158,9 +158,12 @@ private fun BoxWithConstraintsScope.UI(
         }
     }
 
-    Dialogs(state = state, dialog = dialog, onEvent = onEvent, onDismiss = { dialog = null })
+    Dialogs(dialog = dialog, onEvent = onEvent, onDismiss = { dialog = null })
     state.backupResult?.let { BackupDone(result = it, onDismiss = { onEvent(SettingsEvent.BackupResultSeen) }) }
 
+    if (dialog == SettingsDialog.Appearance) {
+        AppearancePage(state = state, onEvent = onEvent, onBack = { dialog = null })
+    }
     if (dialog == SettingsDialog.Currency) {
         CurrencyPage(
             selected = state.currencyCode,
@@ -180,7 +183,6 @@ private fun BoxWithConstraintsScope.UI(
 
 @Composable
 private fun Dialogs(
-    state: SettingsState,
     dialog: SettingsDialog?,
     onEvent: (SettingsEvent) -> Unit,
     onDismiss: () -> Unit,
@@ -207,18 +209,6 @@ private fun Dialogs(
             onDismiss = onDismiss,
         )
 
-        SettingsDialog.Appearance -> ChoiceDialog(
-            title = stringResource(R.string.appearance),
-            options = persistentListOf(Theme.AUTO, Theme.LIGHT, Theme.DARK, Theme.AMOLED_DARK),
-            selected = state.currentTheme,
-            name = { themeName(it) },
-            onDismiss = onDismiss,
-            onPick = {
-                onDismiss()
-                onEvent(SettingsEvent.SetTheme(it))
-            },
-        )
-
         SettingsDialog.Language -> LanguageDialog(
             current = AppLanguage.current(context),
             onDismiss = onDismiss,
@@ -229,7 +219,7 @@ private fun Dialogs(
             },
         )
 
-        SettingsDialog.Currency, SettingsDialog.Name, null -> Unit
+        SettingsDialog.Appearance, SettingsDialog.Currency, SettingsDialog.Name, null -> Unit
     }
 }
 
@@ -283,14 +273,14 @@ private fun lastBackup(at: Instant?): String {
 }
 
 @Composable
-private fun themeName(theme: Theme): String = when (theme) {
+internal fun themeName(theme: Theme): String = when (theme) {
     Theme.LIGHT -> stringResource(R.string.light_mode)
     Theme.DARK -> stringResource(R.string.dark_mode)
     Theme.AMOLED_DARK -> stringResource(R.string.amoled_mode)
     Theme.AUTO -> stringResource(R.string.auto_mode)
 }
 
-private fun themeIcon(theme: Theme): Int = when (theme) {
+internal fun themeIcon(theme: Theme): Int = when (theme) {
     Theme.LIGHT -> R.drawable.home_more_menu_light_mode
     Theme.DARK -> R.drawable.home_more_menu_dark_mode
     Theme.AMOLED_DARK -> R.drawable.home_more_menu_amoled_dark_mode
@@ -310,6 +300,8 @@ internal val previewSettingsState = SettingsState(
     currencyCode = "EUR",
     name = "",
     currentTheme = Theme.AUTO,
+    appColor = AppColor.Purple,
+    phoneColors = false,
     lockApp = true,
     widgetAmountsWhenLocked = false,
     showNotifications = true,

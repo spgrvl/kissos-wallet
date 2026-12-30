@@ -45,7 +45,6 @@ import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.legacy.data.model.Month
 import com.spgrvl.kissos.legacy.data.model.TimePeriod
 import com.spgrvl.kissos.ui.R
-import com.spgrvl.kissos.wallet.ui.theme.White
 import com.spgrvl.kissos.wallet.ui.theme.components.IconChip
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuRow
@@ -225,7 +224,7 @@ private fun Tile(text: String, isSelected: Boolean, onClick: () -> Unit, modifie
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(if (isSelected) UI.colors.primary else UI.colors.medium)
+            .background(if (isSelected) UI.colors.primaryFill else UI.colors.medium)
             .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick)
             .heightIn(min = 54.dp)
             .padding(horizontal = 4.dp, vertical = 8.dp),
@@ -235,7 +234,7 @@ private fun Tile(text: String, isSelected: Boolean, onClick: () -> Unit, modifie
             text = text,
             textAlign = TextAlign.Center,
             style = UI.typo.nB2.style(
-                color = if (isSelected) White else UI.colors.pureInverse,
+                color = if (isSelected) UI.colors.onPrimary else UI.colors.pureInverse,
                 fontWeight = FontWeight.Bold,
             )
         )

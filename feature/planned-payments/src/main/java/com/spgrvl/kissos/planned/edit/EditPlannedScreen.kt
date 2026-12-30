@@ -65,7 +65,6 @@ import java.time.LocalDateTime
 import java.util.UUID
 
 private const val DeleteAlpha = 0.1f
-private const val ChipAlpha = 0.14f
 
 /** A payment has a day but no time of its own; at noon it stays on that day when the clocks change. */
 private const val Noon = 12
@@ -186,7 +185,7 @@ private fun UsualNames(onPick: (String) -> Unit) {
                     label = { Text(text = name, fontWeight = FontWeight.Bold) },
                     shape = RoundedCornerShape(16.dp),
                     colors = SuggestionChipDefaults.suggestionChipColors(
-                        containerColor = UI.colors.primary.copy(alpha = ChipAlpha),
+                        containerColor = UI.colors.primaryTint,
                         labelColor = UI.colors.pureInverse,
                     ),
                     border = null,

@@ -37,7 +37,6 @@ import com.spgrvl.kissos.wallet.ui.theme.components.KissosIcon
 import kotlinx.collections.immutable.ImmutableList
 
 private const val CardsShown = 2
-private const val CardAlpha = 0.14f
 
 @Composable
 fun CustomerJourney(
@@ -82,7 +81,7 @@ fun CustomerJourneyCard(
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .clip(RoundedCornerShape(24.dp))
-            .background(UI.colors.primary.copy(alpha = CardAlpha))
+            .background(UI.colors.primaryTint)
             .clickable(role = Role.Button, onClick = onCTA)
             .padding(start = 16.dp, top = 14.dp, bottom = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),

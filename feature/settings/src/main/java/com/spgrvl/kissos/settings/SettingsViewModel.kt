@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.viewModelScope
+import com.spgrvl.kissos.base.legacy.AppColor
 import com.spgrvl.kissos.base.legacy.SharedPrefs
 import com.spgrvl.kissos.base.legacy.Theme
 import com.spgrvl.kissos.base.legacy.refreshWidget
@@ -93,6 +94,8 @@ class SettingsViewModel @Inject constructor(
             currencyCode = getCurrencyCode(),
             name = getName(),
             currentTheme = getCurrentTheme(),
+            appColor = kissosContext.appColor,
+            phoneColors = kissosContext.phoneColors,
             lockApp = getLockApp(),
             widgetAmountsWhenLocked = widgetAmountsWhenLocked.value,
             showNotifications = getShowNotifications(),
@@ -248,6 +251,9 @@ class SettingsViewModel @Inject constructor(
             SettingsEvent.BackupData -> exportToZip()
             SettingsEvent.BackupResultSeen -> backupResult.value = null
             is SettingsEvent.SetTheme -> setTheme(event.theme)
+            // The phone's colors would hide it
+            is SettingsEvent.SetColor -> setColors(event.color, phoneColors = false)
+            is SettingsEvent.SetPhoneColors -> setColors(kissosContext.appColor, event.use)
             is SettingsEvent.SetLockApp -> setLockApp(event.lockApp)
             is SettingsEvent.SetWidgetAmountsWhenLocked -> setWidgetAmountsWhenLocked(event.show)
             is SettingsEvent.SetShowNotifications -> setShowNotifications(event.showNotifications)
@@ -356,6 +362,12 @@ class SettingsViewModel @Inject constructor(
             kissosContext.switchTheme(theme)
             currentTheme.value = theme
         }
+    }
+
+    private fun setColors(color: AppColor, phoneColors: Boolean) {
+        sharedPrefs.putString(SharedPrefs.APP_COLOR, color.key)
+        sharedPrefs.putBoolean(SharedPrefs.PHONE_COLORS, phoneColors)
+        kissosContext.switchColors(color, phoneColors)
     }
 
     private fun setLockApp(lock: Boolean) {

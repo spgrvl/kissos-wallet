@@ -375,6 +375,13 @@
     <string name="language_greek" translatable="false">Ελληνικά</string>
     <string name="language_english" translatable="false">English</string>
     <string name="appearance">Appearance</string>
+    <string name="color_purple">Purple</string>
+    <string name="color_lavender">Lavender</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_raspberry">Raspberry</string>
+    <string name="phone_colors">Your phone\'s colors</string>
+    <string name="phone_colors_description">Takes the color from your phone\'s wallpaper</string>
+    <string name="how_it_will_look">How it will look</string>
     <string name="settings_backup">Backup</string>
     <string name="settings_backup_description">So you don\'t lose anything if you change phone</string>
     <string name="settings_last_backup">Last one: %1$s</string>

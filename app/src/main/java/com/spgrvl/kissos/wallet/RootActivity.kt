@@ -34,9 +34,9 @@ import com.spgrvl.kissos.KissosNavGraph
 import com.spgrvl.kissos.base.legacy.Theme
 import com.spgrvl.kissos.base.time.TimeConverter
 import com.spgrvl.kissos.base.time.TimeProvider
-import com.spgrvl.kissos.design.api.KissosDesign
 import com.spgrvl.kissos.design.api.KissosUI
 import com.spgrvl.kissos.design.system.KissosMaterial3Theme
+import com.spgrvl.kissos.design.system.colors.rememberAccent
 import com.spgrvl.kissos.domain.RootScreen
 import com.spgrvl.kissos.home.customerjourney.CustomerJourneyCardsProvider
 import com.spgrvl.kissos.legacy.KissosWalletCtx
@@ -141,12 +141,11 @@ class RootActivity : AppCompatActivity(), RootScreen {
                 }
             }
 
+            val dark = kissosContext.theme.isDark(isSystemInDarkTheme)
             KissosMaterial3Theme(
-                dark = isDarkThemeEnabled(
-                    kissosDesign = appDesign(kissosContext),
-                    systemDarkTheme = isSystemInDarkTheme
-                ),
-                isTrueBlack = appDesign(kissosContext).context().theme == Theme.AMOLED_DARK
+                dark = dark,
+                isTrueBlack = kissosContext.theme == Theme.AMOLED_DARK,
+                accent = rememberAccent(kissosContext.appColor, kissosContext.phoneColors, dark),
             ) {
                 dateTimePicker.Content()
             }
@@ -248,15 +247,6 @@ class RootActivity : AppCompatActivity(), RootScreen {
                     LocalTime.of(picker.hour, picker.minute).withSecond(0)
                 )
             }
-        }
-    }
-
-    private fun isDarkThemeEnabled(kissosDesign: KissosDesign, systemDarkTheme: Boolean): Boolean {
-        return when (kissosDesign.context().theme) {
-            Theme.LIGHT -> false
-            Theme.DARK -> true
-            Theme.AMOLED_DARK -> true
-            else -> systemDarkTheme
         }
     }
 

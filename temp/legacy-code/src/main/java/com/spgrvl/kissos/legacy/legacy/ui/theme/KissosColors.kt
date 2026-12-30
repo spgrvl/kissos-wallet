@@ -95,9 +95,6 @@ val GradientGreen = Gradient(Green, Color(0xFF49F2C8))
 val GradientOrangeRevert = Gradient(Color(0xFFF2CD9E), Orange)
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
-val GradientKissos = Gradient(Kissos, Color(0xFFAA99FF))
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
 fun Modifier.gradientCutBackgroundTop(
     pure: Color,
     density: Density,

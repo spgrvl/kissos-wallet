@@ -53,7 +53,6 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 private const val MostN = 999
-private const val ChipAlpha = 0.14f
 private const val TypesInRow = 2
 private val StartRange = LastNTimeRange(periodN = 3, periodType = IntervalType.MONTH)
 
@@ -147,7 +146,7 @@ private fun RoundButton(sign: String, text: String, onClick: () -> Unit) {
             modifier = Modifier
                 .size(64.dp)
                 .clip(CircleShape)
-                .background(UI.colors.primary.copy(alpha = ChipAlpha)),
+                .background(UI.colors.primaryTint),
             contentAlignment = Alignment.Center,
         ) {
             Text(text = sign, style = UI.typo.nH2.style(fontWeight = FontWeight.Bold))

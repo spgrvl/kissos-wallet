@@ -30,23 +30,21 @@ import com.spgrvl.kissos.legacy.utils.drawColoredShadow
 import com.spgrvl.kissos.design.utils.thenIf
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.ui.theme.Gradient
-import com.spgrvl.kissos.wallet.ui.theme.GradientKissos
 import com.spgrvl.kissos.wallet.ui.theme.Kissos
-import com.spgrvl.kissos.wallet.ui.theme.White
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
 fun KissosButton(
     modifier: Modifier = Modifier,
     text: String,
-    backgroundGradient: Gradient = GradientKissos,
+    backgroundGradient: Gradient = Gradient.solid(UI.colors.primaryFill),
     textStyle: TextStyle = UI.typo.b2.style(
-        color = White,
+        color = UI.colors.onPrimary,
         fontWeight = FontWeight.Bold
     ),
     @DrawableRes iconStart: Int? = null,
     @DrawableRes iconEnd: Int? = null,
-    iconTint: Color = White,
+    iconTint: Color = UI.colors.onPrimary,
     enabled: Boolean = true,
     shadowAlpha: Float = 0.15f,
     wrapContentMode: Boolean = true,

@@ -37,7 +37,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
-import com.spgrvl.kissos.wallet.ui.theme.White
 
 private const val ChipAlpha = 0.14f
 
@@ -52,11 +51,14 @@ fun MainButton(
     Button(
         modifier = modifier.fillMaxWidth().heightIn(min = 58.dp),
         enabled = enabled,
-        colors = ButtonDefaults.buttonColors(containerColor = UI.colors.primary, contentColor = White),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = UI.colors.primaryFill,
+            contentColor = UI.colors.onPrimary,
+        ),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
         onClick = onClick,
     ) {
-        ButtonText(text, if (enabled) White else secondaryTextColor)
+        ButtonText(text, if (enabled) UI.colors.onPrimary else secondaryTextColor)
     }
 }
 
@@ -142,7 +144,7 @@ fun IconChip(
         modifier = modifier
             .fillMaxHeight()
             .clip(RoundedCornerShape(16.dp))
-            .background(UI.colors.primary.copy(alpha = ChipAlpha))
+            .background(UI.colors.primaryTint)
             .clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = 48.dp)
             .padding(horizontal = 12.dp, vertical = 6.dp),
@@ -164,11 +166,14 @@ fun IconChip(
 fun SheetMainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Button(
         modifier = modifier.heightIn(min = 52.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = UI.colors.primary, contentColor = White),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = UI.colors.primaryFill,
+            contentColor = UI.colors.onPrimary,
+        ),
         contentPadding = PaddingValues(horizontal = 28.dp, vertical = 10.dp),
         onClick = onClick,
     ) {
-        ButtonText(text, White)
+        ButtonText(text, UI.colors.onPrimary)
     }
 }
 

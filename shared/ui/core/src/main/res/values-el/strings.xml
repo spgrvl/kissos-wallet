@@ -373,6 +373,13 @@
     <string name="choose_language">Διάλεξε γλώσσα</string>
     <string name="language_system">Γλώσσα κινητού</string>
     <string name="appearance">Εμφάνιση</string>
+    <string name="color_purple">Μωβ</string>
+    <string name="color_lavender">Λεβάντα</string>
+    <string name="color_blue">Μπλε</string>
+    <string name="color_raspberry">Βατόμουρο</string>
+    <string name="phone_colors">Τα χρώματα του κινητού</string>
+    <string name="phone_colors_description">Παίρνει το χρώμα από το φόντο του κινητού σου</string>
+    <string name="how_it_will_look">Πώς θα φαίνεται</string>
     <string name="settings_backup">Αντίγραφο ασφαλείας</string>
     <string name="settings_backup_description">Για να μη χάσεις τίποτα αν αλλάξεις κινητό</string>
     <string name="settings_last_backup">Τελευταίο: %1$s</string>

@@ -11,7 +11,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.spgrvl.kissos.design.l0_system.UI
-import com.spgrvl.kissos.design.l0_system.White
 import com.spgrvl.kissos.design.l0_system.colorAs
 import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.design.l1_buildingBlocks.data.Background
@@ -26,7 +25,7 @@ fun Button(
     modifier: Modifier = Modifier,
     text: String,
     background: Background = Background.Solid(
-        color = UI.colors.primary,
+        color = UI.colors.primaryFill,
         shape = UI.shapes.rFull,
         padding = padding(
             horizontal = 24.dp,
@@ -34,7 +33,7 @@ fun Button(
         )
     ),
     textStyle: TextStyle = UI.typo.b2.style(
-        color = White,
+        color = UI.colors.onPrimary,
         textAlign = TextAlign.Center
     ),
     onClick: () -> Unit
@@ -58,14 +57,14 @@ private fun Preview_Solid() {
         Button(
             text = "Okay",
             background = Background.Solid(
-                color = UI.colors.primary,
+                color = UI.colors.primaryFill,
                 shape = UI.shapes.rFull,
                 padding = padding(
                     horizontal = 24.dp,
                     vertical = 12.dp
                 )
             ),
-            textStyle = UI.typo.b1.colorAs(White)
+            textStyle = UI.typo.b1.colorAs(UI.colors.onPrimary)
         ) {
         }
     }

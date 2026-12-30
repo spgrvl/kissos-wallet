@@ -191,6 +191,9 @@ class BackupDataUseCaseTest {
         val prefs = mockk<SharedPrefs>(relaxed = true)
         every { prefs.has(SharedPrefs.START_DATE_OF_MONTH) } returns true
         every { prefs.getInt(SharedPrefs.START_DATE_OF_MONTH, any()) } returns 25
+        every { prefs.getString(SharedPrefs.APP_COLOR, any()) } returns "blue"
+        every { prefs.has(SharedPrefs.PHONE_COLORS) } returns true
+        every { prefs.getBoolean(SharedPrefs.PHONE_COLORS, any()) } returns true
         val rates = FakeExchangeRatesDao()
         val manual = ExchangeRateEntity("EUR", "USD", rate = 1.1, manualOverride = true)
         rates.saveMany(listOf(manual, ExchangeRateEntity("EUR", "GBP", rate = 0.85)))
@@ -211,6 +214,8 @@ class BackupDataUseCaseTest {
         restored[booleanPreferencesKey("feature_compact_accounts_mode")] shouldBe true
         restored[booleanPreferencesKey("bank_notifications_enabled")] shouldBe null
         verify { freshPrefs.putInt(SharedPrefs.START_DATE_OF_MONTH, 25) }
+        verify { freshPrefs.putString(SharedPrefs.APP_COLOR, "blue") }
+        verify { freshPrefs.putBoolean(SharedPrefs.PHONE_COLORS, true) }
         verify(exactly = 0) { freshPrefs.putInt(SharedPrefs.CATEGORY_SORT_ORDER, any()) }
     }
 

@@ -37,8 +37,7 @@ import com.spgrvl.kissos.legacy.data.model.MainTab
 import com.spgrvl.kissos.legacy.utils.clickableNoIndication
 import com.spgrvl.kissos.legacy.utils.rememberInteractionSource
 import com.spgrvl.kissos.ui.R
-import com.spgrvl.kissos.wallet.ui.theme.GradientKissos
-import com.spgrvl.kissos.wallet.ui.theme.White
+import com.spgrvl.kissos.wallet.ui.theme.Gradient
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosCircleButton
 import com.spgrvl.kissos.wallet.ui.theme.components.SingleLineText
 
@@ -103,9 +102,9 @@ internal fun BoxWithConstraintsScope.BottomBar(
             .testTag("fab_add"),
         backgroundPadding = 8.dp,
         icon = R.drawable.ic_add,
-        backgroundGradient = GradientKissos,
+        backgroundGradient = Gradient.solid(UI.colors.primaryFill),
         hasShadow = true,
-        tint = White,
+        tint = UI.colors.onPrimary,
         onClick = onAdd,
     )
 }

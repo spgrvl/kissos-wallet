@@ -35,7 +35,6 @@ import com.spgrvl.kissos.legacy.KissosWalletPreview
 import com.spgrvl.kissos.legacy.utils.hasLockScreen
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.ui.theme.Gray
-import com.spgrvl.kissos.wallet.ui.theme.White
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosButton
 
 @SuppressLint("ComposeModifierMissing")
@@ -99,7 +98,7 @@ fun BoxWithConstraintsScope.AppLockedScreen(
                 .padding(horizontal = 16.dp),
             text = stringResource(R.string.unlock),
             textStyle = UI.typo.b2.style(
-                color = White,
+                color = UI.colors.onPrimary,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
             ),

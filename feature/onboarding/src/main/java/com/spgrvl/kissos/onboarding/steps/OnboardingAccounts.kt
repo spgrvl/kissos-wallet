@@ -56,8 +56,6 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import java.util.UUID
 
-private const val SelectedAlpha = 0.1f
-
 /** Last setup step: which accounts to start with and, optionally, what's in them now. */
 @Composable
 fun BoxWithConstraintsScope.OnboardingAccounts(
@@ -143,7 +141,7 @@ private fun AccountCard(choice: AccountChoice, onToggle: () -> Unit, onEditBalan
         Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(if (choice.selected) color.copy(alpha = SelectedAlpha) else UI.colors.pure)
+            .background(if (choice.selected) UI.colors.primaryTint else UI.colors.pure)
             .border(2.dp, if (choice.selected) color else UI.colors.medium, shape)
     ) {
         Row(

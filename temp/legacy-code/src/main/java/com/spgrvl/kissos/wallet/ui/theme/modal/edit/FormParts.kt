@@ -44,8 +44,6 @@ import com.spgrvl.kissos.legacy.utils.hideKeyboard
 import com.spgrvl.kissos.wallet.ui.theme.components.ItemIconSDefaultIcon
 import com.spgrvl.kissos.wallet.ui.theme.components.LargeText
 
-private const val SelectedAlpha = 0.14f
-
 /** The name of a category or an account. */
 @Composable
 fun FormName(
@@ -142,7 +140,7 @@ fun FormTile(
     Column(
         modifier = modifier
             .clip(shape)
-            .background(if (isSelected) UI.colors.primary.copy(alpha = SelectedAlpha) else UI.colors.medium)
+            .background(if (isSelected) UI.colors.primaryTint else UI.colors.medium)
             .thenIf(isSelected) { border(2.dp, color, shape) }
             .selectable(selected = isSelected, role = Role.Button, onClick = onClick)
             .padding(horizontal = 4.dp, vertical = 10.dp),

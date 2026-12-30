@@ -191,9 +191,10 @@ class BackupDataUseCase @Inject constructor(
         for (key in listOf(SharedPrefs.START_DATE_OF_MONTH, SharedPrefs.CATEGORY_SORT_ORDER)) {
             if (sharedPrefs.has(key)) hashmap[key] = sharedPrefs.getInt(key, 0).toString()
         }
-        for (key in listOf(SharedPrefs.HIDE_INCOME, SharedPrefs.SHOW_BALANCE_ON_HOME)) {
+        for (key in listOf(SharedPrefs.HIDE_INCOME, SharedPrefs.SHOW_BALANCE_ON_HOME, SharedPrefs.PHONE_COLORS)) {
             if (sharedPrefs.has(key)) hashmap[key] = sharedPrefs.getBoolean(key, false).toString()
         }
+        sharedPrefs.getString(SharedPrefs.APP_COLOR, null)?.let { hashmap[SharedPrefs.APP_COLOR] = it }
 
         // The switches in Settings → Features, stored as "feature_<key>"
         val stored = dataStore.data.first()
@@ -502,9 +503,10 @@ class BackupDataUseCase @Inject constructor(
         for (key in listOf(SharedPrefs.START_DATE_OF_MONTH, SharedPrefs.CATEGORY_SORT_ORDER)) {
             prefs[key]?.toIntOrNull()?.let { sharedPrefs.putInt(key, it) }
         }
-        for (key in listOf(SharedPrefs.HIDE_INCOME, SharedPrefs.SHOW_BALANCE_ON_HOME)) {
+        for (key in listOf(SharedPrefs.HIDE_INCOME, SharedPrefs.SHOW_BALANCE_ON_HOME, SharedPrefs.PHONE_COLORS)) {
             prefs[key]?.toBooleanStrictOrNull()?.let { sharedPrefs.putBoolean(key, it) }
         }
+        prefs[SharedPrefs.APP_COLOR]?.let { sharedPrefs.putString(SharedPrefs.APP_COLOR, it) }
         val features = prefs.filterKeys { it.startsWith(FEATURE_PREFIX) }
             .mapNotNull { (key, value) -> value.toBooleanStrictOrNull()?.let { key to it } }
         if (features.isNotEmpty()) {

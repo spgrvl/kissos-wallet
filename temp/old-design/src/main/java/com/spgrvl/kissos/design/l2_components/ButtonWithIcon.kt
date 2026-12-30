@@ -19,7 +19,6 @@ import androidx.compose.ui.unit.dp
 import com.spgrvl.kissos.design.R
 import com.spgrvl.kissos.design.l0_system.Transparent
 import com.spgrvl.kissos.design.l0_system.UI
-import com.spgrvl.kissos.design.l0_system.White
 import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.design.l1_buildingBlocks.KissosIcon
 import com.spgrvl.kissos.design.l1_buildingBlocks.SpacerHor
@@ -36,7 +35,7 @@ fun Button(
     text: String,
     mode: Mode = Mode.WRAP_CONTENT,
     background: Background = Background.Solid(
-        color = UI.colors.primary,
+        color = UI.colors.primaryFill,
         shape = UI.shapes.rFull,
         padding = padding(
             horizontal = 24.dp,
@@ -44,12 +43,12 @@ fun Button(
         )
     ),
     textStyle: TextStyle = UI.typo.b1.style(
-        color = White,
+        color = UI.colors.onPrimary,
         textAlign = TextAlign.Center
     ),
     @DrawableRes iconLeft: Int? = null,
     @DrawableRes iconRight: Int? = null,
-    iconTint: Color = White,
+    iconTint: Color = UI.colors.onPrimary,
     iconPadding: Dp = 12.dp,
     onClick: () -> Unit
 ) {

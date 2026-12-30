@@ -37,7 +37,6 @@ import com.spgrvl.kissos.domain.RootScreen
 import com.spgrvl.kissos.legacy.domain.deprecated.logic.csv.model.ImportType
 import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.ui.R
-import com.spgrvl.kissos.wallet.ui.theme.White
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
 import com.spgrvl.kissos.wallet.ui.theme.components.MainButton
 import com.spgrvl.kissos.wallet.ui.theme.components.PageText
@@ -102,12 +101,12 @@ private fun Step(number: Int, step: ImportStepText, button: @Composable () -> Un
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Box(
-            modifier = Modifier.size(36.dp).background(UI.colors.primary, CircleShape),
+            modifier = Modifier.size(36.dp).background(UI.colors.primaryFill, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = number.toString(),
-                style = UI.typo.nB2.style(color = White, fontWeight = FontWeight.ExtraBold)
+                style = UI.typo.nB2.style(color = UI.colors.onPrimary, fontWeight = FontWeight.ExtraBold)
             )
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {

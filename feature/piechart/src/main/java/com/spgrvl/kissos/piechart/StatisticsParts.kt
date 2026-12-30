@@ -20,7 +20,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -44,7 +43,6 @@ import com.spgrvl.kissos.wallet.ui.theme.Gray
 import com.spgrvl.kissos.wallet.ui.theme.Green
 import com.spgrvl.kissos.wallet.ui.theme.KissosDark
 import com.spgrvl.kissos.wallet.ui.theme.Orange
-import com.spgrvl.kissos.wallet.ui.theme.White
 import com.spgrvl.kissos.wallet.ui.theme.cardTextColor
 import com.spgrvl.kissos.wallet.ui.theme.components.ItemIconSDefaultIcon
 import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
@@ -52,8 +50,6 @@ import com.spgrvl.kissos.wallet.ui.theme.toComposeColor
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import java.util.UUID
-
-private const val PlainAlpha = 0.14f
 
 @Composable
 internal fun money(amount: Double, currency: String): String =
@@ -79,7 +75,7 @@ internal fun Choices(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(16.dp))
-                        .background(if (selected) UI.colors.primary else UI.colors.primary.copy(alpha = PlainAlpha))
+                        .background(if (selected) UI.colors.primaryFill else UI.colors.primaryTint)
                         .selectable(selected = selected, role = Role.Tab, onClick = { onType(choice) })
                         .heightIn(min = 48.dp)
                         .testTag("statistics_${choice.name}")
@@ -89,7 +85,7 @@ internal fun Choices(
                     Text(
                         text = stringResource(label),
                         style = UI.typo.nB2.style(
-                            color = if (selected) White else UI.colors.pureInverse,
+                            color = if (selected) UI.colors.onPrimary else UI.colors.pureInverse,
                             fontWeight = FontWeight.Bold,
                         )
                     )

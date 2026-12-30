@@ -61,7 +61,7 @@ internal fun ImportProcessing(progressPercent: Int) {
                     Modifier
                         .fillMaxWidth((progressPercent / AllPercent).coerceIn(0f, 1f))
                         .fillMaxHeight()
-                        .background(UI.colors.primary, CircleShape)
+                        .background(UI.colors.primaryFill, CircleShape)
                 )
             }
             Text(

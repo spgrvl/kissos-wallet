@@ -71,6 +71,7 @@ class RootViewModel @Inject constructor(
             TestIdlingResource.increment()
 
             ioThread {
+                kissosContext.loadColors(sharedPrefs)
                 // Before onboarding saves the settings, follow the phone
                 val theme = settingsDao.findAll().firstOrNull()?.theme ?: Theme.AUTO
                 kissosContext.switchTheme(theme)

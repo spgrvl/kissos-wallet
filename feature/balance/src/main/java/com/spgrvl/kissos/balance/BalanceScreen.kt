@@ -52,7 +52,6 @@ import com.spgrvl.kissos.navigation.screenScopedViewModel
 import com.spgrvl.kissos.ui.CurrencyDisplay
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.WaitingAmount
-import com.spgrvl.kissos.wallet.ui.theme.White
 import com.spgrvl.kissos.wallet.ui.theme.components.ChoiceDialog
 import com.spgrvl.kissos.wallet.ui.theme.components.IconChip
 import com.spgrvl.kissos.wallet.ui.theme.components.ItemIconSDefaultIcon
@@ -167,7 +166,7 @@ private fun ResultCard(state: BalanceState) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
-            .background(UI.colors.primary, RoundedCornerShape(24.dp))
+            .background(UI.colors.primaryFill, RoundedCornerShape(24.dp))
             .padding(horizontal = 20.dp, vertical = 16.dp),
     ) {
         CardText(
@@ -180,7 +179,7 @@ private fun ResultCard(state: BalanceState) {
         Text(
             modifier = Modifier.testTag("balance_end"),
             text = money(state.forecast.end, state.currency),
-            style = UI.typo.nH2.style(color = White, fontWeight = FontWeight.ExtraBold)
+            style = UI.typo.nH2.style(color = UI.colors.onPrimary, fontWeight = FontWeight.ExtraBold)
         )
         CardText(stringResource(R.string.balance_if_nothing_else))
     }
@@ -188,7 +187,7 @@ private fun ResultCard(state: BalanceState) {
 
 @Composable
 private fun CardText(text: String) {
-    Text(text = text, style = UI.typo.nB2.style(color = White, fontWeight = FontWeight.Medium))
+    Text(text = text, style = UI.typo.nB2.style(color = UI.colors.onPrimary, fontWeight = FontWeight.Medium))
 }
 
 @Composable

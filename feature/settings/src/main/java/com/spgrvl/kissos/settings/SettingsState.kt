@@ -1,6 +1,7 @@
 package com.spgrvl.kissos.settings
 
 import android.net.Uri
+import com.spgrvl.kissos.base.legacy.AppColor
 import com.spgrvl.kissos.base.legacy.Theme
 import java.time.Instant
 
@@ -8,6 +9,9 @@ data class SettingsState(
     val currencyCode: String,
     val name: String,
     val currentTheme: Theme,
+    val appColor: AppColor,
+    /** The phone's colors are used instead of [appColor]. */
+    val phoneColors: Boolean,
     val lockApp: Boolean,
     val widgetAmountsWhenLocked: Boolean,
     val showNotifications: Boolean,

@@ -18,7 +18,6 @@ import com.spgrvl.kissos.legacy.utils.drawColoredShadow
 import com.spgrvl.kissos.design.utils.thenIf
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.ui.theme.Gradient
-import com.spgrvl.kissos.wallet.ui.theme.GradientKissos
 import com.spgrvl.kissos.wallet.ui.theme.GradientRed
 import com.spgrvl.kissos.wallet.ui.theme.White
 
@@ -27,10 +26,10 @@ import com.spgrvl.kissos.wallet.ui.theme.White
 fun KissosCircleButton(
     modifier: Modifier = Modifier,
     backgroundPadding: Dp = 0.dp,
-    backgroundGradient: Gradient = GradientKissos,
+    backgroundGradient: Gradient = Gradient.solid(UI.colors.primaryFill),
     horizontalGradient: Boolean = true,
     @DrawableRes icon: Int,
-    tint: Color = White,
+    tint: Color = UI.colors.onPrimary,
     enabled: Boolean = true,
     hasShadow: Boolean = true,
     onClick: () -> Unit

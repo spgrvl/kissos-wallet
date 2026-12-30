@@ -160,6 +160,8 @@ fun ModalPositiveButton(
         modifier = modifier,
         text = text,
         backgroundGradient = GradientGreen,
+        textStyle = UI.typo.b2.style(color = White, fontWeight = FontWeight.Bold),
+        iconTint = White,
         iconStart = iconStart,
         onClick = onClick,
         enabled = enabled

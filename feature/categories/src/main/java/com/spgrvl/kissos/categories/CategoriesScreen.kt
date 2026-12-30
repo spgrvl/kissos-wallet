@@ -101,7 +101,6 @@ import kotlinx.collections.immutable.toImmutableList
 import java.util.UUID
 import kotlin.math.roundToInt
 
-private const val CardAlpha = 0.14f
 private const val Percent = 100
 
 @Composable
@@ -307,7 +306,7 @@ private fun UncategorisedCard(count: Int, period: TimePeriod) {
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 4.dp)
             .clip(RoundedCornerShape(20.dp))
-            .background(UI.colors.primary.copy(alpha = CardAlpha))
+            .background(UI.colors.primaryTint)
             .clickable(role = Role.Button) {
                 val range = period.toRange(startDay, timeConverter, timeProvider)
                 nav.navigateTo(UncategorisedExpensesScreen(from = range.from(), to = range.to()))

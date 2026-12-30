@@ -18,4 +18,11 @@ class SettingsPaparazziTest(
             DeleteEverythingUiTest(dark = theme == PaparazziTheme.Dark)
         }
     }
+
+    @Test
+    fun appearance() {
+        snapshot(theme) {
+            AppearanceUiTest(dark = theme == PaparazziTheme.Dark)
+        }
+    }
 }

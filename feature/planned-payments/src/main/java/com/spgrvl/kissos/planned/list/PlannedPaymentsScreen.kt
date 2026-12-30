@@ -58,7 +58,6 @@ import com.spgrvl.kissos.planned.edit.Repeat
 import com.spgrvl.kissos.planned.edit.repeatText
 import com.spgrvl.kissos.ui.CurrencyDisplay
 import com.spgrvl.kissos.ui.R
-import com.spgrvl.kissos.wallet.ui.theme.White
 import com.spgrvl.kissos.wallet.ui.theme.components.ItemIconSDefaultIcon
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
 import com.spgrvl.kissos.wallet.ui.theme.components.LargeText
@@ -71,8 +70,6 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import java.time.LocalDate
 import java.util.UUID
-
-private const val WaitingAlpha = 0.14f
 
 @Suppress("UnusedParameter")
 @Composable
@@ -149,7 +146,7 @@ private fun MonthlyCard(state: PlannedPaymentsScreenState) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
-            .background(UI.colors.primary, RoundedCornerShape(24.dp))
+            .background(UI.colors.primaryFill, RoundedCornerShape(24.dp))
             .padding(horizontal = 20.dp, vertical = 16.dp),
     ) {
         CardText(stringResource(if (paysNothing) R.string.monthly_you_receive else R.string.monthly_you_pay))
@@ -159,7 +156,7 @@ private fun MonthlyCard(state: PlannedPaymentsScreenState) {
                 amount = if (paysNothing) state.monthlyIncome else state.monthlyExpenses,
                 code = state.currency,
             ),
-            style = UI.typo.nH2.style(color = White, fontWeight = FontWeight.ExtraBold)
+            style = UI.typo.nH2.style(color = UI.colors.onPrimary, fontWeight = FontWeight.ExtraBold)
         )
         if (state.isAverage) CardText(stringResource(R.string.monthly_on_average))
         if (!paysNothing && state.monthlyIncome > 0) {
@@ -175,7 +172,7 @@ private fun MonthlyCard(state: PlannedPaymentsScreenState) {
 
 @Composable
 private fun CardText(text: String) {
-    Text(text = text, style = UI.typo.nB2.style(color = White, fontWeight = FontWeight.Medium))
+    Text(text = text, style = UI.typo.nB2.style(color = UI.colors.onPrimary, fontWeight = FontWeight.Medium))
 }
 
 /** One that should have been paid already, with its answers. */
@@ -188,7 +185,7 @@ private fun WaitingCard(waiting: WaitingPayment, onEvent: (PlannedPaymentsScreen
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 6.dp)
             .clip(RoundedCornerShape(24.dp))
-            .background(UI.colors.primary.copy(alpha = WaitingAlpha))
+            .background(UI.colors.primaryTint)
             .openOnClick(payment)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -199,8 +196,8 @@ private fun WaitingCard(waiting: WaitingPayment, onEvent: (PlannedPaymentsScreen
                 text = stringResource(if (isIncome) R.string.mark_as_received else R.string.mark_as_paid),
                 onClick = { onEvent(PlannedPaymentsScreenEvent.OnPaid(waiting.transaction)) },
                 modifier = modifier.testTag("planned_paid"),
-                background = UI.colors.primary,
-                color = White,
+                background = UI.colors.primaryFill,
+                color = UI.colors.onPrimary,
             )
         }
         val skip = @Composable { modifier: Modifier ->
@@ -337,7 +334,7 @@ private fun NoPayments(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
     ) {
         Box(
-            modifier = Modifier.size(80.dp).background(UI.colors.primary.copy(alpha = WaitingAlpha), CircleShape),
+            modifier = Modifier.size(80.dp).background(UI.colors.primaryTint, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(

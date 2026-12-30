@@ -42,7 +42,6 @@ import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.legacy.ui.SearchInput
 import com.spgrvl.kissos.legacy.utils.selectEndTextFieldValue
 import com.spgrvl.kissos.ui.R
-import com.spgrvl.kissos.wallet.ui.theme.White
 import com.spgrvl.kissos.wallet.ui.theme.components.ChoiceDialog
 import com.spgrvl.kissos.wallet.ui.theme.components.MainButton
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuRow
@@ -211,7 +210,10 @@ private fun TickedPayment(
                 checked = ticked,
                 // The whole row is the checkbox
                 onCheckedChange = null,
-                colors = CheckboxDefaults.colors(checkedColor = UI.colors.primary, checkmarkColor = White),
+                colors = CheckboxDefaults.colors(
+                    checkedColor = UI.colors.primaryFill,
+                    checkmarkColor = UI.colors.onPrimary,
+                ),
             )
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {

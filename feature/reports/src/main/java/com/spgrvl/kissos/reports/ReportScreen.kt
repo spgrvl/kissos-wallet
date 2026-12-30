@@ -41,7 +41,6 @@ import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.ui.CurrencyDisplay
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.ui.rememberScrollPositionListState
-import com.spgrvl.kissos.wallet.ui.theme.White
 import com.spgrvl.kissos.wallet.ui.theme.components.ActionButton
 import com.spgrvl.kissos.wallet.ui.theme.components.BigMessage
 import com.spgrvl.kissos.wallet.ui.theme.components.ButtonsRow
@@ -278,21 +277,21 @@ private fun Sums(report: Report, filter: ReportFilter, currency: String) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(UI.colors.primary, RoundedCornerShape(24.dp))
+                .background(UI.colors.primaryFill, RoundedCornerShape(24.dp))
                 .padding(horizontal = 20.dp, vertical = 14.dp),
         ) {
             Text(
                 text = stringResource(label),
-                style = UI.typo.nB2.style(color = White, fontWeight = FontWeight.Bold)
+                style = UI.typo.nB2.style(color = UI.colors.onPrimary, fontWeight = FontWeight.Bold)
             )
             Text(
                 modifier = Modifier.testTag("report_total"),
                 text = CurrencyDisplay.money(context, amount, currency),
-                style = UI.typo.nH1.style(color = White, fontWeight = FontWeight.ExtraBold)
+                style = UI.typo.nH1.style(color = UI.colors.onPrimary, fontWeight = FontWeight.ExtraBold)
             )
             Text(
                 text = countText(report),
-                style = UI.typo.nB2.style(color = White, fontWeight = FontWeight.Medium)
+                style = UI.typo.nB2.style(color = UI.colors.onPrimary, fontWeight = FontWeight.Medium)
             )
         }
         if (!onlyExpenses && !onlyIncome && !onlyTransfers) {

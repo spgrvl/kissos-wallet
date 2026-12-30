@@ -25,7 +25,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -38,9 +37,6 @@ import androidx.compose.ui.unit.sp
 import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.ui.R
-import com.spgrvl.kissos.wallet.ui.theme.White
-
-private const val SelectedAlpha = 0.14f
 
 /** One of a few answers on a page, with what it means under it. */
 @Composable
@@ -57,7 +53,7 @@ fun ChoiceCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(if (selected) color.copy(alpha = SelectedAlpha) else UI.colors.pure)
+            .background(if (selected) UI.colors.primaryTint else UI.colors.pure)
             .border(2.dp, if (selected) color else UI.colors.medium, shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .heightIn(min = 64.dp)
@@ -118,9 +114,9 @@ fun CheckRow(
                 checked = checked,
                 onCheckedChange = null,
                 colors = CheckboxDefaults.colors(
-                    checkedColor = UI.colors.primary,
+                    checkedColor = UI.colors.primaryFill,
                     uncheckedColor = secondaryTextColor,
-                    checkmarkColor = White,
+                    checkmarkColor = UI.colors.onPrimary,
                 ),
             )
         }
@@ -134,7 +130,7 @@ fun RemovableChip(text: String, onRemove: () -> Unit, modifier: Modifier = Modif
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(22.dp))
-            .background(UI.colors.primary)
+            .background(UI.colors.primaryFill)
             .clickable(
                 onClickLabel = stringResource(R.string.remove),
                 role = Role.Button,
@@ -148,13 +144,13 @@ fun RemovableChip(text: String, onRemove: () -> Unit, modifier: Modifier = Modif
         Text(
             modifier = Modifier.weight(1f, fill = false),
             text = text,
-            style = UI.typo.nB2.style(color = White, fontWeight = FontWeight.Bold)
+            style = UI.typo.nB2.style(color = UI.colors.onPrimary, fontWeight = FontWeight.Bold)
         )
         Icon(
             modifier = Modifier.size(20.dp),
             painter = painterResource(R.drawable.ic_outline_clear_24),
             contentDescription = null,
-            tint = White,
+            tint = UI.colors.onPrimary,
         )
     }
 }

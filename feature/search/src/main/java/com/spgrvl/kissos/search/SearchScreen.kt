@@ -57,8 +57,6 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import java.time.YearMonth
 
-private const val CardAlpha = 0.15f
-
 @Composable
 fun SearchScreen(screen: SearchScreen) {
     val viewModel: SearchViewModel = screenScopedViewModel()
@@ -156,7 +154,7 @@ private fun TotalCard(results: SearchResults) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 20.dp, end = 20.dp, top = 12.dp)
-            .background(UI.colors.primary.copy(alpha = CardAlpha), RoundedCornerShape(24.dp))
+            .background(UI.colors.primaryTint, RoundedCornerShape(24.dp))
             .padding(horizontal = 20.dp, vertical = 14.dp)
             .testTag("search_total"),
         horizontalArrangement = Arrangement.spacedBy(16.dp),

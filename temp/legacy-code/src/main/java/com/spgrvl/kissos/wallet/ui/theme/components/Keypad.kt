@@ -19,8 +19,6 @@ import androidx.compose.ui.unit.dp
 import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
 
-private const val ActionAlpha = 0.14f
-
 /** A key of the keypads for amounts. [isAction] is for the ones that calculate instead of typing a digit. */
 @Composable
 fun KeypadKey(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, isAction: Boolean = false) {
@@ -51,7 +49,7 @@ private fun KeyBox(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(if (isAction) UI.colors.primary.copy(alpha = ActionAlpha) else UI.colors.medium)
+            .background(if (isAction) UI.colors.primaryTint else UI.colors.medium)
             .clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = 54.dp),
         contentAlignment = Alignment.Center,
