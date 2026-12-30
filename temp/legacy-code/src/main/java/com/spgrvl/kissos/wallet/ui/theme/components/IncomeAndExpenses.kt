@@ -41,8 +41,9 @@ fun IncomeAndExpenses(
     spent: String,
     onIncomeClick: () -> Unit,
     onSpentClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val incomeCard = @Composable { modifier: Modifier ->
+    val incomeCard = @Composable { cardModifier: Modifier ->
         AmountCard(
             icon = R.drawable.ic_income,
             label = stringResource(R.string.home_received),
@@ -50,10 +51,10 @@ fun IncomeAndExpenses(
             background = UI.colors.green.copy(alpha = GreenAlpha),
             color = if (UI.colors.isLight) GreenDark else UI.colors.green,
             onClick = onIncomeClick,
-            modifier = modifier.testTag("home_card_income"),
+            modifier = cardModifier.testTag("home_card_income"),
         )
     }
-    val spentCard = @Composable { modifier: Modifier ->
+    val spentCard = @Composable { cardModifier: Modifier ->
         AmountCard(
             icon = R.drawable.ic_expense,
             label = stringResource(R.string.home_spent),
@@ -61,17 +62,17 @@ fun IncomeAndExpenses(
             background = UI.colors.medium,
             color = UI.colors.pureInverse,
             onClick = onSpentClick,
-            modifier = modifier.testTag("home_card_expense"),
+            modifier = cardModifier.testTag("home_card_expense"),
         )
     }
     if (LocalDensity.current.fontScale >= LargeText) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             incomeCard(Modifier.fillMaxWidth())
             spentCard(Modifier.fillMaxWidth())
         }
     } else {
         Row(
-            modifier = Modifier.height(IntrinsicSize.Min),
+            modifier = modifier.height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             incomeCard(Modifier.weight(1f).fillMaxHeight())

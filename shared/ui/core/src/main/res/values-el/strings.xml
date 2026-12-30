@@ -14,7 +14,7 @@
     <string name="export_to_file">Εξαγωγή σε αρχείο</string>
     <string name="convert_xls_to_csv_description">Σημείωση: Αν από το αρχείο εξαγωγής λείπει η κατάληξη «.xls», πρόσθεσέ τη μετονομάζοντας το αρχείο.</string>
     <string name="download_email_file_description">Αν έχεις περισσότερα από ένα νομίσματα, θα χρειαστεί να κατεβάσεις κάθε αρχείο «transactions_export…» και να το εισαγάγεις στο Kissos.</string>
-    <string name="finish">Ολοκλήρωση</string>
+    <string name="finish">Τέλος</string>
     <string name="add_description">Προσθήκη περιγραφής</string>
     <string name="description">Περιγραφή</string>
     <string name="add_money_to">Κατάθεση σε</string>
