@@ -32,6 +32,7 @@ import com.spgrvl.kissos.legacy.rootScreen
 import com.spgrvl.kissos.navigation.KissosPreview
 import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.ui.R
+import com.spgrvl.kissos.wallet.ui.theme.components.EvenDigits
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosIcon
 import kotlinx.collections.immutable.ImmutableList
 
@@ -93,7 +94,10 @@ fun CustomerJourneyCard(
                 .padding(end = if (cardData.hasDismiss) 0.dp else 16.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Text(text = cardData.title, style = UI.typo.b2.style(fontWeight = FontWeight.ExtraBold))
+            Text(
+                text = cardData.title,
+                style = UI.typo.b2.style(fontWeight = FontWeight.ExtraBold).copy(fontFeatureSettings = EvenDigits)
+            )
             Text(text = cardData.description, style = UI.typo.nB2.style(fontWeight = FontWeight.Normal))
             if (cardData.cta != null) {
                 Text(
