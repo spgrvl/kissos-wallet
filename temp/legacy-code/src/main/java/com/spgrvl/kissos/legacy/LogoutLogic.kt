@@ -45,6 +45,7 @@ class LogoutLogic @Inject constructor(
     private val writeReceiptDao: WriteReceiptDao,
     private val writeMerchantDao: WriteMerchantDao,
     private val bankNotificationDao: BankNotificationDao,
+    private val kissosContext: KissosWalletCtx,
 ) {
     suspend fun logout() {
         ioThread {
@@ -54,6 +55,7 @@ class LogoutLogic @Inject constructor(
             }
             sharedPrefs.removeAll()
         }
+        kissosContext.reset()
 
         dataObserver.post(DataWriteEvent.AllDataChange)
         navigation.resetBackStack()

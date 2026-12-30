@@ -9,6 +9,7 @@ import com.spgrvl.kissos.data.model.TagId
 import com.spgrvl.kissos.data.model.sync.UniqueId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -17,7 +18,13 @@ class DataObserver @Inject constructor() {
     private val _writeEvents = MutableSharedFlow<DataWriteEvent>()
     val writeEvents: Flow<DataWriteEvent> = _writeEvents
 
+    private val _allDataChanges = AtomicInteger()
+
+    /** How many times all the data was replaced at once, e.g. by restoring a backup. */
+    val allDataChanges: Int get() = _allDataChanges.get()
+
     suspend fun post(event: DataWriteEvent) {
+        if (event is DataWriteEvent.AllDataChange) _allDataChanges.incrementAndGet()
         _writeEvents.emit(event)
     }
 }

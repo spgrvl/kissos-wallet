@@ -132,11 +132,12 @@ class KissosWalletCtx @Inject constructor() : KissosContext() {
     @Deprecated("Legacy code. Don't use it, please.")
     lateinit var openFile: (onOpened: (Uri) -> Unit) -> Unit
 
-    // Testing --------------------------------------------------------------------------------------
+    /** Back to how a new install starts, after the user's data is deleted. */
     @Deprecated("Legacy code. Don't use it, please.")
     fun reset() {
         mainTab = com.spgrvl.kissos.legacy.data.model.MainTab.HOME
         startDayOfMonth = 1
+        selectedPeriodInitialized = false
         transactionsListState = null
         categoriesListState = null
     }

@@ -32,9 +32,29 @@ class RepositoryMemo<T : Identifiable<TID>, TID : UniqueId> internal constructor
 ) {
 
     private val _memo = mutableMapOf<TID, T>()
-    val items: Map<TID, T> = _memo
-    var findAllMemoized = false
-        private set
+    private var allMemoized = false
+    private var dataVersion = dataObserver.allDataChanges
+
+    val items: Map<TID, T>
+        get() {
+            dropIfReplaced()
+            return _memo
+        }
+
+    val findAllMemoized: Boolean
+        get() {
+            dropIfReplaced()
+            return allMemoized
+        }
+
+    /** Restoring a backup writes to the database directly, so what was read before it no longer counts. */
+    private fun dropIfReplaced() {
+        val version = dataObserver.allDataChanges
+        if (version == dataVersion) return
+        _memo.clear()
+        allMemoized = false
+        dataVersion = version
+    }
 
     suspend fun findAll(
         findAllOperation: suspend () -> List<T>,
@@ -46,7 +66,7 @@ class RepositoryMemo<T : Identifiable<TID>, TID : UniqueId> internal constructor
             withContext(dispatchers.io) {
                 findAllOperation().also {
                     memoize(it)
-                    findAllMemoized = true
+                    allMemoized = true
                 }
             }
         }

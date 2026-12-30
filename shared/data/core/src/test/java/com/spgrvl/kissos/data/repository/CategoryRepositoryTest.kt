@@ -1,6 +1,8 @@
 package com.spgrvl.kissos.data.repository
 
 import com.spgrvl.kissos.base.TestDispatchersProvider
+import com.spgrvl.kissos.data.DataObserver
+import com.spgrvl.kissos.data.DataWriteEvent
 import com.spgrvl.kissos.data.db.dao.read.CategoryDao
 import com.spgrvl.kissos.data.db.dao.write.WriteCategoryDao
 import com.spgrvl.kissos.data.db.entity.CategoryEntity
@@ -105,6 +107,31 @@ class CategoryRepositoryTest {
                 id = CategoryId(id3)
             )
         )
+    }
+
+    @Test
+    fun `find all reads again after a backup is restored`() = runTest {
+        // given
+        val dataObserver = DataObserver()
+        val repository = CategoryRepository(
+            mapper = CategoryMapper(),
+            categoryDao = categoryDao,
+            writeCategoryDao = writeCategoryDao,
+            dispatchersProvider = TestDispatchersProvider,
+            memoFactory = RepositoryMemoFactory(dataObserver, TestDispatchersProvider),
+        )
+        coEvery { categoryDao.findAll(false) } returns emptyList()
+        repository.findAll() shouldBe emptyList()
+
+        // when
+        coEvery { categoryDao.findAll(false) } returns listOf(
+            CategoryEntity(name = "Home", color = 42, orderNum = 0.0, id = UUID.randomUUID())
+        )
+        dataObserver.post(DataWriteEvent.AllDataChange)
+
+        // then
+        repository.findAll().map { it.name.value } shouldBe listOf("Home")
+        repository.findMaxOrderNum() shouldBe 0.0
     }
 
     @Test
