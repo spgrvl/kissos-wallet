@@ -1,5 +1,6 @@
 package com.spgrvl.kissos.wallet.ui.theme.modal
 
+import android.icu.util.Currency
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -50,10 +51,14 @@ import com.spgrvl.kissos.wallet.ui.theme.components.PageSearch
 import com.spgrvl.kissos.wallet.ui.theme.components.PageText
 import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
 import java.text.Collator
+import java.util.Date
 import java.util.Locale
 
 /** What most people here look for. */
 val CommonCurrencies = listOf("EUR", "USD", "GBP", "CHF")
+
+/** No country uses them as money, but people keep savings in them. */
+private val Metals = setOf("XAU", "XAG", "XPT", "XPD")
 
 private const val ShortSymbol = 2
 
@@ -71,7 +76,7 @@ fun CurrencyPage(
 ) {
     val locale = LocalConfiguration.current.locales[0]
     var typed by remember { mutableStateOf(TextFieldValue()) }
-    val all = remember(locale) { namedCurrencies(locale) }
+    val all = remember(locale, selected) { namedCurrencies(locale, selected) }
     val pick = { code: String ->
         onPick(code)
         onBack()
@@ -97,13 +102,24 @@ fun CurrencyPage(
     }
 }
 
-/** The common ones first, then by name. */
-internal fun namedCurrencies(locale: Locale): List<NamedCurrency> {
+/** The common ones first, then by name. The ones no longer in use only if [selected]. */
+internal fun namedCurrencies(locale: Locale, selected: String? = null): List<NamedCurrency> {
     val names = Collator.getInstance(locale)
     return KissosCurrency.getAvailable()
+        .filter { it.isCrypto || it.code == selected || it.code in Metals || isInUse(it.code) }
         .map { NamedCurrency(it.code, if (it.isCrypto) it.name else currencyName(it.code, locale), it.isCrypto) }
         .sortedWith { a, b -> names.compare(a.name, b.name) }
         .sortedBy { currency -> CommonCurrencies.indexOf(currency.code).takeIf { it >= 0 } ?: CommonCurrencies.size }
+}
+
+/** Codes for an unknown currency, for tests and for units between banks. The phone says they're in use. */
+private val NotMoney = setOf("XXX", "XTS", "XBA", "XBB", "XBC", "XBD", "XSU", "XUA")
+
+/** Not for e.g. the drachma. */
+private fun isInUse(code: String): Boolean {
+    if (code in NotMoney) return false
+    val now = Date()
+    return Currency.isAvailable(code, now, now)
 }
 
 private fun LazyListScope.currencies(
