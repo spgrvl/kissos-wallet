@@ -81,9 +81,6 @@ class KissosWalletCtx @Inject constructor() : KissosContext() {
     var categoriesListState: LazyListState? = null
 
     @Deprecated("Legacy code. Don't use it, please.")
-    var accountsListState: LazyListState? = null
-
-    @Deprecated("Legacy code. Don't use it, please.")
     var loanListState: LazyListState? = null
 
     @Deprecated("Legacy code. Don't use it, please.")
@@ -142,6 +139,5 @@ class KissosWalletCtx @Inject constructor() : KissosContext() {
         startDayOfMonth = 1
         transactionsListState = null
         categoriesListState = null
-        accountsListState = null
     }
 }
