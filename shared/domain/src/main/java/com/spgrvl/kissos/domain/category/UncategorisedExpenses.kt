@@ -32,7 +32,7 @@ class UncategorisedExpenses @Inject constructor(
     suspend fun find(from: Instant, to: Instant): List<Expense> =
         transactionRepository.findAllUnspecifiedAndTypeAndBetween(TransactionType.EXPENSE, from, to)
             .filterIsInstance<Expense>()
-            .filter { it.settled }
+            .filter { it.settled && !it.metadata.isStartingAmount }
 
     /**
      * Puts expenses in a category. The ones that were put in one meanwhile, or deleted, stay as they are.

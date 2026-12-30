@@ -213,6 +213,12 @@ interface TransactionDao {
     @Query("SELECT COUNT(*) FROM transactions WHERE isDeleted = 0 AND accountId = :accountId")
     suspend fun countByAccount(accountId: UUID): Long
 
+    @Query(
+        "SELECT COUNT(*) FROM transactions WHERE isDeleted = 0 AND isStartingAmount = 0 " +
+            "AND (accountId = :accountId OR toAccountId = :accountId)"
+    )
+    suspend fun countWithoutStartingAmount(accountId: UUID): Long
+
     @Query("SELECT * FROM transactions WHERE isDeleted = 0 AND accountId = :accountId ORDER BY dateTime DESC")
     suspend fun findAllByAccount(
         accountId: UUID

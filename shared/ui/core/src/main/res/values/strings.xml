@@ -140,6 +140,7 @@
     <string name="review_kissos_description">Tell us what you think! A review on Google Play helps Kissos improve and helps others find it. Every kind word, suggestion and criticism counts.\n\nThank you!</string>
     <string name="share_with_friends">Share with friends</string>
     <string name="adjust_balance">Adjust balance</string>
+    <string name="starting_amount">Starting amount</string>
     <string name="authentication_required">Authentication required</string>
     <string name="authentication_required_description">Authenticate to access the application</string>
     <string name="borrowed_uppercase">BORROWED</string>

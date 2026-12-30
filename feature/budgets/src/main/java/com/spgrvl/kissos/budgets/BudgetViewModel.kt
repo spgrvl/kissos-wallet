@@ -250,6 +250,7 @@ class BudgetViewModel @Inject constructor(
         val categoryFilter = budget.parseCategoryIds()
 
         return transactions
+            .filterNot { it.metadata.isStartingAmount }
             .filter { accountsFilter.isEmpty() || accountsFilter.contains(it.getAccountId()) }
             .filter { categoryFilter.isEmpty() || categoryFilter.contains(it.category?.value) }
             .sumOfSuspend {

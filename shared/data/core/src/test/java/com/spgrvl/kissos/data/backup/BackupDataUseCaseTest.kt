@@ -165,6 +165,22 @@ class BackupDataUseCaseTest {
     }
 
     @Test
+    fun `starting amounts are looked for only in a backup from before they were marked`() = runTest {
+        // given
+        val old = FakeTransactionDao()
+        val useCase = newBackupDataUseCase(transactionDao = old)
+
+        // when
+        useCase.importJson(testResource("backups/450-150.json").readText(Charsets.UTF_16))
+        val new = FakeTransactionDao()
+        newBackupDataUseCase(transactionDao = new).importJson(useCase.generateJsonBackup())
+
+        // then
+        old.startingAmountsLookedFor shouldBe true
+        new.startingAmountsLookedFor shouldBe false
+    }
+
+    @Test
     fun `settings, feature switches and hand-set exchange rates survive a backup`() = runTest {
         // given
         val dataStore = InMemoryDataStore()

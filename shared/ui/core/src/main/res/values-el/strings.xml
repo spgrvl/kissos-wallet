@@ -140,6 +140,7 @@
     <string name="review_kissos_description">Πες μας τη γνώμη σου! Μια κριτική στο Google Play βοηθά το Kissos να βελτιωθεί και να το βρουν κι άλλοι. Κάθε καλή κουβέντα, πρόταση ή κριτική μετράει.\n\nΕυχαριστώ!</string>
     <string name="share_with_friends">Μοιράσου το με φίλους</string>
     <string name="adjust_balance">Διόρθωση υπολοίπου</string>
+    <string name="starting_amount">Αρχικό ποσό</string>
     <string name="authentication_required">Απαιτείται επαλήθευση ταυτότητας</string>
     <string name="authentication_required_description">Ξεκλείδωσε για να ανοίξεις το Kissos</string>
     <string name="borrowed_uppercase">ΔΑΝΕΙΣΤΗΚΑ</string>

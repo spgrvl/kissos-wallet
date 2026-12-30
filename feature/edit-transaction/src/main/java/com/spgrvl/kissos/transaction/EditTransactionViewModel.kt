@@ -817,6 +817,7 @@ class EditTransactionViewModel @Inject constructor(
                     .copy(
                         id = id,
                         dateTime = timeProvider.utcNow(),
+                        isStartingAmount = false,
                     )
                     .toDomain(transactionMapper)
                     ?.let {

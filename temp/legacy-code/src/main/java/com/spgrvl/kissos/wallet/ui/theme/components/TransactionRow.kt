@@ -163,6 +163,7 @@ private fun NameAndDetail(
 @Composable
 private fun kind(transaction: Transaction, category: Category?): String? = when {
     transaction.title.isNullOrBlank() && category == null -> null
+    transaction.isStartingAmount && category == null -> null
     transaction.title.isNullOrBlank() -> stringResource(transaction.type.label)
     else -> category?.name?.value ?: stringResource(transaction.type.label)
 }

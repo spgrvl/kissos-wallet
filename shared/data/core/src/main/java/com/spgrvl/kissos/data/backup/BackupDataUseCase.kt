@@ -41,6 +41,7 @@ import com.spgrvl.kissos.data.db.dao.write.WriteSettingsDao
 import com.spgrvl.kissos.data.db.dao.write.WriteTagAssociationDao
 import com.spgrvl.kissos.data.db.dao.write.WriteTagDao
 import com.spgrvl.kissos.data.db.dao.write.WriteTransactionDao
+import com.spgrvl.kissos.data.db.entity.IsStartingAmount
 import com.spgrvl.kissos.data.file.FileSystem
 import com.spgrvl.kissos.data.repository.AccountRepository
 import com.spgrvl.kissos.data.repository.mapper.AccountMapper
@@ -49,8 +50,8 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -274,6 +275,8 @@ class BackupDataUseCase @Inject constructor(
 
         onProgress(0.4)
         val bankAppsRestored = insertDataToDb(completeData = kissosWalletCompleteData, onProgress = onProgress)
+        // A backup from before they were marked
+        if ("\"$IsStartingAmount\"" !in modifiedJsonString) transactionWriter.markStartingAmounts()
         onProgress(1.0)
 
         if (clearCacheDir) {

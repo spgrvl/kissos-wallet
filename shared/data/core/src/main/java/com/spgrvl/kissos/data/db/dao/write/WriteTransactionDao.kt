@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Upsert
 import com.spgrvl.kissos.data.db.entity.TransactionEntity
+import com.spgrvl.kissos.data.db.migration.MarkStartingAmounts
 import java.util.UUID
 
 @Dao
@@ -25,6 +26,12 @@ interface WriteTransactionDao {
 
     @Query("UPDATE transactions SET categoryId = NULL WHERE categoryId = :categoryId")
     suspend fun removeCategory(categoryId: UUID)
+
+    @Query("DELETE FROM transactions WHERE accountId = :accountId AND isStartingAmount = 1")
+    suspend fun deleteStartingAmount(accountId: UUID)
+
+    @Query(MarkStartingAmounts)
+    suspend fun markStartingAmounts()
 
     @Query("DELETE FROM transactions")
     suspend fun deleteAll()

@@ -117,7 +117,7 @@ suspend fun Iterable<Transaction>.sumInBaseCurrency(
     val baseCurrency = settingsDao.findFirst().currency
     val accounts = accountDao.findAll()
 
-    return sumOf {
+    return filterNot { it.isStartingAmount }.sumOf {
         exchangeRatesLogic.amountBaseCurrency(
             transaction = it,
             baseCurrency = baseCurrency,

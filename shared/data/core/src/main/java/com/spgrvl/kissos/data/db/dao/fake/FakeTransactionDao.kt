@@ -286,6 +286,17 @@ class FakeTransactionDao : TransactionDao, WriteTransactionDao {
         }.toLong()
     }
 
+    override suspend fun countWithoutStartingAmount(accountId: UUID): Long = items.count {
+        !it.isDeleted && !it.isStartingAmount && accountId in listOf(it.accountId, it.toAccountId)
+    }.toLong()
+
+    var startingAmountsLookedFor = false
+        private set
+
+    override suspend fun markStartingAmounts() {
+        startingAmountsLookedFor = true
+    }
+
     override suspend fun findLoanTransaction(loanId: UUID): TransactionEntity? {
         return items.find { it.loanId == loanId }
     }
@@ -326,6 +337,10 @@ class FakeTransactionDao : TransactionDao, WriteTransactionDao {
 
     override suspend fun deleteAllByAccountId(accountId: UUID) {
         items.removeIf { it.accountId == accountId }
+    }
+
+    override suspend fun deleteStartingAmount(accountId: UUID) {
+        items.removeIf { it.accountId == accountId && it.isStartingAmount }
     }
 
     override suspend fun deleteAll() {

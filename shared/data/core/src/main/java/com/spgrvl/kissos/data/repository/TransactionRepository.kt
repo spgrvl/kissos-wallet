@@ -285,6 +285,12 @@ class TransactionRepository @Inject constructor(
         }
     }
 
+    suspend fun deleteStartingAmount(accountId: AccountId) {
+        withContext(dispatchersProvider.io) {
+            writeTransactionDao.deleteStartingAmount(accountId.value)
+        }
+    }
+
     /** Leaves the transactions of a category that is deleted without one, so that they can get another. */
     suspend fun removeCategory(categoryId: CategoryId) {
         withContext(dispatchersProvider.io) {
@@ -307,6 +313,11 @@ class TransactionRepository @Inject constructor(
     /** With the ones that wait to be paid; without the transfers from other accounts to this one. */
     suspend fun countByAccount(accountId: AccountId): Int = withContext(dispatchersProvider.io) {
         transactionDao.countByAccount(accountId.value).toInt()
+    }
+
+    /** Whether nothing happened in the account yet, other than saying what it already had. */
+    suspend fun isUnused(accountId: AccountId): Boolean = withContext(dispatchersProvider.io) {
+        transactionDao.countWithoutStartingAmount(accountId.value) == 0L
     }
 
     suspend fun countHappenedTransactions(): NonNegativeLong = withContext(dispatchersProvider.io) {

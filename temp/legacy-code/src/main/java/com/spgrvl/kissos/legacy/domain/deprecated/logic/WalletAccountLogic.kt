@@ -22,7 +22,6 @@ import com.spgrvl.kissos.wallet.domain.action.viewmodel.account.AccountDataAct
 import com.spgrvl.kissos.wallet.domain.pure.data.ClosedTimeRange
 import kotlinx.collections.immutable.toImmutableList
 import javax.inject.Inject
-import kotlin.math.abs
 import kotlin.math.absoluteValue
 
 @Deprecated("Migrate to FP Style")
@@ -35,51 +34,28 @@ class WalletAccountLogic @Inject constructor(
     private val timeProvider: TimeProvider
 ) {
 
-    suspend fun adjustBalance(
-        account: Account,
-        actualBalance: Double? = null,
-        newBalance: Double,
+    /**
+     * Until something else happens in the account, it changes what the account already had. After that, the
+     * difference is an income or an expense.
+     */
+    suspend fun adjustBalance(account: Account, actualBalance: Double, newBalance: Double) {
+        if (newBalance == actualBalance) return
+        val accountId = AccountId(account.id)
+        val isStartingAmount = transactionRepository.isUnused(accountId)
+        if (isStartingAmount) transactionRepository.deleteStartingAmount(accountId)
+        val change = if (isStartingAmount) newBalance else newBalance - actualBalance
+        if (change == 0.0) return
 
-        adjustTransactionTitle: String = stringRes(R.string.adjust_balance),
-
-        isFiat: Boolean? = null,
-        trnIsSyncedFlag: Boolean = false, // TODO: Remove this once Bank Integration trn sync is properly implemented
-    ) {
-        val ab = actualBalance ?: calculateAccountBalance(account)
-        val diff = ab - newBalance
-
-        val finalDiff = if (isFiat == true && abs(diff) < 0.009) 0.0 else diff
-        when {
-            finalDiff < 0 -> {
-                // add income
-                Transaction(
-                    type = TransactionType.INCOME,
-                    title = adjustTransactionTitle,
-                    amount = diff.absoluteValue.toBigDecimal(),
-                    toAmount = diff.absoluteValue.toBigDecimal(),
-                    dateTime = timeProvider.utcNow(),
-                    accountId = account.id,
-                    isSynced = trnIsSyncedFlag
-                ).toDomain(transactionMapper)?.let {
-                    transactionRepository.save(it)
-                }
-            }
-
-            finalDiff > 0 -> {
-                // add expense
-                Transaction(
-                    type = TransactionType.EXPENSE,
-                    title = adjustTransactionTitle,
-                    amount = diff.absoluteValue.toBigDecimal(),
-                    toAmount = diff.absoluteValue.toBigDecimal(),
-                    dateTime = timeProvider.utcNow(),
-                    accountId = account.id,
-                    isSynced = trnIsSyncedFlag
-                ).toDomain(transactionMapper)?.let {
-                    transactionRepository.save(it)
-                }
-            }
-        }
+        val amount = change.absoluteValue.toBigDecimal()
+        Transaction(
+            type = if (change > 0) TransactionType.INCOME else TransactionType.EXPENSE,
+            title = stringRes(if (isStartingAmount) R.string.starting_amount else R.string.adjust_balance),
+            amount = amount,
+            toAmount = amount,
+            dateTime = timeProvider.utcNow(),
+            accountId = account.id,
+            isStartingAmount = isStartingAmount,
+        ).toDomain(transactionMapper)?.let { transactionRepository.save(it) }
     }
 
     suspend fun calculateAccountBalance(
