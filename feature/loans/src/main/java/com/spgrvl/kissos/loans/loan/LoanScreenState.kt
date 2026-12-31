@@ -14,9 +14,10 @@ data class LoanScreenState(
     val selectedAccount: Account?,
     val loanModalData: LoanModalData?,
     val reorderModalVisible: Boolean,
-    val totalOweAmount: String,
-    val totalOwedAmount: String,
+    /** In the main currency, like [totalOwedAmount]. */
+    val totalOweAmount: Double,
+    val totalOwedAmount: Double,
+    val totalsCurrency: String,
     val paidOffLoanVisibility: Boolean,
     val dateTime: Instant,
-    val selectedTab: LoanTab
 )

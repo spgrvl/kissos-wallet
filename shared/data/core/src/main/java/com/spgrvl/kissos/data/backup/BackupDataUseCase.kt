@@ -41,6 +41,7 @@ import com.spgrvl.kissos.data.db.dao.write.WriteSettingsDao
 import com.spgrvl.kissos.data.db.dao.write.WriteTagAssociationDao
 import com.spgrvl.kissos.data.db.dao.write.WriteTagDao
 import com.spgrvl.kissos.data.db.dao.write.WriteTransactionDao
+import com.spgrvl.kissos.data.db.entity.IsStartingAmount
 import com.spgrvl.kissos.data.file.FileSystem
 import com.spgrvl.kissos.data.repository.AccountRepository
 import com.spgrvl.kissos.data.repository.mapper.AccountMapper
@@ -49,8 +50,8 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -190,9 +191,10 @@ class BackupDataUseCase @Inject constructor(
         for (key in listOf(SharedPrefs.START_DATE_OF_MONTH, SharedPrefs.CATEGORY_SORT_ORDER)) {
             if (sharedPrefs.has(key)) hashmap[key] = sharedPrefs.getInt(key, 0).toString()
         }
-        if (sharedPrefs.has(SharedPrefs.HIDE_INCOME)) {
-            hashmap[SharedPrefs.HIDE_INCOME] = sharedPrefs.getBoolean(SharedPrefs.HIDE_INCOME, false).toString()
+        for (key in listOf(SharedPrefs.HIDE_INCOME, SharedPrefs.SHOW_BALANCE_ON_HOME, SharedPrefs.PHONE_COLORS)) {
+            if (sharedPrefs.has(key)) hashmap[key] = sharedPrefs.getBoolean(key, false).toString()
         }
+        sharedPrefs.getString(SharedPrefs.APP_COLOR, null)?.let { hashmap[SharedPrefs.APP_COLOR] = it }
 
         // The switches in Settings → Features, stored as "feature_<key>"
         val stored = dataStore.data.first()
@@ -274,6 +276,8 @@ class BackupDataUseCase @Inject constructor(
 
         onProgress(0.4)
         val bankAppsRestored = insertDataToDb(completeData = kissosWalletCompleteData, onProgress = onProgress)
+        // A backup from before they were marked
+        if ("\"$IsStartingAmount\"" !in modifiedJsonString) transactionWriter.markStartingAmounts()
         onProgress(1.0)
 
         if (clearCacheDir) {
@@ -406,7 +410,7 @@ class BackupDataUseCase @Inject constructor(
      */
     private suspend fun restoreBankApps(prefs: Map<String, String>): Int {
         val backedUp = prefs[BANK_APPS.name]?.let(::decodeBankApps).orEmpty()
-            .filter { isInstalled(it.packageName()) }
+            .filter { isInstalled(it.emailApp() ?: it.packageName()) }
         if (backedUp.isEmpty()) return 0
 
         val now = JsonPrimitive(System.currentTimeMillis())
@@ -434,6 +438,8 @@ class BackupDataUseCase @Inject constructor(
 
     private fun JsonObject.packageName(): String? = this["packageName"]?.jsonPrimitive?.contentOrNull
 
+    private fun JsonObject.emailApp(): String? = this[BANK_APP_EMAIL_APP]?.jsonPrimitive?.contentOrNull
+
     private fun isInstalled(packageName: String?): Boolean = packageName != null && try {
         context.packageManager.getApplicationInfo(packageName, 0)
         true
@@ -442,7 +448,8 @@ class BackupDataUseCase @Inject constructor(
     }
 
     /** This is used to replace account & category Ids in backup data with existing Ids
-     *  This removes the problem of duplicate Accounts & Categories
+     *  This removes the problem of duplicate Accounts & Categories.
+     *  Accounts in different currencies stay apart: joined, their amounts would change currency.
      *
      *  returns a Pair<A,B> of IDs where A is the UUID that needs to be replaced with B
      */
@@ -461,10 +468,14 @@ class BackupDataUseCase @Inject constructor(
             }
 
             val sumAccountList = existingAccountsList + backupAccountsList
+            val currency = settingsDao.findAll().firstOrNull()?.currency
+            val backupCurrency = completeData.settings.firstOrNull()?.currency
+            val keys = existingAccountsList.associate { it.id to (it.name to (it.currency ?: currency)) } +
+                backupAccountsList.associate { it.id to (it.name to (it.currency ?: backupCurrency)) }
             val sumCategoriesList = existingCategoryList + backupCategoryList
 
             val accountsReplace = async {
-                sumAccountList.groupBy { it.name }.filter { it.value.size == 2 }.map {
+                sumAccountList.groupBy { keys[it.id] }.filter { it.value.size == 2 }.map {
                     val accountsZero = it.value[0]
                     val accountsFirst = it.value[1]
 
@@ -497,9 +508,10 @@ class BackupDataUseCase @Inject constructor(
         for (key in listOf(SharedPrefs.START_DATE_OF_MONTH, SharedPrefs.CATEGORY_SORT_ORDER)) {
             prefs[key]?.toIntOrNull()?.let { sharedPrefs.putInt(key, it) }
         }
-        prefs[SharedPrefs.HIDE_INCOME]?.toBooleanStrictOrNull()?.let {
-            sharedPrefs.putBoolean(SharedPrefs.HIDE_INCOME, it)
+        for (key in listOf(SharedPrefs.HIDE_INCOME, SharedPrefs.SHOW_BALANCE_ON_HOME, SharedPrefs.PHONE_COLORS)) {
+            prefs[key]?.toBooleanStrictOrNull()?.let { sharedPrefs.putBoolean(key, it) }
         }
+        prefs[SharedPrefs.APP_COLOR]?.let { sharedPrefs.putString(SharedPrefs.APP_COLOR, it) }
         val features = prefs.filterKeys { it.startsWith(FEATURE_PREFIX) }
             .mapNotNull { (key, value) -> value.toBooleanStrictOrNull()?.let { key to it } }
         if (features.isNotEmpty()) {
@@ -529,5 +541,8 @@ class BackupDataUseCase @Inject constructor(
         /** As in BankNotificationPrefs (shared/domain), which this module can't depend on. */
         val BANK_APPS = stringPreferencesKey("bank_notifications_apps")
         const val BANK_APP_ADDED_AT = "addedAt"
+
+        /** For a card read from emails, the app that shows them. */
+        const val BANK_APP_EMAIL_APP = "emailApp"
     }
 }

@@ -161,7 +161,7 @@ class PieChartAct @Inject constructor(
             val categoryTransactions = asyncIo {
                 if (addAssociatedTransToCategoryAmt) {
                     trans.filter {
-                        it.type == type && it.categoryId == category?.id?.value
+                        it.type == type && it.categoryId == category?.id?.value && !it.isStartingAmount
                     }
                 } else {
                     emptyList()

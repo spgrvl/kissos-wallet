@@ -80,7 +80,7 @@ class OnboardingRouter(
     }
 
     fun restoreBackup() {
-        nav.navigateTo(ImportScreen(launchedFromOnboarding = true))
+        nav.navigateTo(ImportScreen(launchedFromOnboarding = true, restoreBackup = false))
     }
 
     fun importFinished(success: Boolean) {

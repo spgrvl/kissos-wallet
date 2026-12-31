@@ -41,6 +41,7 @@ class LogoutLogicTest {
         writeReceiptDao = mockk(relaxed = true),
         writeMerchantDao = mockk(relaxed = true),
         bankNotificationDao = mockk(relaxed = true),
+        kissosContext = mockk(relaxed = true),
     )
 
     @Before

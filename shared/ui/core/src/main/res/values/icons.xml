@@ -1,0 +1,445 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Each group: its title, then "icon|name|other words that find it in a search" -->
+    <string-array name="icons_money">
+        <item>Money</item>
+        <item>cash|Cash|coin money</item>
+        <item>bank|Card|bank</item>
+        <item>ic_vue_building_bank|Bank|account</item>
+        <item>ic_vue_money_card|Bank card|credit debit</item>
+        <item>ic_vue_money_wallet|Wallet|money</item>
+        <item>ic_vue_money_wallet_money|Wallet with coins|cash</item>
+        <item>ic_vue_money_wallet_cards|Wallet with cards|</item>
+        <item>ic_vue_money_wallet_empty|Thin wallet|</item>
+        <item>ic_vue_money_coins|Coins|cash savings</item>
+        <item>ic_vue_money_dollar|Dollar|currency</item>
+        <item>safe|Padlock|lock</item>
+        <item>account|Account|</item>
+        <item>category|Category|</item>
+        <item>loan|Loan|debt</item>
+        <item>bills|Bills|utilities</item>
+        <item>ic_vue_money_receipt_items|Receipt|purchase</item>
+        <item>ic_vue_money_receipt_empty|Blank receipt|</item>
+        <item>ic_vue_money_receipt_discount|Discount receipt|offer</item>
+        <item>ic_vue_money_discount|Discount|offer sale</item>
+        <item>ic_vue_money_percentage|Percentage|interest tax</item>
+        <item>ic_vue_money_recive|Money in|salary income</item>
+        <item>ic_vue_money_send|Money out|expense</item>
+        <item>ic_vue_money_card_receive|Card payment in|salary</item>
+        <item>ic_vue_money_card_send|Card payment out|</item>
+        <item>ic_vue_money_transfer|Transfer|cards</item>
+        <item>ic_vue_money_card_coin|Card and cash|withdrawal</item>
+        <item>ic_vue_money_security_card|Protected card|</item>
+        <item>ic_vue_money_archive|Receipt folder|</item>
+        <item>ic_vue_money_math|Maths|sums</item>
+        <item>calculator|Calculator|sums</item>
+        <item>ic_vue_edu_calculator|Accountant|desk calculator</item>
+        <item>ic_vue_chart_diagram|Line chart|investment stocks</item>
+        <item>ic_vue_chart_graph|Bar chart|investment</item>
+        <item>ic_vue_chart_chart|Statistics|investment</item>
+        <item>ic_vue_chart_status_up|Profit|investment stocks</item>
+        <item>ic_vue_chart_trend_up|Growth|investment stocks</item>
+    </string-array>
+    <string-array name="icons_banks">
+        <item>Banks and payments</item>
+        <item>ic_bank_ethniki|National Bank|bank nbg ethniki</item>
+        <item>ic_bank_eurobank|Eurobank|bank</item>
+        <item>ic_bank_alpha|Alpha Bank|bank</item>
+        <item>ic_bank_piraeus|Piraeus Bank|bank winbank</item>
+        <item>revolut|Revolut|bank</item>
+        <item>ic_bank_optima|Optima bank|bank</item>
+        <item>ic_bank_credia|CrediaBank|bank attica pancreta</item>
+        <item>ic_bank_snappi|Snappi|bank</item>
+        <item>ic_bank_tbi|tbi bank|bank</item>
+        <item>ic_bank_chania|Chania Bank|bank cooperative</item>
+        <item>ic_bank_magenta|Magenta Pay|bank payzy</item>
+        <item>ic_bank_viva|viva.com|bank wallet</item>
+        <item>ic_bank_n26|N26|bank</item>
+        <item>ic_bank_wise|Wise|bank transferwise</item>
+        <item>ic_bank_curve|Curve Pay|bank</item>
+        <item>ic_bank_edenred|Edenred|meal card food vouchers</item>
+        <item>ic_bank_up|Up Hellas|meal card food vouchers</item>
+        <item>ic_bank_flexone|FlexOne|meal card food up hellas</item>
+    </string-array>
+    <string-array name="icons_home">
+        <item>Home</item>
+        <item>house|House|rent</item>
+        <item>ic_vue_building_house|Big house|rent</item>
+        <item>ic_vue_main_home|Small house|rent</item>
+        <item>ic_vue_building_building1|House with tree|cottage</item>
+        <item>ic_vue_building_buildings|Flat|rent apartment</item>
+        <item>ic_vue_building_building|Buildings|office</item>
+        <item>ic_vue_main_home_wifi|Home internet|wifi router</item>
+        <item>ic_vue_main_home_safe|Home insurance|alarm</item>
+        <item>furniture|Furniture|drawers</item>
+        <item>ic_vue_main_lamp|Lamp|light</item>
+        <item>ic_vue_main_lamp_charge|Light bulb|electricity light</item>
+        <item>ic_vue_main_flash|Electricity|lightning power</item>
+        <item>ic_vue_pc_charging|Plug|electricity charger</item>
+        <item>ic_vue_weather_drop|Water|drop</item>
+        <item>tools|Tools|repair</item>
+        <item>ic_vue_design_roller|Painting|paint roller</item>
+        <item>ic_vue_main_broom|Cleaning|brush</item>
+        <item>ic_vue_main_trash|Rubbish|bin</item>
+        <item>ic_vue_security_key|Key|house</item>
+        <item>ic_vue_security_alarm|Alarm|security</item>
+    </string-array>
+    <string-array name="icons_food">
+        <item>Food and drink</item>
+        <item>groceries|Grocery shop|food supermarket</item>
+        <item>ic_vue_shop_cart|Trolley|supermarket food</item>
+        <item>shopping2|Shopping cart|supermarket</item>
+        <item>restaurant|Restaurant|food eating out</item>
+        <item>fooddrink|Wine|drink bar</item>
+        <item>drink|Beer|drink bar</item>
+        <item>coffee|Coffee|cafe tea</item>
+        <item>ic_vue_main_coffee|Hot coffee|cafe tea</item>
+        <item>food2|Pizza|food</item>
+        <item>orderfood|Takeaway|delivery order</item>
+        <item>orderfood2|Food delivery|order scooter</item>
+        <item>fishfood|Fish|food</item>
+        <item>ic_vue_main_milk|Milk|baby</item>
+        <item>ic_vue_main_cake|Cake|sweets bakery birthday</item>
+    </string-array>
+    <string-array name="icons_move">
+        <item>Getting around</item>
+        <item>vehicle|Car|vehicle</item>
+        <item>ic_vue_transport_car|Car, front|vehicle</item>
+        <item>ic_vue_transport_gas|Petrol|fuel gas</item>
+        <item>ic_vue_transport_car_wash|Car wash|vehicle</item>
+        <item>transport|Bus|ticket transport</item>
+        <item>ic_vue_transport_bus|City bus|ticket transport</item>
+        <item>ic_vue_transport_train|Train|metro ticket</item>
+        <item>travel|Plane|trip holiday</item>
+        <item>ic_vue_transport_airplane|Flight|trip plane</item>
+        <item>ic_vue_transport_ship|Ship|ferry trip</item>
+        <item>sail|Anchor|boat sea</item>
+        <item>location|Place|location</item>
+        <item>ic_vue_location_location|Pin|location</item>
+        <item>ic_vue_location_map1|Map|trip</item>
+        <item>ic_vue_location_map|Road map|trip</item>
+        <item>ic_vue_location_routing|Route|tolls</item>
+        <item>ic_vue_location_discover|Compass|trip</item>
+        <item>ic_vue_location_global|World|globe internet trip</item>
+        <item>ic_vue_location_global_search|World search|</item>
+        <item>ic_vue_location_global_edit|World edit|</item>
+        <item>ic_vue_main_signpost|Signpost|road</item>
+    </string-array>
+    <string-array name="icons_shop">
+        <item>Shopping</item>
+        <item>shopping|Shopping bag|buying</item>
+        <item>ic_vue_shop_bag1|Handbag|buying</item>
+        <item>ic_vue_shop_bag|Basket|buying supermarket</item>
+        <item>ic_vue_shop_shop|Shop|store</item>
+        <item>ic_vue_shop_barcode|Barcode|product</item>
+        <item>clothes|Clothes|hanger</item>
+        <item>clothes2|Shirt|clothes</item>
+        <item>gift|Gift|present</item>
+        <item>ic_vue_main_gift|Wrapped gift|present</item>
+        <item>diamond|Jewellery|diamond ring</item>
+        <item>label|Tag|price label</item>
+        <item>ic_vue_money_tag|Price tag|</item>
+        <item>ic_vue_delivery_box|Box|parcel</item>
+        <item>ic_vue_delivery_box1|Parcel|package</item>
+        <item>ic_vue_delivery_package|Sending a parcel|courier post</item>
+        <item>ic_vue_delivery_receive|Getting a parcel|courier return</item>
+        <item>ic_vue_delivery_truck|Delivery truck|courier lorry</item>
+    </string-array>
+    <string-array name="icons_health">
+        <item>Health and beauty</item>
+        <item>health|First aid|health doctor</item>
+        <item>farmacy|Pill|medicine pharmacy</item>
+        <item>doctor|Doctor|health</item>
+        <item>ic_vue_building_hospital|Hospital|health doctor</item>
+        <item>stats|Heartbeat|health pulse</item>
+        <item>dna|DNA|tests</item>
+        <item>insurance|Insurance|shield</item>
+        <item>hairdresser|Hairdresser|hair dryer</item>
+        <item>makeup|Make-up|lipstick beauty</item>
+        <item>ic_vue_main_glass|Glasses|optician</item>
+    </string-array>
+    <string-array name="icons_people">
+        <item>Family and friends</item>
+        <item>family|Family|parents children</item>
+        <item>relationship|Heart|love</item>
+        <item>ic_vue_support_heart|Love|heart</item>
+        <item>people|Friends|people</item>
+        <item>ic_vue_people_2persons|Two people|couple</item>
+        <item>ic_vue_people_people|Group|team</item>
+        <item>ic_vue_people_person|Person|me</item>
+        <item>ic_vue_people_person_tag|Contact|person</item>
+        <item>ic_vue_people_person_search|Find a person|</item>
+        <item>selfdevelopment|Myself|personal growth</item>
+        <item>birthday|Birthday|cake party</item>
+        <item>pet|Pet|dog cat vet</item>
+        <item>ic_vue_main_pet|Paw|dog cat pet</item>
+    </string-array>
+    <string-array name="icons_fun">
+        <item>Fun and sport</item>
+        <item>game|Games|video console</item>
+        <item>ic_vue_pc_game|Game controller|games</item>
+        <item>ic_vue_pc_gameboy|Handheld console|games</item>
+        <item>gambling|Dice|gambling games</item>
+        <item>music|Music|headphones</item>
+        <item>ic_vue_media_music|Musical note|music concert</item>
+        <item>ic_vue_pc_headphone|Headphones|music</item>
+        <item>ic_vue_media_microphone|Microphone|singing</item>
+        <item>ic_vue_media_film|Film|cinema movie</item>
+        <item>ic_vue_media_film_play|Series|film subscription</item>
+        <item>ic_vue_media_play|Play|video</item>
+        <item>ic_vue_money_ticket|Ticket|theatre cinema concert</item>
+        <item>ic_vue_money_ticket_star|Event|ticket</item>
+        <item>ic_vue_money_ticket_discount|Voucher|discount coupon</item>
+        <item>sports|Ball|sport basketball</item>
+        <item>fitness|Gym|weights sport</item>
+        <item>ic_vue_main_sport|Dumbbell|gym sport</item>
+        <item>hike|Hiking|mountain</item>
+        <item>ic_vue_media_mountains|Mountains|trip nature</item>
+        <item>ic_vue_main_cup|Trophy|win</item>
+        <item>ic_vue_support_medal|Medal|award</item>
+        <item>camera|Camera|photo</item>
+        <item>ic_vue_media_photocamera|Photos|camera</item>
+        <item>ic_vue_media_camera|Video camera|video</item>
+        <item>ic_vue_media_image|Picture|photo</item>
+        <item>palette|Art|colours painting</item>
+        <item>ic_vue_design_brush|Brush|painting</item>
+    </string-array>
+    <string-array name="icons_work">
+        <item>Work and school</item>
+        <item>work|Work|briefcase salary</item>
+        <item>ic_vue_edu_briefcase|Briefcase|work</item>
+        <item>education|Studies|school education</item>
+        <item>ic_vue_edu_graduate_cap|Graduation|school university</item>
+        <item>ic_vue_edu_book|Book|reading school</item>
+        <item>ic_vue_edu_magazine|Open book|magazine reading</item>
+        <item>ic_vue_edu_note|Notes|paper</item>
+        <item>ic_vue_edu_pen|Pencil|stationery</item>
+        <item>ic_vue_edu_ruler_pen|Stationery|pencil ruler</item>
+        <item>ic_vue_edu_planer|Planner|schedule</item>
+        <item>ic_vue_edu_todo|List|tasks</item>
+        <item>ic_vue_edu_award|Award|medal</item>
+        <item>ic_vue_edu_bookmark|Bookmark|book</item>
+        <item>ic_vue_edu_glass|Laboratory|chemistry</item>
+        <item>chemistry|Chemistry|laboratory</item>
+        <item>atom|Science|atom physics</item>
+        <item>ic_vue_edu_telescope|Telescope|stars</item>
+        <item>document|Document|paper</item>
+        <item>calendar|Calendar|date</item>
+        <item>ic_vue_main_calendar|Days|calendar</item>
+        <item>ic_vue_main_judge|Court|lawyer legal</item>
+        <item>ic_vue_building_courthouse|Public services|tax government</item>
+        <item>ic_vue_files_folder|Folder|files</item>
+        <item>ic_vue_files_folder_favorite|Favourite folder|files</item>
+        <item>ic_vue_files_folder_cloud|Cloud folder|files</item>
+        <item>ic_vue_main_archive|Archive box|storage</item>
+    </string-array>
+    <string-array name="icons_devices">
+        <item>Phone and computer</item>
+        <item>ic_vue_pc_phone|Phone|mobile bill</item>
+        <item>ic_vue_pc_phone_call|Phone call|mobile</item>
+        <item>ic_vue_pc_wifi|Wi-Fi|internet</item>
+        <item>ic_vue_pc_monitor|Computer|screen monitor</item>
+        <item>ic_vue_pc_watch|Smartwatch|time</item>
+        <item>ic_vue_pc_printer|Printer|paper</item>
+        <item>ic_vue_pc_speaker|Speaker|music</item>
+        <item>ic_vue_pc_cpu|Processor|computer chip</item>
+        <item>ic_vue_pc_bluetooth|Bluetooth|</item>
+        <item>ic_vue_pc_setting|Settings|cog</item>
+        <item>gears|Gears|settings garage</item>
+        <item>server|Server|computer hosting</item>
+        <item>programming|Code|programming</item>
+        <item>ic_vue_dev_code|Code sign|programming</item>
+        <item>ic_vue_main_battery_half|Battery|charge</item>
+        <item>ic_vue_main_battery_charging|Charging|battery electricity</item>
+        <item>ic_vue_media_speaker|Sound|volume</item>
+        <item>ic_vue_media_voice|Voice|sound</item>
+        <item>ic_vue_media_setting|Sliders|settings</item>
+        <item>ic_vue_media_screenmirroring|Picture in picture|tv</item>
+        <item>ic_vue_media_subtitle|Subtitles|film</item>
+        <item>ic_vue_messages_letter|Email|letter mail</item>
+        <item>ic_vue_messages_msg|Message|chat</item>
+        <item>ic_vue_messages_msgs|Chat|conversation messages</item>
+        <item>ic_vue_messages_msg_text|Text message|sms</item>
+        <item>ic_vue_messages_msg_favorite|Favourite message|</item>
+        <item>ic_vue_messages_msg_notification|New message|notification</item>
+        <item>ic_vue_messages_msg_search|Find a message|</item>
+        <item>ic_vue_messages_device_msg|Message on computer|</item>
+        <item>ic_vue_messages_direct|Inbox|email mail</item>
+        <item>ic_vue_messages_edit|Writing|pencil</item>
+        <item>ic_vue_main_send|Send|message</item>
+        <item>ic_vue_main_share|Share|sharing</item>
+    </string-array>
+    <string-array name="icons_nature">
+        <item>Nature and weather</item>
+        <item>trees|Fir tree|christmas nature</item>
+        <item>ic_vue_main_tree|Little tree|christmas nature</item>
+        <item>plant|Cactus|plant garden</item>
+        <item>leaf|Leaf|plant garden</item>
+        <item>ic_vue_weather_sun|Sun|summer sea</item>
+        <item>ic_vue_weather_moon|Moon|night sleep</item>
+        <item>ic_vue_weather_cloud|Cloud|weather</item>
+        <item>ic_vue_weather_wind|Wind|air conditioning</item>
+        <item>ic_vue_weather_cold|Snow|cold winter</item>
+        <item>ic_vue_weather_flash|Thunderbolt|power</item>
+        <item>zeus|Lightning|electricity power</item>
+    </string-array>
+    <string-array name="icons_signs">
+        <item>Symbols</item>
+        <item>star|Star|favourite</item>
+        <item>ic_vue_support_star|Round star|favourite</item>
+        <item>crown|Crown|king</item>
+        <item>ic_vue_main_crown|Big crown|king</item>
+        <item>rocket|Rocket|goal</item>
+        <item>notice|Important|exclamation</item>
+        <item>ic_vue_main_notification|Bell|notification</item>
+        <item>ic_vue_main_clock|Clock|time</item>
+        <item>ic_vue_main_timer|Hourglass|time</item>
+        <item>ic_vue_main_lifebuoy|Lifebuoy|help emergency</item>
+        <item>ic_vue_main_reserve|Winter hat|winter</item>
+        <item>ic_vue_main_emoji_happy|Happy|smile</item>
+        <item>ic_vue_main_emoji_normal|Laughing|smile</item>
+        <item>ic_vue_main_emoji_sad|Sad|crying</item>
+        <item>ic_vue_support_smileys|Theatre|faces</item>
+        <item>ic_vue_support_like|Like|thumbs up</item>
+        <item>ic_vue_support_dislike|Dislike|thumbs down</item>
+        <item>ic_vue_support_like_dislike|Opinion|thumbs</item>
+        <item>ic_vue_security_eye|Eye|optician</item>
+        <item>fingerprint|Fingerprint|</item>
+        <item>ic_vue_security_lock|Open padlock|lock</item>
+        <item>ic_vue_security_password|Password|</item>
+        <item>ic_vue_security_shield|Shield|insurance</item>
+        <item>ic_vue_security_shield_security|Shield with keyhole|insurance security</item>
+        <item>ic_vue_security_shield_person|Life insurance|shield person</item>
+        <item>ic_vue_security_radar|Signal|antenna</item>
+        <item>ic_vue_location_radar|Radar|</item>
+        <item>ic_vue_edu_omega|Omega|greek</item>
+        <item>ic_vue_design_scissors|Scissors|hairdresser sewing</item>
+        <item>ic_vue_media_scissors|Scissors in a frame|cutting</item>
+        <item>ic_vue_design_magicpen|Magic wand|</item>
+        <item>ic_vue_design_color_swatch|Colours|paint</item>
+        <item>ic_vue_design_bezier|Curve|design</item>
+        <item>ic_vue_design_tool_pen|Drawing pen|design</item>
+        <item>connect|Connection|network</item>
+        <item>ic_vue_dev_hierarchy|Branch|</item>
+        <item>ic_vue_dev_relation|Team chart|organisation</item>
+        <item>ic_vue_dev_arrow|Change of course|arrow</item>
+        <item>ic_vue_dev_data|Network|</item>
+        <item>ic_vue_dev_hashtag|Hashtag|</item>
+        <item>ic_vue_type_link|Chain|link</item>
+        <item>ic_vue_type_link2|Links|chain</item>
+        <item>ic_vue_type_paperclip|Paper clip|office</item>
+        <item>ic_vue_type_text|Letter T|text</item>
+        <item>ic_vue_type_translate|Translation|languages</item>
+        <item>ic_vue_type_textalign_left|Text on the left|</item>
+        <item>ic_vue_type_textalign_right|Text on the right|</item>
+        <item>ic_vue_type_textalign_center|Text in the middle|</item>
+        <item>ic_vue_type_textalign_justifycenter|Lines|menu</item>
+    </string-array>
+    <string-array name="icons_brands">
+        <item>Companies and apps</item>
+        <item>ic_vue_brands_triangle|Triangle|</item>
+        <item>ic_vue_brands_trello|Trello|</item>
+        <item>ic_vue_brands_html5|HTML5|</item>
+        <item>ic_vue_brands_spotify|Spotify|</item>
+        <item>ic_vue_brands_bootsrap|Bootstrap|</item>
+        <item>ic_vue_brands_dribbble|Dribbble|</item>
+        <item>ic_vue_brands_google_play|Google Play|</item>
+        <item>ic_vue_brands_dropbox|Dropbox|</item>
+        <item>ic_vue_brands_js|JavaScript|</item>
+        <item>ic_vue_brands_drive|Google Drive|</item>
+        <item>ic_vue_brands_paypal|PayPal|</item>
+        <item>ic_vue_brands_be|Behance|</item>
+        <item>ic_vue_brands_figma|Figma|</item>
+        <item>ic_vue_brands_messenger|Messenger|</item>
+        <item>ic_vue_brands_facebook|Facebook|</item>
+        <item>ic_vue_brands_framer|Framer|</item>
+        <item>ic_vue_brands_whatsapp|WhatsApp|</item>
+        <item>ic_vue_brands_html3|CSS3|</item>
+        <item>ic_vue_brands_zoom|Zoom|</item>
+        <item>ic_vue_brands_ok|Odnoklassniki|</item>
+        <item>ic_vue_brands_twitch|Twitch|</item>
+        <item>ic_vue_brands_youtube|YouTube|</item>
+        <item>ic_vue_brands_apple|Apple|</item>
+        <item>ic_vue_brands_android|Android|</item>
+        <item>ic_vue_brands_slack|Slack|</item>
+        <item>ic_vue_brands_vuesax|Vuesax|</item>
+        <item>ic_vue_brands_blogger|Blogger|</item>
+        <item>ic_vue_brands_photoshop|Photoshop|</item>
+        <item>ic_vue_brands_python|Python|</item>
+        <item>ic_vue_brands_google|Google|</item>
+        <item>ic_vue_brands_xd|Adobe XD|</item>
+        <item>ic_vue_brands_illustrator|Illustrator|</item>
+        <item>ic_vue_brands_xiaomi|Xiaomi|</item>
+        <item>ic_vue_brands_windows|Windows|</item>
+        <item>ic_vue_brands_snapchat|Snapchat|</item>
+        <item>ic_vue_brands_ui8|UI8|</item>
+    </string-array>
+    <string-array name="icons_crypto">
+        <item>Crypto</item>
+        <item>ic_vue_crypto_bitcoin|Bitcoin|btc</item>
+        <item>ic_vue_money_card_bitcoin|Bitcoin card|crypto</item>
+        <item>ic_vue_money_bitcoin_refresh|Bitcoin exchange|crypto</item>
+        <item>ic_vue_money_buy_bitcoin|Buying Bitcoin|crypto</item>
+        <item>ic_vue_money_buy_crypto|Crypto coin|cryptocurrency</item>
+        <item>ic_vue_crypto_dent|Dent|</item>
+        <item>ic_vue_crypto_icon|ICON|</item>
+        <item>ic_vue_crypto_decred|Decred|</item>
+        <item>ic_vue_crypto_ocean_protocol|Ocean Protocol|</item>
+        <item>ic_vue_crypto_hedera_hashgraph|Hedera|</item>
+        <item>ic_vue_crypto_binance_usd|Binance USD|</item>
+        <item>ic_vue_crypto_maker|Maker|</item>
+        <item>ic_vue_crypto_xrp|XRP|</item>
+        <item>ic_vue_crypto_harmony|Harmony|</item>
+        <item>ic_vue_crypto_theta|Theta|</item>
+        <item>ic_vue_crypto_celsius_|Celsius|</item>
+        <item>ic_vue_crypto_vibe|Vibe|</item>
+        <item>ic_vue_crypto_augur|Augur|</item>
+        <item>ic_vue_crypto_graph|Graph|</item>
+        <item>ic_vue_crypto_monero|Monero|</item>
+        <item>ic_vue_crypto_aave|Aave|</item>
+        <item>ic_vue_crypto_dai|Dai|</item>
+        <item>ic_vue_crypto_litecoin|Litecoin|</item>
+        <item>ic_vue_crypto_tether|Tether|</item>
+        <item>ic_vue_crypto_thorchain|Thorchain|</item>
+        <item>ic_vue_crypto_nexo|Nexo|</item>
+        <item>ic_vue_crypto_chainlink|Chainlink|</item>
+        <item>ic_vue_crypto_ethereum_classic|Ethereum Classic|</item>
+        <item>ic_vue_crypto_usd_coin|USD Coin|</item>
+        <item>ic_vue_crypto_nem|NEM|</item>
+        <item>ic_vue_crypto_eos|EOS|</item>
+        <item>ic_vue_crypto_emercoin|Emercoin|</item>
+        <item>ic_vue_crypto_dash|Dash|</item>
+        <item>ic_vue_crypto_ontology|Ontology|</item>
+        <item>ic_vue_crypto_ftx_token|FTX Token|</item>
+        <item>ic_vue_crypto_educare|Educare|</item>
+        <item>ic_vue_crypto_solana|Solana|</item>
+        <item>ic_vue_crypto_ethereum|Ethereum|</item>
+        <item>ic_vue_crypto_velas|Velas|</item>
+        <item>ic_vue_crypto_hex|HEX|</item>
+        <item>ic_vue_crypto_polkadot|Polkadot|</item>
+        <item>ic_vue_crypto_huobi_token|Huobi Token|</item>
+        <item>ic_vue_crypto_polyswarm|Polyswarm|</item>
+        <item>ic_vue_crypto_ankr|Ankr|</item>
+        <item>ic_vue_crypto_enjin_coin|Enjin Coin|</item>
+        <item>ic_vue_crypto_polygon|Polygon|</item>
+        <item>ic_vue_crypto_wing|Wing|</item>
+        <item>ic_vue_crypto_nebulas|Nebulas|</item>
+        <item>ic_vue_crypto_iost|IOST|</item>
+        <item>ic_vue_crypto_binance_coin|Binance Coin|</item>
+        <item>ic_vue_crypto_kyber_network|Kyber Network|</item>
+        <item>ic_vue_crypto_trontron|TRON|</item>
+        <item>ic_vue_crypto_stellar|Stellar|</item>
+        <item>ic_vue_crypto_avalanche|Avalanche|</item>
+        <item>ic_vue_crypto_wanchain|Wanchain|</item>
+        <item>ic_vue_crypto_cardano|Cardano|</item>
+        <item>ic_vue_crypto_okb|OKB|</item>
+        <item>ic_vue_crypto_stacks|Stacks|</item>
+        <item>ic_vue_crypto_siacoin|Siacoin|</item>
+        <item>ic_vue_crypto_autonio|Autonio|</item>
+        <item>ic_vue_crypto_civic|Civic|</item>
+        <item>ic_vue_crypto_zel|Zel|</item>
+        <item>ic_vue_crypto_quant|Quant|</item>
+        <item>ic_vue_crypto_tenx|TenX|</item>
+        <item>ic_vue_crypto_celo|Celo|</item>
+    </string-array>
+</resources>

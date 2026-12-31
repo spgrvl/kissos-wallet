@@ -1,20 +1,23 @@
 package com.spgrvl.kissos.categories
 
+import androidx.compose.runtime.Immutable
+import com.spgrvl.kissos.legacy.data.model.TimePeriod
 import com.spgrvl.kissos.wallet.domain.data.SortOrder
-import com.spgrvl.kissos.wallet.ui.theme.modal.edit.CategoryModalData
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
 
+@Immutable
 data class CategoriesScreenState(
-    val baseCurrency: String = "",
-    val categories: ImmutableList<CategoryData> = persistentListOf(),
-    val reorderModalVisible: Boolean = false,
-    val categoryModalData: CategoryModalData? = null,
-    val sortModalVisible: Boolean = false,
-    val sortOrderItems: ImmutableList<SortOrder> = SortOrder.values().toList().toImmutableList(),
-    val sortOrder: SortOrder = SortOrder.DEFAULT,
+    val period: TimePeriod,
+    val baseCurrency: String,
+    /** In the user's order. */
+    val categories: ImmutableList<CategoryData>,
+    /** Everything spent in the period, also without a category. */
+    val totalExpenses: Double,
+    val totalIncome: Double,
+    /** How many expenses of the period aren't in a category. */
+    val uncategorised: Int,
+    val sortOrder: SortOrder,
     val compactCategoriesModeEnabled: Boolean,
     val showCategorySearchBar: Boolean,
-
+    val searchQuery: String,
 )

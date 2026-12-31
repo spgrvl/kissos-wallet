@@ -21,5 +21,6 @@ fun Transaction.toEntity(): TransactionEntity = TransactionEntity(
     loanRecordId = loanRecordId,
     id = id,
     isSynced = isSynced,
-    isDeleted = isDeleted
+    isDeleted = isDeleted,
+    isStartingAmount = isStartingAmount,
 )

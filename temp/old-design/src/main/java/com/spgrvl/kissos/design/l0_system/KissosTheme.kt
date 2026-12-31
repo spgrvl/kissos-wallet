@@ -12,6 +12,7 @@ import androidx.core.view.WindowCompat
 import com.spgrvl.kissos.base.legacy.Theme
 import com.spgrvl.kissos.design.api.KissosDesign
 import com.spgrvl.kissos.design.system.KissosMaterial3Theme
+import com.spgrvl.kissos.design.system.colors.rememberAccent
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 val LocalKissosColors = compositionLocalOf<KissosColors> { error("No KissosColors") }
@@ -48,7 +49,9 @@ fun KissosTheme(
     isDarkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    val colors = design.colors(theme, isDarkTheme)
+    val context = design.context()
+    val accent = rememberAccent(context.appColor, context.phoneColors, dark = theme.isDark(isDarkTheme))
+    val colors = design.colors(theme, isDarkTheme, accent)
     val typography = design.typography()
     val shapes = design.shapes()
 
@@ -69,6 +72,7 @@ fun KissosTheme(
         KissosMaterial3Theme(
             dark = !colors.isLight,
             isTrueBlack = theme == Theme.AMOLED_DARK,
+            accent = accent,
             content = content,
         )
     }

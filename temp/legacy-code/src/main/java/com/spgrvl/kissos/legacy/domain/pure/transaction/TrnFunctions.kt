@@ -7,7 +7,6 @@ import com.spgrvl.kissos.base.time.convertToLocal
 import com.spgrvl.kissos.data.model.Expense
 import com.spgrvl.kissos.data.model.Income
 import com.spgrvl.kissos.data.model.Transaction
-import com.spgrvl.kissos.data.model.Transfer
 import com.spgrvl.kissos.data.temp.migration.getAccountId
 
 import com.spgrvl.kissos.frp.Pure
@@ -17,17 +16,12 @@ import java.time.LocalDate
 
 @Pure
 fun expenses(transactions: List<Transaction>): List<Transaction> {
-    return transactions.filterIsInstance<Expense>()
+    return transactions.filter { it is Expense && !it.metadata.isStartingAmount }
 }
 
 @Pure
 fun incomes(transactions: List<Transaction>): List<Transaction> {
-    return transactions.filterIsInstance<Income>()
-}
-
-@Pure
-fun transfers(transactions: List<Transaction>): List<Transaction> {
-    return transactions.filterIsInstance<Transfer>()
+    return transactions.filter { it is Income && !it.metadata.isStartingAmount }
 }
 
 @Pure
@@ -61,14 +55,14 @@ object LegacyTrnFunctions {
     fun expenses(
         transactions: List<com.spgrvl.kissos.base.legacy.Transaction>
     ): List<com.spgrvl.kissos.base.legacy.Transaction> {
-        return transactions.filter { it.type == TransactionType.EXPENSE }
+        return transactions.filter { it.type == TransactionType.EXPENSE && !it.isStartingAmount }
     }
 
     @Pure
     fun incomes(
         transactions: List<com.spgrvl.kissos.base.legacy.Transaction>
     ): List<com.spgrvl.kissos.base.legacy.Transaction> {
-        return transactions.filter { it.type == TransactionType.INCOME }
+        return transactions.filter { it.type == TransactionType.INCOME && !it.isStartingAmount }
     }
 
     @Pure

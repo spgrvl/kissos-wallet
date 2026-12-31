@@ -1,37 +1,38 @@
 package com.spgrvl.kissos.reports
 
-import com.spgrvl.kissos.base.legacy.TransactionHistoryItem
-import com.spgrvl.kissos.data.model.Category
+import androidx.compose.runtime.Immutable
+import com.spgrvl.kissos.base.legacy.Transaction
 import com.spgrvl.kissos.data.model.Tag
-import com.spgrvl.kissos.legacy.datamodel.Account
+import com.spgrvl.kissos.legacy.data.AppBaseData
+import com.spgrvl.kissos.wallet.ui.theme.components.TransactionDay
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import java.util.*
 
 @Suppress("DataClassDefaultValues")
+@Immutable
 data class ReportScreenState(
-    val baseCurrency: String = "",
-    val balance: Double = 0.0,
-    val income: Double = 0.0,
-    val expenses: Double = 0.0,
-    val upcomingIncome: Double = 0.0,
-    val upcomingExpenses: Double = 0.0,
-    val overdueIncome: Double = 0.0,
-    val overdueExpenses: Double = 0.0,
-    val history: ImmutableList<TransactionHistoryItem> = persistentListOf(),
-    val upcomingTransactions: ImmutableList<com.spgrvl.kissos.base.legacy.Transaction> = persistentListOf(),
-    val overdueTransactions: ImmutableList<com.spgrvl.kissos.base.legacy.Transaction> = persistentListOf(),
-    val categories: ImmutableList<Category> = persistentListOf(),
-    val accounts: ImmutableList<Account> = persistentListOf(),
-    val upcomingExpanded: Boolean = false,
-    val overdueExpanded: Boolean = false,
-    val filter: ReportFilter? = null,
-    val loading: Boolean = false,
-    val accountIdFilters: ImmutableList<UUID> = persistentListOf(),
-    val transactions: ImmutableList<com.spgrvl.kissos.base.legacy.Transaction> = persistentListOf(),
-    val filterOverlayVisible: Boolean = false,
-    val showTransfersAsIncExpCheckbox: Boolean = false,
-    val treatTransfersAsIncExp: Boolean = false,
-    val allTags: ImmutableList<Tag> = persistentListOf(),
-    val showAccountColorsInTransactions: Boolean = false
+    val baseData: AppBaseData,
+    /** Null until it's loaded. */
+    val filter: ReportFilter?,
+    /** Null while it's being made. */
+    val report: Report?,
+    /** The filters as they are on their page, before they're used, and how many transactions they'd leave. */
+    val draft: ReportFilter? = null,
+    val draftCount: Int? = null,
+    val tags: ImmutableList<Tag> = persistentListOf(),
+)
+
+@Immutable
+data class Report(
+    val income: Double,
+    val expenses: Double,
+    /** How much was moved, for a report with only transfers. */
+    val transferred: Double,
+    /** The ones that happened, without those that wait to be paid. */
+    val count: Int,
+    val days: ImmutableList<TransactionDay>,
+    val overdue: ImmutableList<Transaction>,
+    val upcoming: ImmutableList<Transaction>,
+    /** All of them, for the chart. */
+    val transactions: ImmutableList<Transaction>,
 )

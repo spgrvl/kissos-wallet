@@ -26,8 +26,8 @@ object WalletValueFunctions {
         transaction: Transaction,
         arg: Argument
     ): BigDecimal = with(transaction) {
-        when (this) {
-            is Income -> exchangeInBaseCurrency(
+        when {
+            this is Income && !metadata.isStartingAmount -> exchangeInBaseCurrency(
                 transaction = this,
                 accounts = arg.accounts,
                 baseCurrency = arg.baseCurrency,
@@ -63,8 +63,8 @@ object WalletValueFunctions {
         transaction: Transaction,
         arg: Argument
     ): BigDecimal = with(transaction) {
-        when (this) {
-            is Expense -> exchangeInBaseCurrency(
+        when {
+            this is Expense && !metadata.isStartingAmount -> exchangeInBaseCurrency(
                 transaction = this,
                 accounts = arg.accounts,
                 baseCurrency = arg.baseCurrency,
@@ -110,8 +110,8 @@ object WalletValueFunctionsLegacy {
         transaction: com.spgrvl.kissos.base.legacy.Transaction,
         arg: Argument
     ): BigDecimal = with(transaction) {
-        when (type) {
-            TransactionType.INCOME -> LegacyExchangeTrns.exchangeInBaseCurrency(
+        when {
+            type == TransactionType.INCOME && !isStartingAmount -> LegacyExchangeTrns.exchangeInBaseCurrency(
                 transaction = this,
                 accounts = arg.accounts,
                 baseCurrency = arg.baseCurrency,
@@ -147,8 +147,8 @@ object WalletValueFunctionsLegacy {
         transaction: com.spgrvl.kissos.base.legacy.Transaction,
         arg: Argument
     ): BigDecimal = with(transaction) {
-        when (type) {
-            TransactionType.EXPENSE -> LegacyExchangeTrns.exchangeInBaseCurrency(
+        when {
+            type == TransactionType.EXPENSE && !isStartingAmount -> LegacyExchangeTrns.exchangeInBaseCurrency(
                 transaction = this,
                 accounts = arg.accounts,
                 baseCurrency = arg.baseCurrency,

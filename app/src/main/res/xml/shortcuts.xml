@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Long press on the app's icon. Phones show four at most, the first one closest to the icon -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
         android:shortcutId="sc_add_expense"
         android:enabled="true"
-        android:icon="@drawable/ic_expense"
-        android:shortcutShortLabel="@string/add_expense"
-        android:shortcutLongLabel="@string/add_expense"
-        android:shortcutDisabledMessage="@string/add_expense">
+        android:icon="@drawable/ic_shortcut_expense"
+        android:shortcutShortLabel="@string/new_expense"
+        android:shortcutLongLabel="@string/new_expense"
+        android:shortcutDisabledMessage="@string/new_expense">
         <intent android:action="com.spgrvl.kissos.intent.action.add_transaction">
             <extra
                 android:name="add_transaction_type_extra"
@@ -14,12 +15,21 @@
         </intent>
     </shortcut>
     <shortcut
+        android:shortcutId="sc_scan_receipt"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_receipt"
+        android:shortcutShortLabel="@string/scan_receipt"
+        android:shortcutLongLabel="@string/scan_receipt"
+        android:shortcutDisabledMessage="@string/scan_receipt">
+        <intent android:action="com.spgrvl.kissos.wallet.ACTION_SCAN_RECEIPT" />
+    </shortcut>
+    <shortcut
         android:shortcutId="sc_add_income"
         android:enabled="true"
-        android:icon="@drawable/ic_income"
-        android:shortcutShortLabel="@string/add_income"
-        android:shortcutLongLabel="@string/add_income"
-        android:shortcutDisabledMessage="@string/add_income">
+        android:icon="@drawable/ic_shortcut_income"
+        android:shortcutShortLabel="@string/new_income"
+        android:shortcutLongLabel="@string/new_income"
+        android:shortcutDisabledMessage="@string/new_income">
         <intent android:action="com.spgrvl.kissos.intent.action.add_transaction">
             <extra
                 android:name="add_transaction_type_extra"
@@ -29,10 +39,10 @@
     <shortcut
         android:shortcutId="sc_add_transfer"
         android:enabled="true"
-        android:icon="@drawable/ic_transfer"
-        android:shortcutShortLabel="@string/account_transfers"
-        android:shortcutLongLabel="@string/account_transfers"
-        android:shortcutDisabledMessage="@string/account_transfers">
+        android:icon="@drawable/ic_shortcut_transfer"
+        android:shortcutShortLabel="@string/new_transfer"
+        android:shortcutLongLabel="@string/new_transfer"
+        android:shortcutDisabledMessage="@string/new_transfer">
         <intent android:action="com.spgrvl.kissos.intent.action.add_transaction">
             <extra
                 android:name="add_transaction_type_extra"

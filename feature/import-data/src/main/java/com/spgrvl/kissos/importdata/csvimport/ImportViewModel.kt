@@ -5,19 +5,23 @@ import android.net.Uri
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.spgrvl.kissos.base.legacy.SharedPrefs
+import com.spgrvl.kissos.base.legacy.getFileName
+import com.spgrvl.kissos.data.backup.BackupDataUseCase
+import com.spgrvl.kissos.data.backup.ImportResult
+import com.spgrvl.kissos.data.db.dao.read.SettingsDao
+import com.spgrvl.kissos.data.file.FileSystem
 import com.spgrvl.kissos.frp.test.TestIdlingResource
 import com.spgrvl.kissos.legacy.domain.deprecated.logic.csv.CSVImporter
 import com.spgrvl.kissos.legacy.domain.deprecated.logic.csv.model.ImportType
-import com.spgrvl.kissos.data.backup.BackupDataUseCase
 import com.spgrvl.kissos.legacy.utils.asLiveData
-import com.spgrvl.kissos.base.legacy.getFileName
+import com.spgrvl.kissos.legacy.utils.ioThread
+import com.spgrvl.kissos.legacy.utils.uiThread
 import com.spgrvl.kissos.navigation.ImportScreen
 import com.spgrvl.kissos.navigation.Navigation
 import com.spgrvl.kissos.onboarding.viewmodel.OnboardingViewModel
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.csv.CSVMapper
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.csv.CSVNormalizer
-import com.spgrvl.kissos.data.file.FileSystem
-import com.spgrvl.kissos.data.backup.ImportResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
@@ -33,7 +37,9 @@ class ImportViewModel @Inject constructor(
     private val csvNormalizer: CSVNormalizer,
     private val csvMapper: CSVMapper,
     private val csvImporter: CSVImporter,
-    private val backupDataUseCase: BackupDataUseCase
+    private val backupDataUseCase: BackupDataUseCase,
+    private val settingsDao: SettingsDao,
+    private val sharedPrefs: SharedPrefs,
 ) : ViewModel() {
     private val _importStep = MutableLiveData<ImportStep>()
     val importStep = _importStep.asLiveData()
@@ -48,12 +54,16 @@ class ImportViewModel @Inject constructor(
     val importResult = _importResult.asLiveData()
 
     fun start(screen: ImportScreen) {
+        val notStarted = importStep.value.let { it == null || it == ImportStep.IMPORT_FROM }
+        if (screen.restoreBackup && notStarted) setImportType(ImportType.KISSOS)
+
         nav.onBackPressed[screen] = {
             when (importStep.value) {
                 ImportStep.IMPORT_FROM -> false
                 ImportStep.INSTRUCTIONS -> {
                     _importStep.value = ImportStep.IMPORT_FROM
-                    true
+                    // When restoring, there was no list of apps before this
+                    !screen.restoreBackup
                 }
 
                 ImportStep.LOADING -> {
@@ -63,7 +73,7 @@ class ImportViewModel @Inject constructor(
 
                 ImportStep.RESULT -> {
                     _importStep.value = ImportStep.IMPORT_FROM
-                    true
+                    !screen.restoreBackup
                 }
 
                 null -> false
@@ -79,6 +89,7 @@ class ImportViewModel @Inject constructor(
             viewModelScope.launch {
                 TestIdlingResource.increment()
 
+                _importProgressPercent.value = 0
                 _importStep.value = ImportStep.LOADING
 
                 _importResult.value = if (hasCSVExtension(context, fileUri)) {
@@ -91,7 +102,7 @@ class ImportViewModel @Inject constructor(
                             _importProgressPercent.value =
                                 (progressPercent * 100).roundToInt()
                         }
-                    }
+                    }.also { showRestoredColors() }
                 }
 
                 _importStep.value = ImportStep.RESULT
@@ -99,6 +110,12 @@ class ImportViewModel @Inject constructor(
                 TestIdlingResource.decrement()
             }
         }
+    }
+
+    /** Light or dark and the app's color, which came with the backup. */
+    private suspend fun showRestoredColors() {
+        ioThread { settingsDao.findAll().firstOrNull() }?.let { kissosContext.switchTheme(it.theme) }
+        kissosContext.loadColors(sharedPrefs)
     }
 
     @ExperimentalStdlibApi
@@ -166,6 +183,10 @@ class ImportViewModel @Inject constructor(
         _importStep.value = ImportStep.INSTRUCTIONS
     }
 
+    fun pickAnother() {
+        _importStep.value = ImportStep.INSTRUCTIONS
+    }
+
     fun finish(
         screen: ImportScreen,
         onboardingViewModel: OnboardingViewModel
@@ -178,10 +199,11 @@ class ImportViewModel @Inject constructor(
         }
 
         nav.back()
-        resetState()
+        reset()
     }
 
-    private fun resetState() {
+    /** The next time, it starts again from the list. */
+    fun reset() {
         _importStep.value = ImportStep.IMPORT_FROM
     }
 

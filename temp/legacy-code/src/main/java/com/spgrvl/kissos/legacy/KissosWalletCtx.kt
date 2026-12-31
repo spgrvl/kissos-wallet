@@ -5,12 +5,12 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.spgrvl.kissos.design.KissosContext
+import com.spgrvl.kissos.base.legacy.AppColor
 import com.spgrvl.kissos.base.legacy.SharedPrefs
 import com.spgrvl.kissos.data.model.Category
+import com.spgrvl.kissos.design.KissosContext
 import com.spgrvl.kissos.legacy.datamodel.Account
 import java.time.LocalDate
-import java.time.LocalTime
 import java.util.*
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -44,6 +44,12 @@ class KissosWalletCtx @Inject constructor() : KissosContext() {
         startDayOfMonth = sharedPrefs.getInt(SharedPrefs.START_DATE_OF_MONTH, 1)
         return startDayOfMonth
     }
+
+    @Deprecated("Legacy code. Don't use it, please.")
+    fun loadColors(sharedPrefs: SharedPrefs): Unit = switchColors(
+        appColor = AppColor.of(sharedPrefs.getString(SharedPrefs.APP_COLOR, null)),
+        phoneColors = sharedPrefs.getBoolean(SharedPrefs.PHONE_COLORS, false),
+    )
 
     @Deprecated("Legacy code. Don't use it, please.")
     var selectedPeriod: com.spgrvl.kissos.legacy.data.model.TimePeriod =
@@ -81,9 +87,6 @@ class KissosWalletCtx @Inject constructor() : KissosContext() {
     var categoriesListState: LazyListState? = null
 
     @Deprecated("Legacy code. Don't use it, please.")
-    var accountsListState: LazyListState? = null
-
-    @Deprecated("Legacy code. Don't use it, please.")
     var loanListState: LazyListState? = null
 
     @Deprecated("Legacy code. Don't use it, please.")
@@ -95,14 +98,6 @@ class KissosWalletCtx @Inject constructor() : KissosContext() {
         mainTab = tab
     }
 
-    @Deprecated("Legacy code. Don't use it, please.")
-    var moreMenuExpanded = false
-        private set
-
-    @Deprecated("Legacy code. Don't use it, please.")
-    fun setMoreMenuExpanded(expanded: Boolean) {
-        moreMenuExpanded = expanded
-    }
     // ------------------------------------------ State ---------------------------------------------
 
     // Activity help -------------------------------------------------------------------------------
@@ -111,11 +106,8 @@ class KissosWalletCtx @Inject constructor() : KissosContext() {
         minDate: LocalDate?,
         maxDate: LocalDate?,
         initialDate: LocalDate?,
+        upcoming: Boolean,
         onDatePicked: (LocalDate) -> Unit
-    ) -> Unit
-    lateinit var onShowTimePicker: (
-        initialTime: LocalTime?,
-        onDatePicked: (LocalTime) -> Unit
     ) -> Unit
 
     @Deprecated("Legacy code. Don't use it, please.")
@@ -123,17 +115,10 @@ class KissosWalletCtx @Inject constructor() : KissosContext() {
         minDate: LocalDate? = null,
         maxDate: LocalDate? = null,
         initialDate: LocalDate?,
+        upcoming: Boolean = false,
         onDatePicked: (LocalDate) -> Unit
     ) {
-        onShowDatePicker(minDate, maxDate, initialDate, onDatePicked)
-    }
-
-    @Deprecated("Legacy code. Don't use it, please.")
-    fun timePicker(
-        initialTime: LocalTime?,
-        onTimePicked: (LocalTime) -> Unit
-    ) {
-        onShowTimePicker(initialTime, onTimePicked)
+        onShowDatePicker(minDate, maxDate, initialDate, upcoming, onDatePicked)
     }
     // Activity help -------------------------------------------------------------------------------
 
@@ -143,13 +128,14 @@ class KissosWalletCtx @Inject constructor() : KissosContext() {
     @Deprecated("Legacy code. Don't use it, please.")
     lateinit var openFile: (onOpened: (Uri) -> Unit) -> Unit
 
-    // Testing --------------------------------------------------------------------------------------
+    /** Back to how a new install starts, after the user's data is deleted. */
     @Deprecated("Legacy code. Don't use it, please.")
     fun reset() {
         mainTab = com.spgrvl.kissos.legacy.data.model.MainTab.HOME
         startDayOfMonth = 1
+        switchColors(appColor = AppColor.Purple, phoneColors = false)
+        selectedPeriodInitialized = false
         transactionsListState = null
         categoriesListState = null
-        accountsListState = null
     }
 }

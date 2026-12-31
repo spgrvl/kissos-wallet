@@ -22,6 +22,8 @@ data class TransactionsState(
     val balanceBaseCurrency: Double?,
     val income: Double,
     val expenses: Double,
+    /** Everything spent in the period; null when it isn't needed. */
+    val totalExpenses: Double?,
     val initWithTransactions: Boolean,
     val treatTransfersAsIncomeExpense: Boolean,
     val history: ImmutableList<TransactionHistoryItem>,
@@ -34,6 +36,8 @@ data class TransactionsState(
     val overdueIncome: Double,
     val overdueExpenses: Double,
     val enableDeletionButton: Boolean,
+    /** All the transactions that go together with the account. */
+    val transactionCount: Int,
     val skipAllModalVisible: Boolean,
     val deleteModal1Visible: Boolean,
     val choosePeriodModal: ChoosePeriodModalData?,

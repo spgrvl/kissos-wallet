@@ -19,11 +19,9 @@ import com.spgrvl.kissos.data.model.primitive.NotBlankTrimmedString
 import com.spgrvl.kissos.data.repository.AccountRepository
 import com.spgrvl.kissos.data.repository.CategoryRepository
 import com.spgrvl.kissos.data.repository.MerchantRepository
-import com.spgrvl.kissos.legacy.legacy.ui.theme.components.OptionUi
 import com.spgrvl.kissos.ui.ComposeViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -31,8 +29,9 @@ import javax.inject.Inject
 @Immutable
 data class MerchantsState(
     val merchants: ImmutableList<MerchantUi>,
-    val categories: ImmutableList<OptionUi>,
-    val accounts: ImmutableList<OptionUi>,
+    val categories: ImmutableList<Category>,
+    val accounts: ImmutableList<Account>,
+    val isLoaded: Boolean,
 )
 
 @Immutable
@@ -41,8 +40,6 @@ data class MerchantUi(
     val displayName: String,
     val category: CategoryId?,
     val account: AccountId?,
-    /** E.g. "Food · Revolut" */
-    val defaults: String?,
 )
 
 sealed interface MerchantsEvent {
@@ -64,7 +61,7 @@ class MerchantsViewModel @Inject constructor(
     private val accountRepository: AccountRepository,
     private val timeProvider: TimeProvider,
 ) : ComposeViewModel<MerchantsState, MerchantsEvent>() {
-    private var merchants by mutableStateOf<List<Merchant>>(emptyList())
+    private var merchants by mutableStateOf<List<Merchant>?>(null)
     private var categories by mutableStateOf<List<Category>>(emptyList())
     private var accounts by mutableStateOf<List<Account>>(emptyList())
 
@@ -77,27 +74,20 @@ class MerchantsViewModel @Inject constructor(
         }
 
         return MerchantsState(
-            merchants = merchants.map(::toUi).toImmutableList(),
-            categories = categories.map { OptionUi(it.id.value, it.name.value, it.color.value) }
-                .toImmutableList(),
-            accounts = accounts.map { OptionUi(it.id.value, it.name.value, it.color.value) }
-                .toImmutableList(),
+            merchants = merchants.orEmpty().map(::toUi).toImmutableList(),
+            categories = categories.toImmutableList(),
+            accounts = accounts.toImmutableList(),
+            isLoaded = merchants != null,
         )
     }
 
-    private fun toUi(merchant: Merchant): MerchantUi {
-        val category = categories.find { it.id == merchant.defaultCategory }
-        val account = accounts.find { it.id == merchant.defaultAccount }
-        return MerchantUi(
-            afm = merchant.afm.value,
-            displayName = merchant.displayName.value,
-            category = category?.id,
-            account = account?.id,
-            defaults = listOfNotNull(category?.name?.value, account?.name?.value)
-                .joinToString(" · ")
-                .ifEmpty { null },
-        )
-    }
+    // What was deleted since is left out
+    private fun toUi(merchant: Merchant): MerchantUi = MerchantUi(
+        afm = merchant.afm.value,
+        displayName = merchant.displayName.value,
+        category = merchant.defaultCategory?.takeIf { id -> categories.any { it.id == id } },
+        account = merchant.defaultAccount?.takeIf { id -> accounts.any { it.id == id } },
+    )
 
     override fun onEvent(event: MerchantsEvent) {
         viewModelScope.launch {
@@ -123,12 +113,3 @@ class MerchantsViewModel @Inject constructor(
         )
     }
 }
-
-internal val previewState = MerchantsState(
-    merchants = persistentListOf(
-        MerchantUi("999000104", "Ψησταριά Δοκιμή", null, null, "Food · Revolut"),
-        MerchantUi("999000101", "Barber", null, null, null),
-    ),
-    categories = persistentListOf(),
-    accounts = persistentListOf(),
-)

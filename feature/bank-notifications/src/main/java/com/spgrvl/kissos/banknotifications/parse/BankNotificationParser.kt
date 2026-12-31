@@ -3,8 +3,8 @@ package com.spgrvl.kissos.banknotifications.parse
 import java.math.BigDecimal
 
 /**
- * The text of a notification from a bank app the user picked. Notifications from other apps are
- * dropped before their text is read, so they never become one of these.
+ * The text of a notification from a bank app the user picked, or of an email about their card. Notifications
+ * from other apps are dropped before their text is read, so they never become one of these.
  */
 data class NotificationText(
     val title: String?,
@@ -44,7 +44,7 @@ data class DetectedPayment(
 
 /** Reads the payments out of one bank app's notifications. */
 interface BankNotificationParser {
-    /** The app's package names. */
+    /** The app's package names, or the id of the card its emails are about. */
     val packages: Set<String>
 
     /** @return null for anything that isn't a completed payment, e.g. a declined one, a code or an offer. */
@@ -60,6 +60,7 @@ object BankNotificationParsers {
         VivaParser,
         CurveParser,
         NextParser,
+        UpHellasParser,
     )
 
     val supportedPackages: Set<String> = all.flatMap { it.packages }.toSet()

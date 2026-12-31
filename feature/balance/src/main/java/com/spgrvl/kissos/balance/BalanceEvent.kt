@@ -1,9 +1,8 @@
 package com.spgrvl.kissos.balance
 
-import com.spgrvl.kissos.legacy.data.model.TimePeriod
+import java.time.LocalDate
 
 sealed interface BalanceEvent {
-    data class OnSetPeriod(val timePeriod: TimePeriod) : BalanceEvent
-    data object OnPreviousMonth : BalanceEvent
-    data object OnNextMonth : BalanceEvent
+    /** [date] is one of the state's choices. */
+    data class OnUntilChange(val date: LocalDate) : BalanceEvent
 }

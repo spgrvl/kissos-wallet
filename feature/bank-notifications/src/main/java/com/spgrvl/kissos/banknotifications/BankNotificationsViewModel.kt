@@ -2,6 +2,7 @@ package com.spgrvl.kissos.banknotifications
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -10,19 +11,29 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.viewModelScope
 import com.spgrvl.kissos.banknotifications.parse.BankNotificationParsers
 import com.spgrvl.kissos.base.threading.DispatchersProvider
+import com.spgrvl.kissos.base.time.TimeConverter
 import com.spgrvl.kissos.base.time.TimeProvider
 import com.spgrvl.kissos.data.db.dao.write.BankNotificationDao
+import com.spgrvl.kissos.data.db.entity.DetectedPaymentEntity
 import com.spgrvl.kissos.data.db.entity.DetectedPaymentStatus
 import com.spgrvl.kissos.data.model.Account
+import com.spgrvl.kissos.data.model.AccountId
+import com.spgrvl.kissos.data.model.primitive.ColorInt
+import com.spgrvl.kissos.data.model.primitive.NotBlankTrimmedString
 import com.spgrvl.kissos.data.repository.AccountRepository
+import com.spgrvl.kissos.data.repository.CurrencyRepository
 import com.spgrvl.kissos.domain.banknotification.BankApp
 import com.spgrvl.kissos.domain.banknotification.BankNotificationPrefs
+import com.spgrvl.kissos.domain.banknotification.EmailApps
+import com.spgrvl.kissos.domain.banknotification.EmailCards
 import com.spgrvl.kissos.domain.banknotification.SupportedBankApps
-import com.spgrvl.kissos.legacy.legacy.ui.theme.components.OptionUi
+import com.spgrvl.kissos.ui.AppLanguage
 import com.spgrvl.kissos.ui.ComposeViewModel
+import com.spgrvl.kissos.wallet.ui.theme.Purple
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.collections.immutable.ImmutableList
@@ -31,11 +42,12 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.UUID
 import javax.inject.Inject
 
@@ -48,37 +60,60 @@ data class BankNotificationsState(
     val accessGranted: Boolean,
     /** Whether Kissos was installed from an APK file, so Android may first ask to allow restricted settings. */
     val mayBeRestricted: Boolean,
-    val apps: ImmutableList<BankAppUi>,
-    /** Apps the user can add: the supported ones first. Null while they're being read, which can take seconds. */
-    val installedApps: ImmutableList<InstalledApp>?,
-    val accounts: ImmutableList<OptionUi>,
+    /** The user's cards. */
+    val cards: ImmutableList<BankCardUi>,
+    /** The other cards Kissos can read: the ones with their app on this phone first. */
+    val otherCards: ImmutableList<BankCardUi>,
+    /** The apps that show the user's emails. */
+    val emailApps: ImmutableList<InstalledApp>,
+    /** Apps Kissos can't read yet. Null while they're being read, which can take seconds. */
+    val unsupportedApps: ImmutableList<InstalledApp>?,
+    val accounts: ImmutableList<AccountChoice>,
     val waitingCount: Int,
     val keepUnparsed: Boolean,
     val unparsedCount: Int,
-    /** Supported apps on this phone that turning the feature on adds, while the user hasn't picked any. */
-    val foundApps: ImmutableList<String>,
 )
 
+internal fun BankNotificationsState.card(id: String): BankCardUi? = (cards + otherCards).find { it.id == id }
+
+/** A bank app or, if it's [byEmail], a card that's read from emails. */
 @Immutable
-data class BankAppUi(
-    val packageName: String,
-    val label: String,
+@Suppress("DataClassTypedIDs")
+data class BankCardUi(
+    val id: String,
+    val name: String,
     val supported: Boolean,
-    val account: UUID?,
-    val accountName: String?,
+    val byEmail: Boolean,
+    /** Whether its app is on this phone; true for the ones read from emails. */
+    val installed: Boolean,
+    val account: AccountChoice?,
     val autoAdd: Boolean,
+    val emailApp: InstalledApp?,
+    /** What Kissos kept from it, the latest first. */
+    val kept: ImmutableList<KeptPayment>,
 )
 
 @Immutable
-data class InstalledApp(val packageName: String, val label: String, val supported: Boolean)
+data class KeptPayment(val title: String, val time: String)
 
+@Immutable
+data class InstalledApp(val packageName: String, val label: String)
+
+@Suppress("DataClassTypedIDs")
 sealed interface BankNotificationsEvent {
-    /** The user turned the feature on (after reading what it does) or off. */
     data class SetEnabled(val enabled: Boolean) : BankNotificationsEvent
     data object Resumed : BankNotificationsEvent
-    data class AddApp(val packageName: String) : BankNotificationsEvent
-    data class RemoveApp(val packageName: String) : BankNotificationsEvent
-    data class SaveApp(val packageName: String, val account: UUID?, val autoAdd: Boolean) : BankNotificationsEvent
+
+    /**
+     * The user set up a card, after reading what Kissos does.
+     *
+     * @param account where its expenses go; null for a new one with the card's name
+     */
+    data class SetUpCard(val id: String, val emailApp: String?, val account: UUID?) : BankNotificationsEvent
+    data class RemoveCard(val id: String) : BankNotificationsEvent
+    data class SetAccount(val id: String, val account: UUID?) : BankNotificationsEvent
+    data class SetAutoAdd(val id: String, val autoAdd: Boolean) : BankNotificationsEvent
+    data class SetEmailApp(val id: String, val emailApp: String) : BankNotificationsEvent
     data class SetKeepUnparsed(val keep: Boolean) : BankNotificationsEvent
 }
 
@@ -90,28 +125,34 @@ class BankNotificationsViewModel @Inject constructor(
     private val prefs: BankNotificationPrefs,
     private val dao: BankNotificationDao,
     private val accountRepository: AccountRepository,
+    private val currencyRepository: CurrencyRepository,
     private val timeProvider: TimeProvider,
+    private val timeConverter: TimeConverter,
     private val dispatchers: DispatchersProvider,
 ) : ComposeViewModel<BankNotificationsState, BankNotificationsEvent>() {
     private var accessGranted by mutableStateOf(ListenerAccess.isGranted(context))
     private val mayBeRestricted = ListenerAccess.mayBeRestricted(context)
-    private var installedApps by mutableStateOf<List<InstalledApp>?>(null)
-    private var foundApps by mutableStateOf<List<String>>(emptyList())
+    private var phone by mutableStateOf<PhoneApps?>(null)
 
-    /** All together, so the screen never shows the feature as off, or without its apps, while it's loading. */
+    /** All together, so the screen never shows the feature as off, or without its cards, while it's loading. */
     private val settings: Flow<Settings> = combine(
         combine(prefs.enabled, prefs.keepUnparsed, ::Pair),
         prefs.apps,
-        flow { emit(accountRepository.findAll()) },
-        dao.observePayments(DetectedPaymentStatus.NEW).map { it.size },
+        dao.observeAllPayments(),
         dao.observeUnparsed().map { it.size },
-    ) { (enabled, keepUnparsed), apps, accounts, waiting, unparsed ->
+    ) { (enabled, keepUnparsed), cards, payments, unparsed ->
+        val accounts = accountRepository.findAll().map { AccountChoice(it.id.value, it.name.value, it.asset.code) }
+        val picked = cards.map { it.packageName }.toSet()
         Settings(
             enabled = enabled,
             keepUnparsed = keepUnparsed,
-            apps = apps.map { toUi(it, accounts) }.toImmutableList(),
-            accounts = accounts.map { OptionUi(it.id.value, it.name.value, it.color.value) }.toImmutableList(),
-            waitingCount = waiting,
+            cards = cards.map { toUi(it, accounts, payments) },
+            otherCards = (SupportedBankApps.packages + EmailCards.all.map { it.id })
+                .filter { it !in picked }
+                .map { toUi(BankApp(packageName = it), accounts, payments) }
+                .sortedByDescending { it.installed && !it.byEmail },
+            accounts = accounts,
+            waitingCount = payments.count { it.status == DetectedPaymentStatus.NEW },
             unparsedCount = unparsed,
         )
     }.flowOn(dispatchers.io)
@@ -120,28 +161,26 @@ class BankNotificationsViewModel @Inject constructor(
     override fun uiState(): BankNotificationsState {
         LaunchedEffect(Unit) {
             // Reads the name of every app on the phone, so never on the main thread
-            withContext(dispatchers.io) {
-                foundApps = SupportedBankApps.installed(context).map { SupportedBankApps.label(context, it) }
-                installedApps = launcherApps()
-            }
+            if (phone == null) phone = withContext(dispatchers.io) { phoneApps() }
         }
         val loaded by settings.collectAsState(null)
-        val apps = loaded?.apps ?: persistentListOf()
+        val cards = loaded?.cards.orEmpty()
 
         return BankNotificationsState(
             loading = loaded == null,
             enabled = loaded?.enabled ?: false,
             accessGranted = accessGranted,
             mayBeRestricted = mayBeRestricted,
-            apps = apps,
-            installedApps = installedApps
-                ?.filter { app -> apps.none { it.packageName == app.packageName } }
+            cards = cards.toImmutableList(),
+            otherCards = loaded?.otherCards.orEmpty().toImmutableList(),
+            emailApps = phone?.email.orEmpty().toImmutableList(),
+            unsupportedApps = phone?.unsupported
+                ?.filter { app -> cards.none { it.id == app.packageName } }
                 ?.toImmutableList(),
-            accounts = loaded?.accounts ?: persistentListOf(),
+            accounts = loaded?.accounts.orEmpty().toImmutableList(),
             waitingCount = loaded?.waitingCount ?: 0,
             keepUnparsed = loaded?.keepUnparsed ?: false,
             unparsedCount = loaded?.unparsedCount ?: 0,
-            foundApps = if (apps.isEmpty()) foundApps.toImmutableList() else persistentListOf(),
         )
     }
 
@@ -153,26 +192,19 @@ class BankNotificationsViewModel @Inject constructor(
                     accessGranted = ListenerAccess.isGranted(context)
                     if (prefs.enabled.first()) ListenerAccess.rebind(context)
                 }
-                is BankNotificationsEvent.AddApp -> prefs.updateApps {
-                    it + BankApp(
-                        packageName = event.packageName,
-                        accountId = null,
-                        autoAdd = false,
-                        addedAt = timeProvider.utcNow().toEpochMilli(),
-                    )
-                }
-                is BankNotificationsEvent.RemoveApp -> prefs.updateApps { apps ->
-                    apps.filterNot { it.packageName == event.packageName }
+
+                is BankNotificationsEvent.SetUpCard -> setUp(event)
+                is BankNotificationsEvent.RemoveCard -> prefs.updateApps { cards ->
+                    cards.filterNot { it.packageName == event.id }
                 }
 
-                is BankNotificationsEvent.SaveApp -> prefs.updateApps { apps ->
-                    apps.map {
-                        if (it.packageName == event.packageName) {
-                            it.copy(accountId = event.account?.toString(), autoAdd = event.autoAdd)
-                        } else {
-                            it
-                        }
-                    }
+                is BankNotificationsEvent.SetAccount ->
+                    update(event.id) { it.copy(accountId = event.account?.toString()) }
+
+                is BankNotificationsEvent.SetAutoAdd -> update(event.id) { it.copy(autoAdd = event.autoAdd) }
+                is BankNotificationsEvent.SetEmailApp -> update(event.id) {
+                    // The emails already in the other app aren't read
+                    it.copy(emailApp = event.emailApp, addedAt = timeProvider.utcNow().toEpochMilli())
                 }
 
                 is BankNotificationsEvent.SetKeepUnparsed -> {
@@ -183,15 +215,44 @@ class BankNotificationsViewModel @Inject constructor(
         }
     }
 
+    private suspend fun update(id: String, transform: (BankApp) -> BankApp) {
+        prefs.updateApps { cards -> cards.map { if (it.packageName == id) transform(it) else it } }
+    }
+
+    private suspend fun setUp(event: BankNotificationsEvent.SetUpCard) {
+        val supported = event.id in BankNotificationParsers.supportedPackages
+        val account = event.account ?: if (supported) createAccount(event.id) else null
+        val card = BankApp(
+            packageName = event.id,
+            accountId = account?.toString(),
+            autoAdd = false,
+            addedAt = timeProvider.utcNow().toEpochMilli(),
+            emailApp = event.emailApp,
+        )
+        prefs.updateApps { cards -> cards.filterNot { it.packageName == event.id } + card }
+        // An app Kissos can't read yet is only added to send us an example of its notifications
+        if (!supported) prefs.setKeepUnparsed(true)
+        if (!prefs.enabled.first()) setEnabled(true) else ListenerAccess.startListening(context)
+    }
+
+    private suspend fun createAccount(cardId: String): UUID? {
+        val name = NotBlankTrimmedString.from(SupportedBankApps.label(context, cardId)).getOrNull() ?: return null
+        val account = Account(
+            id = AccountId(UUID.randomUUID()),
+            name = name,
+            asset = currencyRepository.getBaseCurrency(),
+            color = ColorInt(Purple.toArgb()),
+            icon = null,
+            includeInBalance = true,
+            orderNum = accountRepository.findMaxOrderNum() + 1,
+        )
+        accountRepository.save(account)
+        return account.id.value
+    }
+
     private suspend fun setEnabled(enabled: Boolean) {
         prefs.setEnabled(enabled, timeProvider.utcNow())
         if (enabled) {
-            val found = SupportedBankApps.installed(context)
-            prefs.updateApps { apps ->
-                apps.ifEmpty {
-                    found.map { BankApp(packageName = it, addedAt = timeProvider.utcNow().toEpochMilli()) }
-                }
-            }
             ListenerAccess.startListening(context)
         } else {
             prefs.setKeepUnparsed(false)
@@ -199,54 +260,109 @@ class BankNotificationsViewModel @Inject constructor(
         }
     }
 
-    private fun toUi(app: BankApp, accounts: List<Account>): BankAppUi {
-        val account = accounts.find { it.id.value == app.account }
-        return BankAppUi(
-            packageName = app.packageName,
-            label = SupportedBankApps.label(context, app.packageName),
-            supported = app.packageName in BankNotificationParsers.supportedPackages,
-            account = account?.id?.value,
-            accountName = account?.name?.value,
-            autoAdd = app.autoAdd,
+    private fun toUi(
+        card: BankApp,
+        accounts: List<AccountChoice>,
+        payments: List<DetectedPaymentEntity>,
+    ): BankCardUi {
+        val byEmail = EmailCards.isEmailCard(card.packageName)
+        return BankCardUi(
+            id = card.packageName,
+            name = SupportedBankApps.label(context, card.packageName),
+            supported = card.packageName in BankNotificationParsers.supportedPackages,
+            byEmail = byEmail,
+            installed = byEmail || context.packageManager.getLaunchIntentForPackage(card.packageName) != null,
+            account = accounts.find { it.id == card.account },
+            autoAdd = card.autoAdd,
+            emailApp = card.emailApp?.let { InstalledApp(it, SupportedBankApps.label(context, it)) },
+            kept = payments.filter { it.sourcePackage == card.packageName }.take(KEPT_SHOWN).map(::toKept)
+                .toImmutableList(),
         )
     }
 
-    private fun launcherApps(): List<InstalledApp> {
+    private fun toKept(payment: DetectedPaymentEntity): KeptPayment = KeptPayment(
+        title = listOfNotNull(
+            DetectedPaymentNotifier.money(AppLanguage.localized(context), payment),
+            payment.payee,
+        ).joinToString(" · "),
+        time = with(timeConverter) { payment.postedAt.toLocalDateTime() }
+            .format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)),
+    )
+
+    private fun phoneApps(): PhoneApps {
         val packageManager = context.packageManager
         val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        return packageManager.queryIntentActivities(launcher, 0)
-            .map { it.activityInfo.packageName to it.loadLabel(packageManager).toString() }
-            .filter { (packageName, _) -> packageName != context.packageName }
-            .distinctBy { it.first }
-            .map { (packageName, label) ->
-                InstalledApp(packageName, label, packageName in BankNotificationParsers.supportedPackages)
-            }
-            .sortedWith(compareBy<InstalledApp> { !it.supported }.thenBy { it.label.lowercase() })
+        val apps = packageManager.queryIntentActivities(launcher, 0)
+            .map { InstalledApp(it.activityInfo.packageName, it.loadLabel(packageManager).toString()) }
+            .filter { it.packageName != context.packageName }
+            .distinctBy { it.packageName }
+            .sortedBy { it.label.lowercase() }
+        val writeEmail = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
+        val emailPackages = EmailApps.packages +
+            packageManager.queryIntentActivities(writeEmail, 0).map { it.activityInfo.packageName }
+        val (email, others) = apps.partition { it.packageName in emailPackages }
+        return PhoneApps(
+            email = email,
+            unsupported = others.filter { it.packageName !in BankNotificationParsers.supportedPackages },
+        )
     }
+
+    private data class PhoneApps(val email: List<InstalledApp>, val unsupported: List<InstalledApp>)
 
     private data class Settings(
         val enabled: Boolean,
         val keepUnparsed: Boolean,
-        val apps: ImmutableList<BankAppUi>,
-        val accounts: ImmutableList<OptionUi>,
+        val cards: List<BankCardUi>,
+        val otherCards: List<BankCardUi>,
+        val accounts: List<AccountChoice>,
         val waitingCount: Int,
         val unparsedCount: Int,
     )
+
+    private companion object {
+        const val KEPT_SHOWN = 20
+    }
 }
+
+/** A card that isn't set up. */
+internal fun newCard(
+    id: String,
+    name: String,
+    byEmail: Boolean = false,
+    installed: Boolean = true,
+): BankCardUi = BankCardUi(
+    id = id,
+    name = name,
+    supported = true,
+    byEmail = byEmail,
+    installed = installed,
+    account = null,
+    autoAdd = false,
+    emailApp = null,
+    kept = persistentListOf(),
+)
 
 internal val previewState = BankNotificationsState(
     loading = false,
     enabled = true,
     accessGranted = true,
     mayBeRestricted = false,
-    apps = persistentListOf(
-        BankAppUi("com.revolut.revolut", "Revolut", true, null, "Revolut", true),
-        BankAppUi("gr.payzy", "Magenta Pay", true, null, null, false),
+    cards = persistentListOf(
+        newCard("com.revolut.revolut", "Revolut"),
+        newCard("up", "Up Hellas", byEmail = true).copy(
+            account = AccountChoice(UUID(0, 1), "Up Hellas", "EUR"),
+            emailApp = InstalledApp(EmailApps.GMAIL, "Gmail"),
+            kept = persistentListOf(KeptPayment("9,50 € · Test Cafe", "26 Dec 2026, 12:33")),
+        ),
     ),
-    installedApps = persistentListOf(),
-    accounts = persistentListOf(),
+    otherCards = persistentListOf(
+        newCard("gr.payzy", "Magenta Pay"),
+        newCard("com.EurobankEFG", "Eurobank", installed = false),
+    ),
+    emailApps = persistentListOf(InstalledApp(EmailApps.GMAIL, "Gmail")),
+    unsupportedApps = persistentListOf(),
+    accounts = persistentListOf(AccountChoice(UUID(0, 1), "Card", "EUR")),
     waitingCount = 2,
     keepUnparsed = false,
     unparsedCount = 12,
-    foundApps = persistentListOf(),
 )

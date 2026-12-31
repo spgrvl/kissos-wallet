@@ -6,6 +6,7 @@ import com.spgrvl.kissos.base.legacy.Transaction
 import com.spgrvl.kissos.base.model.TransactionType
 import com.spgrvl.kissos.base.time.TimeConverter
 import com.spgrvl.kissos.data.backup.CSVRow
+import com.spgrvl.kissos.importdata.csv.domain.CSVRow as CSVRowNew
 import com.spgrvl.kissos.data.backup.ImportResult
 import com.spgrvl.kissos.data.db.dao.read.AccountDao
 import com.spgrvl.kissos.data.db.dao.read.SettingsDao
@@ -20,10 +21,8 @@ import com.spgrvl.kissos.data.repository.CurrencyRepository
 import com.spgrvl.kissos.data.repository.TransactionRepository
 import com.spgrvl.kissos.data.repository.mapper.TransactionMapper
 import com.spgrvl.kissos.design.KISSOS_COLOR_PICKER_COLORS_FREE
-import com.spgrvl.kissos.importdata.csv.ImportantFields
-import com.spgrvl.kissos.importdata.csv.OptionalFields
-import com.spgrvl.kissos.importdata.csv.TransferFields
 import com.spgrvl.kissos.legacy.datamodel.Account
+import com.spgrvl.kissos.legacy.datamodel.temp.toDomain
 import com.spgrvl.kissos.legacy.datamodel.temp.toLegacyDomain
 import com.spgrvl.kissos.legacy.datamodel.toEntity
 import com.spgrvl.kissos.legacy.utils.toLowerCaseLocal
@@ -34,8 +33,6 @@ import com.spgrvl.kissos.wallet.ui.theme.KissosDark
 import kotlinx.collections.immutable.toImmutableList
 import java.util.UUID
 import javax.inject.Inject
-import kotlin.math.absoluteValue
-import com.spgrvl.kissos.importdata.csv.CSVRow as CSVRowNew
 
 class CSVImporterV2 @Inject constructor(
     private val settingsDao: SettingsDao,
@@ -55,15 +52,10 @@ class CSVImporterV2 @Inject constructor(
     private var newAccountColorIndex = 0
 
     suspend fun import(
-        csv: List<CSVRowNew>,
-        importantFields: ImportantFields,
-        transferFields: TransferFields,
-        optionalFields: OptionalFields,
-        onProgress: suspend (progressPercent: Double) -> Unit,
+        rows: List<CSVRowNew>,
+        fields: CsvFields,
+        onProgress: suspend (progress: Double) -> Unit,
     ): ImportResult {
-        val rows = csv.drop(1) // drop the header
-        val rowsCount = rows.size
-
         newCategoryColorIndex = 0
         newAccountColorIndex = 0
 
@@ -73,172 +65,99 @@ class CSVImporterV2 @Inject constructor(
         categories = categoryRepository.findAll()
         val initialCategoriesCount = categories.size
 
-        val baseCurrency = settingsDao.findFirst().currency
-
+        val reader = RowReader(
+            fields = fields,
+            baseCurrency = settingsDao.findFirst().currency,
+            amountPoint = decimalPoint(rows.values(fields.amount)),
+            toAmountPoint = decimalPoint(rows.values(fields.toAmount)),
+        )
         val failedRows = mutableListOf<CSVRow>()
-
-        val transactions = rows.mapIndexedNotNull { index, row ->
-            val progressPercent = if (rowsCount > 0) {
-                index / rowsCount.toDouble()
-            } else {
-                0.0
+        rows.forEachIndexed { index, row ->
+            onProgress(index / rows.size.toDouble())
+            val transaction = with(transactionMapper) {
+                reader.read(row)?.toEntity()?.toDomain()?.getOrNull()
             }
-            onProgress(progressPercent / 2)
-
-            val transaction = mapToTransaction(
-                baseCurrency = baseCurrency,
-                importantFields = importantFields,
-                transferFields = transferFields,
-                optionalFields = optionalFields,
-                row = row,
-            )
-
             if (transaction == null) {
-                failedRows.add(
-                    CSVRow(
-                        index = index + 2, // + 1 because we skip Header and +1 because they don't start from zero
-                        content = row.values
-                    )
-                )
-            }
-            transaction
-        }
-
-        for ((index, transaction) in transactions.withIndex()) {
-            val progressPercent = if (rowsCount > 0) {
-                index / transactions.size.toDouble()
+                // + 1 because of the header and + 1 because they don't start from zero
+                failedRows.add(CSVRow(index = index + 2, content = row.values))
             } else {
-                0.0
-            }
-            onProgress(0.5 + progressPercent / 2)
-            with(transactionMapper) {
-                transaction.toEntity().toDomain().getOrNull()?.let {
-                    transactionRepository.save(it)
-                }
+                transactionRepository.save(transaction)
             }
         }
 
         return ImportResult(
-            rowsFound = rowsCount,
-            transactionsImported = transactions.size,
+            rowsFound = rows.size,
+            transactionsImported = rows.size - failedRows.size,
             accountsImported = accounts.size - initialAccountsCount,
             categoriesImported = categories.size - initialCategoriesCount,
             failedRows = failedRows.toImmutableList()
         )
     }
 
-    private suspend fun mapToTransaction(
-        baseCurrency: String,
-        row: CSVRowNew,
-        importantFields: ImportantFields,
-        transferFields: TransferFields,
-        optionalFields: OptionalFields,
-    ): Transaction? {
-        val type = parseTransactionType(
-            value = row.extractValue(importantFields.type),
-            metadata = importantFields.type.metadata,
-        ) ?: return null
+    private inner class RowReader(
+        private val fields: CsvFields,
+        private val baseCurrency: String,
+        private val amountPoint: Char?,
+        private val toAmountPoint: Char?,
+    ) {
+        /** Null when something it needs isn't there. */
+        @Suppress("ReturnCount")
+        suspend fun read(row: CSVRowNew): Transaction? {
+            val type = row.type(fields)
+            val dateTime = parseDate(row.value(fields.date), fields.dateOrder)
+            val sent = parseAmount(row.value(fields.amount), fields.amountMultiplier, amountPoint).notZero()
+            val received = parseAmount(row.value(fields.toAmount), fields.toAmountMultiplier, toAmountPoint).notZero()
+            val isTransfer = type == TransactionType.TRANSFER
+            // Some files write the amount of a transfer only in one of the two
+            val amount = sent ?: received.takeIf { isTransfer }
+            if (type == null || dateTime == null || amount == null) return null
 
-        val toAccount = if (type == TransactionType.TRANSFER) {
-            mapAccount(
-                baseCurrency = baseCurrency,
-                accountNameString = parseToAccount(
-                    value = row.extractValue(transferFields.toAccount),
-                    metadata = transferFields.toAccount.metadata
-                ),
-                currencyRawString = parseToAccountCurrency(
-                    value = row.extractValue(transferFields.toAccountCurrency),
-                    metadata = transferFields.toAccountCurrency.metadata
-                ) ?: parseAccountCurrency(
-                    value = row.extractValue(importantFields.accountCurrency),
-                    metadata = importantFields.accountCurrency.metadata,
-                ),
-                color = null,
-                icon = null,
-                orderNum = null,
+            val account = account(row) ?: return null
+            val toAccount = if (isTransfer) toAccount(row)?.takeIf { it.id != account.id } else null
+            if (isTransfer && toAccount == null) return null
+
+            return Transaction(
+                id = UUID.randomUUID(),
+                type = type,
+                amount = amount.toBigDecimal(),
+                accountId = account.id,
+                toAccountId = toAccount?.id,
+                toAmount = (received.takeIf { isTransfer } ?: amount).toBigDecimal(),
+                dateTime = with(timeConverter) { dateTime.toUTC() },
+                dueDate = null,
+                categoryId = mapCategory(
+                    categoryNameString = row.value(fields.category),
+                    color = null,
+                    icon = null,
+                    orderNum = null,
+                )?.id?.value,
+                title = row.value(fields.title).ifBlank { null },
+                description = row.value(fields.description).ifBlank { null },
             )
-        } else {
-            null
         }
 
-        val csvAmount = if (type != TransactionType.TRANSFER) {
-            parseAmount(
-                value = row.extractValue(importantFields.amount),
-                metadata = importantFields.amount.metadata
-            )
-        } else {
-            parseAmount(
-                value = row.extractValue(transferFields.toAmount),
-                metadata = transferFields.toAmount.metadata
-            )
-        } ?: return null
-        val amount = csvAmount.absoluteValue
+        private suspend fun account(row: CSVRowNew): Account? =
+            if (fields.singleAccount != null) {
+                accounts.find { it.id == fields.singleAccount }
+            } else {
+                account(name = row.value(fields.account), currency = row.value(fields.accountCurrency))
+            }
 
-        if (amount <= 0) {
-            // Cannot save transactions with zero amount
-            return null
-        }
+        private suspend fun toAccount(row: CSVRowNew): Account? = account(
+            name = row.value(fields.toAccount),
+            currency = row.value(fields.toAccountCurrency).ifBlank { row.value(fields.accountCurrency) },
+        )
 
-        val toAmount = if (type == TransactionType.TRANSFER) {
-            parseAmount(
-                value = row.extractValue(transferFields.toAmount),
-                metadata = transferFields.toAmount.metadata
-            )
-        } else {
-            null
-        }
-
-        val dateTime = parseDate(
-            row.extractValue(importantFields.date),
-            importantFields.date.metadata
-        ) ?: return null
-
-        val account = mapAccount(
+        private suspend fun account(name: String, currency: String): Account? = mapAccount(
             baseCurrency = baseCurrency,
-            accountNameString = parseAccount(
-                value = row.extractValue(importantFields.account),
-                metadata = importantFields.account.metadata
-            ),
-            currencyRawString = parseAccountCurrency(
-                value = row.extractValue(importantFields.accountCurrency),
-                metadata = importantFields.accountCurrency.metadata
-            ),
-            color = null,
-            icon = null,
-            orderNum = null,
-        ) ?: return null
-
-        val category = mapCategory(
-            categoryNameString = parseCategory(
-                value = row.extractValue(optionalFields.category),
-                metadata = optionalFields.category.metadata
-            ),
+            accountNameString = name,
+            currencyRawString = currency,
             color = null,
             icon = null,
             orderNum = null,
         )
-        val title = parseTitle(
-            row.extractValue(optionalFields.title),
-            optionalFields.title.metadata
-        )
-        val description = parseTitle(
-            row.extractValue(optionalFields.description),
-            optionalFields.description.metadata
-        )
 
-        return Transaction(
-            id = UUID.randomUUID(),
-            type = type,
-            amount = amount.toBigDecimal(),
-            accountId = account.id,
-            toAccountId = toAccount?.id,
-            toAmount = toAmount?.toBigDecimal() ?: amount.toBigDecimal(),
-            dateTime = with(timeConverter) { dateTime.toUTC() },
-            dueDate = null,
-            categoryId = category?.id?.value,
-            title = title,
-            description = description
-        )
+        private fun Double?.notZero(): Double? = takeIf { it != 0.0 }
     }
 
     private suspend fun mapAccount(

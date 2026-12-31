@@ -1,232 +1,204 @@
 package com.spgrvl.kissos.exchangerates
 
+import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.spgrvl.kissos.base.legacy.Theme
 import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
-import com.spgrvl.kissos.design.l1_buildingBlocks.ColumnRoot
-import com.spgrvl.kissos.design.l1_buildingBlocks.DividerW
-import com.spgrvl.kissos.design.l1_buildingBlocks.SpacerHor
-import com.spgrvl.kissos.design.l1_buildingBlocks.SpacerVer
-import com.spgrvl.kissos.exchangerates.component.RateItem
 import com.spgrvl.kissos.exchangerates.data.RateUi
-import com.spgrvl.kissos.exchangerates.modal.AddRateModal
-import com.spgrvl.kissos.legacy.KissosWalletPreview
 import com.spgrvl.kissos.legacy.ui.SearchInput
+import com.spgrvl.kissos.legacy.utils.currencyName
+import com.spgrvl.kissos.legacy.utils.forSearch
+import com.spgrvl.kissos.legacy.utils.matchesSearch
 import com.spgrvl.kissos.legacy.utils.selectEndTextFieldValue
+import com.spgrvl.kissos.navigation.ExchangeRatesScreen
 import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.ui.R
-import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AmountModal
-import kotlinx.collections.immutable.persistentListOf
-import java.util.UUID
+import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
+import com.spgrvl.kissos.wallet.ui.theme.components.LargeText
+import com.spgrvl.kissos.wallet.ui.theme.components.MainButton
+import com.spgrvl.kissos.wallet.ui.theme.components.MenuSection
+import com.spgrvl.kissos.wallet.ui.theme.components.PageText
+import com.spgrvl.kissos.wallet.ui.theme.components.PageTitle
+import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
+import com.spgrvl.kissos.wallet.ui.theme.modal.CurrencyPage
 
 @Composable
 fun BoxWithConstraintsScope.ExchangeRatesScreen() {
     val viewModel: ExchangeRatesViewModel = viewModel()
-    val state = viewModel.uiState()
-
-    UI(
-        state = state,
-        onEvent = viewModel::onEvent,
-    )
+    val nav = navigation()
+    var opened by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        nav.onBackPressed[ExchangeRatesScreen] = {
+            val wasOpen = opened != null
+            opened = null
+            wasOpen
+        }
+    }
+    RatesUi(state = viewModel.uiState(), opened = opened, onOpen = { opened = it }, onEvent = viewModel::onEvent)
 }
 
+/** All the rates, or the one that's [opened]. */
 @Composable
-private fun BoxWithConstraintsScope.UI(
+internal fun BoxWithConstraintsScope.RatesUi(
     state: RatesState,
+    opened: String?,
+    onOpen: (String?) -> Unit,
     onEvent: (RatesEvent) -> Unit,
 ) {
-    val nav = navigation()
-    var amountModalVisible by remember {
-        mutableStateOf(false)
+    var adding by remember { mutableStateOf(false) }
+    if (opened == null) {
+        RatesList(state = state, onOpen = onOpen, onAdd = { adding = true })
+    } else {
+        RateDetails(
+            currency = opened,
+            rate = state.rates.find { it.currency == opened },
+            baseCurrency = state.baseCurrency,
+            onClose = { onOpen(null) },
+            onEvent = onEvent,
+        )
     }
-    var rateToUpdate by remember {
-        mutableStateOf<RateUi?>(null)
-    }
-    var amountModalId by remember {
-        mutableStateOf(UUID.randomUUID())
-    }
-    val onRateClick = { rate: RateUi ->
-        rateToUpdate = rate
-        amountModalId = UUID.randomUUID()
-        amountModalVisible = true
-    }
-
-    ColumnRoot {
-        SpacerVer(height = 16.dp)
-        SearchField(onSearch = { onEvent(RatesEvent.Search(it)) })
-        SpacerVer(height = 4.dp)
-        val manualTitle = stringResource(R.string.manual_rates)
-        val automaticTitle = stringResource(R.string.automatic_rates)
-        LazyColumn {
-            ratesSection(text = manualTitle)
-            items(items = state.manual) { rate ->
-                SpacerVer(height = 4.dp)
-                RateItem(
-                    rate = rate,
-                    onDelete = { onEvent(RatesEvent.RemoveOverride(rate)) },
-                    onClick = { onRateClick(rate) }
-                )
-            }
-            ratesSection(text = automaticTitle)
-            items(items = state.automatic) { rate ->
-                SpacerVer(height = 4.dp)
-                RateItem(
-                    rate = rate,
-                    onDelete = null,
-                    onClick = { onRateClick(rate) }
-                )
-            }
-            item(key = "last_item_spacer") {
-                SpacerVer(height = 480.dp)
-            }
-        }
-    }
-
-    var addRateModalVisible by remember {
-        mutableStateOf(false)
-    }
-
-    ExchangeRatesBottomBar(
-        onClose = { nav.back() },
-        onAddRate = { addRateModalVisible = true }
-    )
-
-    AddRateModal(
-        visible = addRateModalVisible,
-        baseCurrency = state.baseCurrency,
-        dismiss = {
-            addRateModalVisible = false
-        },
-        onAdd = onEvent
-    )
-
-    AmountModal(
-        id = amountModalId,
-        visible = amountModalVisible,
-        currency = "",
-        initialAmount = rateToUpdate?.rate,
-        dismiss = {
-            amountModalVisible = false
-        },
-        decimalCountMax = 12,
-        Header = {
-            rateToUpdate?.let {
-                SpacerVer(height = 24.dp)
-                Text(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    text = "${it.from}-${it.to}",
-                    style = UI.typo.nH2.style(
-                        textAlign = TextAlign.Center,
-                        color = UI.colors.primary
-                    )
-                )
-            }
-        },
-        onAmountChanged = { newRate ->
-            rateToUpdate?.let {
-                onEvent(RatesEvent.UpdateRate(rateToUpdate!!, newRate))
-            }
-        }
-    )
-}
-
-private fun LazyListScope.ratesSection(
-    text: String
-) {
-    item {
-        SpacerVer(height = 24.dp)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            DividerW()
-            SpacerHor(width = 16.dp)
-            Text(
-                text = text,
-                style = UI.typo.h2
-            )
-            SpacerHor(width = 16.dp)
-            DividerW()
-        }
-    }
-}
-
-@Composable
-private fun SearchField(
-    onSearch: (String) -> Unit,
-) {
-    var searchQueryTextFieldValue by remember {
-        mutableStateOf(selectEndTextFieldValue(""))
-    }
-
-    SearchInput(
-        searchQueryTextFieldValue = searchQueryTextFieldValue,
-        hint = stringResource(R.string.search_currency_hint),
-        focus = false,
-        showClearIcon = searchQueryTextFieldValue.text.isNotEmpty(),
-        onSetSearchQueryTextField = {
-            searchQueryTextFieldValue = it
-            onSearch(it.text)
-        }
-    )
-}
-
-@Preview
-@Composable
-private fun Preview(theme: Theme = Theme.LIGHT) {
-    KissosWalletPreview(theme) {
-        UI(
-            state = RatesState(
-                baseCurrency = "BGN",
-                manual = persistentListOf(
-                    RateUi("BGN", "USD", 1.85),
-                    RateUi("BGN", "EUR", 1.96),
-                ),
-                automatic = persistentListOf(
-                    RateUi("XXX", "YYY", 1.23),
-                    RateUi("XXX", "YYY", 1.23),
-                    RateUi("XXX", "YYY", 1.23),
-                    RateUi("XXX", "YYY", 1.23),
-                    RateUi("XXX", "YYY", 1.23),
-                    RateUi("XXX", "YYY", 1.23),
-                    RateUi("XXX", "YYY", 1.23),
-                    RateUi("XXX", "YYY", 1.23),
-                    RateUi("XXX", "YYY", 1.23),
-                    RateUi("XXX", "YYY", 1.23),
-                    RateUi("XXX", "YYY", 1.23),
-                    RateUi("XXX", "YYY", 1.23),
-                )
-            ),
-            onEvent = {}
+    if (adding) {
+        CurrencyPage(
+            selected = null,
+            onBack = { adding = false },
+            onPick = { if (it != state.baseCurrency) onOpen(it) },
         )
     }
 }
 
-/** For screenshot testing */
 @Composable
-fun ExchangeRatesScreenUiTest(isDark: Boolean) {
-    val theme = when (isDark) {
-        true -> Theme.DARK
-        false -> Theme.LIGHT
+private fun RatesList(state: RatesState, onOpen: (String) -> Unit, onAdd: () -> Unit) {
+    val nav = navigation()
+    val locale = LocalConfiguration.current.locales[0]
+    var typed by remember { mutableStateOf(selectEndTextFieldValue("")) }
+    Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
+        KissosToolbar(onBack = { nav.onBackPressed() }, paddingBottom = 8.dp)
+        LazyColumn(Modifier.weight(1f).testTag("rates")) {
+            item { PageTitle(stringResource(R.string.exchange_rates)) }
+            item { PageText(stringResource(R.string.rates_description)) }
+            item {
+                Box(Modifier.padding(horizontal = 4.dp, vertical = 12.dp)) {
+                    SearchInput(
+                        searchQueryTextFieldValue = typed,
+                        hint = stringResource(R.string.search_currency_hint),
+                        focus = false,
+                        showClearIcon = typed.text.isNotEmpty(),
+                        onSetSearchQueryTextField = { typed = it },
+                    )
+                }
+            }
+            if (typed.text.isBlank()) {
+                val used = state.used
+                rates(title = R.string.rates_used, rates = used, baseCurrency = state.baseCurrency, onOpen = onOpen)
+                rates(
+                    title = if (used.isEmpty()) null else R.string.rates_others,
+                    rates = state.rates - used.toSet(),
+                    baseCurrency = state.baseCurrency,
+                    onOpen = onOpen,
+                )
+            } else {
+                val found = state.rates.filter {
+                    matchesSearch("${it.currency} ${currencyName(it.currency, locale)}".forSearch(), typed.text)
+                }
+                rates(title = null, rates = found, baseCurrency = state.baseCurrency, onOpen = onOpen)
+                if (found.isEmpty()) item { PageText(stringResource(R.string.search_nothing_found)) }
+            }
+        }
+        MainButton(
+            text = stringResource(R.string.rates_add_currency),
+            onClick = onAdd,
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp).testTag("add_rate"),
+        )
     }
-    Preview(theme)
+}
+
+private fun LazyListScope.rates(
+    @StringRes title: Int?,
+    rates: List<RateUi>,
+    baseCurrency: String,
+    onOpen: (String) -> Unit,
+) {
+    if (rates.isEmpty()) return
+    if (title != null) item { MenuSection(stringResource(title), spaceAbove = 12.dp) }
+    items(items = rates, key = { it.currency }) { rate ->
+        RateRow(rate = rate, baseCurrency = baseCurrency, onClick = { onOpen(rate.currency) })
+    }
+}
+
+@Composable
+private fun RateRow(rate: RateUi, baseCurrency: String, onClick: () -> Unit) {
+    val locale = LocalConfiguration.current.locales[0]
+    val largeText = LocalDensity.current.fontScale >= LargeText
+    val value = @Composable {
+        Text(
+            text = comparison(currency = rate.currency, value = rate.value, baseCurrency = baseCurrency),
+            style = UI.typo.nB2.style(fontWeight = FontWeight.ExtraBold)
+        )
+    }
+    Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)) {
+        Row(
+            modifier = Modifier.heightIn(min = 66.dp).padding(horizontal = 24.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = currencyName(rate.currency, locale),
+                    style = UI.typo.nB2.style(fontWeight = FontWeight.Bold)
+                )
+                Text(
+                    text = stringResource(if (rate.isManual) R.string.rate_is_yours else R.string.rate_automatic),
+                    style = UI.typo.nC.style(
+                        color = if (rate.isManual) UI.colors.primary else secondaryTextColor,
+                        fontWeight = if (rate.isManual) FontWeight.Bold else FontWeight.Normal,
+                    )
+                )
+                if (largeText) value()
+            }
+            if (!largeText) value()
+            Icon(
+                painter = painterResource(R.drawable.ic_arrow_right),
+                contentDescription = null,
+                tint = secondaryTextColor,
+            )
+        }
+        HorizontalDivider(modifier = Modifier.padding(horizontal = 24.dp), color = UI.colors.medium)
+    }
 }

@@ -83,6 +83,13 @@ class ExchangeRatesLogic @Inject constructor(
         return amountBaseCurrency * exchangeRate(baseCurrency = baseCurrency, currency = toCurrency)
     }
 
+    /** Whether [convertAmount] would have to count one of the currencies as 1 to 1. */
+    suspend fun lacksRate(baseCurrency: String, fromCurrency: String, toCurrency: String): Boolean =
+        fromCurrency != toCurrency && listOf(fromCurrency, toCurrency).any { currency ->
+            val rate = exchangeRatesDao.findByBaseCurrencyAndCurrency(baseCurrency, currency)?.rate
+            currency != baseCurrency && (rate == null || rate <= 0)
+        }
+
     /**
      * base = BGN, currency = EUR => rate = 0.51
      */
@@ -110,7 +117,7 @@ suspend fun Iterable<Transaction>.sumInBaseCurrency(
     val baseCurrency = settingsDao.findFirst().currency
     val accounts = accountDao.findAll()
 
-    return sumOf {
+    return filterNot { it.isStartingAmount }.sumOf {
         exchangeRatesLogic.amountBaseCurrency(
             transaction = it,
             baseCurrency = baseCurrency,

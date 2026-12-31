@@ -137,6 +137,35 @@ class DetectedPaymentsTest {
     }
 
     @Test
+    fun `the category and account the user picks are used, and the category remembered`() = runTest {
+        // given
+        val other = account.copy(id = AccountId(UUID.randomUUID()))
+        val payment = payment(hint = null)
+        dao.insertPayment(payment)
+        val saved = slot<Transaction>()
+        coEvery { transactionRepository.save(capture(saved)) } returns Unit
+
+        // when
+        payments.add(payment.id, choice = PaymentChoice(other, CategoryId(health))).shouldBeTrue()
+
+        // then
+        (saved.captured as Expense).account shouldBe other.id
+        saved.captured.category shouldBe CategoryId(health)
+        payments.draft(payment()).categoryId shouldBe CategoryId(health)
+    }
+
+    @Test
+    fun `an account in another currency can't be picked for a payment`() = runTest {
+        // given
+        val dollars = account.copy(asset = AssetCode.unsafe("USD"))
+        val payment = payment()
+        dao.insertPayment(payment)
+
+        // then
+        payments.add(payment.id, asNew = true, choice = PaymentChoice(dollars, null)).shouldBeFalse()
+    }
+
+    @Test
     fun `a payment in another currency needs the user`() = runTest {
         payments.draft(payment(currency = "USD")).canAddDirectly.shouldBeFalse()
     }
@@ -422,6 +451,31 @@ class DetectedPaymentsTest {
         samePayee.categoryId shouldBe CategoryId(health)
         sameHint.title shouldBe "Another pharmacy"
         sameHint.categoryId shouldBe CategoryId(health)
+    }
+
+    @Test
+    fun `learns only the shop's category, and keeps the name the user gave it`() = runTest {
+        payments.learn(payment(payee = "Test Pharmacy", hint = null), title = "Pharmacy", categoryId = null)
+
+        payments.learnShop(payment = null, title = "TEST PHARMACY", categoryId = health)
+
+        val samePayee = payments.draft(payment(payee = "Test Pharmacy"))
+        samePayee.title shouldBe "Pharmacy"
+        samePayee.categoryId shouldBe CategoryId(health)
+        payments.draft(payment(payee = "Another pharmacy")).categoryId shouldBe null
+    }
+
+    @Test
+    fun `learns the shop of a payment by the bank's name for it, until it's forgotten`() = runTest {
+        val payment = payment(payee = "Test Pharmacy")
+
+        payments.learnShop(payment, title = "Pharmacy", categoryId = health)
+        payments.draft(payment(payee = "Test Pharmacy")).title shouldBe "Pharmacy"
+        payments.draft(payment(payee = "Test Pharmacy")).categoryId shouldBe CategoryId(health)
+        payments.draft(payment(payee = "Another pharmacy")).categoryId shouldBe null
+
+        payments.learnShop(payment, title = "Pharmacy", categoryId = null)
+        payments.draft(payment(payee = "Test Pharmacy")).categoryId shouldBe null
     }
 
     @Test

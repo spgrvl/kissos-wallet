@@ -3,29 +3,32 @@ package com.spgrvl.kissos.categories
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
 import com.spgrvl.kissos.base.legacy.SharedPrefs
 import com.spgrvl.kissos.base.legacy.Transaction
 import com.spgrvl.kissos.base.time.TimeConverter
 import com.spgrvl.kissos.base.time.TimeProvider
 import com.spgrvl.kissos.data.repository.CategoryRepository
+import com.spgrvl.kissos.domain.category.UncategorisedExpenses
 import com.spgrvl.kissos.domain.features.Features
 import com.spgrvl.kissos.frp.action.thenMap
 import com.spgrvl.kissos.frp.thenInvokeAfter
-import com.spgrvl.kissos.legacy.data.model.TimePeriod
 import com.spgrvl.kissos.legacy.datamodel.Account
 import com.spgrvl.kissos.legacy.utils.ioThread
 import com.spgrvl.kissos.ui.ComposeViewModel
 import com.spgrvl.kissos.wallet.domain.action.account.AccountsAct
 import com.spgrvl.kissos.wallet.domain.action.category.LegacyCategoryIncomeWithAccountFiltersAct
 import com.spgrvl.kissos.wallet.domain.action.settings.BaseCurrencyAct
+import com.spgrvl.kissos.wallet.domain.action.transaction.LegacyCalcTrnsIncomeExpenseAct
 import com.spgrvl.kissos.wallet.domain.action.transaction.TrnsWithRangeAndAccFiltersAct
 import com.spgrvl.kissos.wallet.domain.data.SortOrder
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.CategoryCreator
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.model.CreateCategoryData
-import com.spgrvl.kissos.wallet.ui.theme.modal.edit.CategoryModalData
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -48,19 +51,21 @@ class CategoriesViewModel @Inject constructor(
     private val accountsAct: AccountsAct,
     private val trnsWithRangeAndAccFiltersAct: TrnsWithRangeAndAccFiltersAct,
     private val categoryIncomeWithAccountFiltersAct: LegacyCategoryIncomeWithAccountFiltersAct,
+    private val calcTrnsIncomeExpenseAct: LegacyCalcTrnsIncomeExpenseAct,
+    private val uncategorisedExpenses: UncategorisedExpenses,
     private val features: Features,
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
 ) : ComposeViewModel<CategoriesScreenState, CategoriesScreenEvent>() {
 
-    private val baseCurrency = mutableStateOf("")
-    private val categories =
-        mutableStateOf<ImmutableList<CategoryData>>(persistentListOf<CategoryData>())
-    private val searchQuery = mutableStateOf("")
-    private val reorderModalVisible = mutableStateOf(false)
-    private val categoryModalData = mutableStateOf<CategoryModalData?>(null)
-    private val sortModalVisible = mutableStateOf(false)
-    private val sortOrder = mutableStateOf(SortOrder.DEFAULT)
+    private var period by mutableStateOf(kissosContext.selectedPeriod)
+    private var baseCurrency by mutableStateOf("")
+    private var categories by mutableStateOf<ImmutableList<CategoryData>>(persistentListOf())
+    private var totalExpenses by mutableDoubleStateOf(0.0)
+    private var totalIncome by mutableDoubleStateOf(0.0)
+    private var uncategorised by mutableIntStateOf(0)
+    private var searchQuery by mutableStateOf("")
+    private var sortOrder by mutableStateOf(SortOrder.EXPENSES)
 
     @Composable
     override fun uiState(): CategoriesScreenState {
@@ -69,60 +74,17 @@ class CategoriesViewModel @Inject constructor(
         }
 
         return CategoriesScreenState(
-            baseCurrency = getBaseCurrency(),
-            categories = getCategories(),
-            reorderModalVisible = getReorderModalVisible(),
-            categoryModalData = getCategoryModalData(),
-            sortOrder = getSortOrder(),
-            sortModalVisible = getSortModalVisible(),
-            compactCategoriesModeEnabled = getCompactCategoriesMode(),
-            showCategorySearchBar = getShowCategorySearchBar()
+            period = period,
+            baseCurrency = baseCurrency,
+            categories = categories,
+            totalExpenses = totalExpenses,
+            totalIncome = totalIncome,
+            uncategorised = uncategorised,
+            sortOrder = sortOrder,
+            compactCategoriesModeEnabled = features.compactCategoriesMode.asEnabledState(),
+            showCategorySearchBar = features.showCategorySearchBar.asEnabledState(),
+            searchQuery = searchQuery,
         )
-    }
-
-    @Composable
-    private fun getCompactCategoriesMode(): Boolean {
-        return features.compactCategoriesMode.asEnabledState()
-    }
-
-    @Composable
-    private fun getShowCategorySearchBar(): Boolean {
-        return features.showCategorySearchBar.asEnabledState()
-    }
-
-    @Composable
-    private fun getBaseCurrency(): String {
-        return baseCurrency.value
-    }
-
-    @Composable
-    private fun getCategories(): ImmutableList<CategoryData> {
-        val allCats = categories.value
-        return remember(allCats, searchQuery.value) {
-            allCats.filter {
-                searchQuery.value.lowercase().trim() in it.category.name.toString().lowercase()
-            }.toImmutableList()
-        }
-    }
-
-    @Composable
-    private fun getReorderModalVisible(): Boolean {
-        return reorderModalVisible.value
-    }
-
-    @Composable
-    private fun getCategoryModalData(): CategoryModalData? {
-        return categoryModalData.value
-    }
-
-    @Composable
-    private fun getSortOrder(): SortOrder {
-        return sortOrder.value
-    }
-
-    @Composable
-    private fun getSortModalVisible(): Boolean {
-        return sortModalVisible.value
     }
 
     private var allAccounts = emptyList<Account>()
@@ -137,16 +99,13 @@ class CategoriesViewModel @Inject constructor(
 
     private suspend fun initialise() {
         ioThread {
-            val range = TimePeriod.currentMonth(
-                startDayOfMonth = kissosContext.startDayOfMonth
-            ).toRange(
-                kissosContext.startDayOfMonth,
-                timeConverter,
-                timeProvider
-            ) // this must be monthly
+            // The same month as Home and the page of each category
+            period = kissosContext.selectedPeriod
+            val range = period.toRange(kissosContext.startDayOfMonth, timeConverter, timeProvider)
 
             allAccounts = accountsAct(Unit)
-            baseCurrency.value = baseCurrencyAct(Unit)
+            baseCurrency = baseCurrencyAct(Unit)
+            uncategorised = uncategorisedExpenses.find(from = range.from(), to = range.to()).size
 
             transactions = trnsWithRangeAndAccFiltersAct(
                 TrnsWithRangeAndAccFiltersAct.Input(
@@ -155,15 +114,23 @@ class CategoriesViewModel @Inject constructor(
                             thenInvokeAfter { it.toHashSet() }
                 )
             )
-
-            val sortOrder = SortOrder.from(
-                sharedPrefs.getInt(
-                    SharedPrefs.CATEGORY_SORT_ORDER,
-                    SortOrder.DEFAULT.orderNum
+            val total = calcTrnsIncomeExpenseAct(
+                LegacyCalcTrnsIncomeExpenseAct.Input(
+                    transactions = transactions,
+                    baseCurrency = baseCurrency,
+                    accounts = allAccounts
                 )
             )
+            totalExpenses = total.expense.toDouble()
+            totalIncome = total.income.toDouble()
 
-            this.sortOrder.value = sortOrder
+            sortOrder = SortOrder.from(
+                sharedPrefs.getInt(
+                    SharedPrefs.CATEGORY_SORT_ORDER,
+                    // What most people want to see, until they choose
+                    SortOrder.EXPENSES.orderNum
+                )
+            )
         }
     }
 
@@ -175,7 +142,7 @@ class CategoriesViewModel @Inject constructor(
                         transactions = transactions,
                         accountFilterList = allAccounts,
                         category = it,
-                        baseCurrency = baseCurrency.value
+                        baseCurrency = baseCurrency
                     )
                 )
 
@@ -187,35 +154,25 @@ class CategoriesViewModel @Inject constructor(
                 )
             }
 
-            val sortedList = sortList(categories, sortOrder.value).toImmutableList()
-            this.categories.value = sortedList
+            this.categories = sortList(categories, sortOrder).toImmutableList()
         }
     }
 
-    private fun updateSearchQuery(queryString: String) {
-        searchQuery.value = queryString
-    }
-
-    private suspend fun reorder(
-        newOrder: List<CategoryData>,
-        sortOrder: SortOrder = SortOrder.DEFAULT
-    ) {
-        val sortedList = sortList(newOrder, sortOrder).toImmutableList()
-
-        if (sortOrder == SortOrder.DEFAULT) {
-            ioThread {
-                sortedList.forEachIndexed { index, categoryData ->
-                    categoryRepository.save(categoryData.category.copy(orderNum = index.toDouble()))
-                }
-            }
-        }
-
+    private suspend fun reorder(newOrder: List<CategoryData>) {
+        val ordered = newOrder.mapIndexed { index, item -> item.withNewOrderNum(index.toDouble()) }
         ioThread {
-            sharedPrefs.putInt(SharedPrefs.CATEGORY_SORT_ORDER, sortOrder.orderNum)
+            ordered.forEach { categoryRepository.save(it.category) }
         }
+        categories = ordered.toImmutableList()
+        sort(SortOrder.DEFAULT)
+    }
 
-        this.categories.value = sortedList
-        this.sortOrder.value = sortOrder
+    private suspend fun sort(order: SortOrder) {
+        ioThread {
+            sharedPrefs.putInt(SharedPrefs.CATEGORY_SORT_ORDER, order.orderNum)
+        }
+        sortOrder = order
+        categories = sortList(categories, order).toImmutableList()
     }
 
     private fun sortList(
@@ -251,21 +208,14 @@ class CategoriesViewModel @Inject constructor(
     override fun onEvent(event: CategoriesScreenEvent) {
         viewModelScope.launch(Dispatchers.Default) {
             when (event) {
-                is CategoriesScreenEvent.OnReorder -> reorder(event.newOrder, event.sortOrder)
+                is CategoriesScreenEvent.OnReorder -> reorder(event.newOrder)
+                is CategoriesScreenEvent.OnSort -> sort(event.sortOrder)
                 is CategoriesScreenEvent.OnCreateCategory -> createCategory(event.createCategoryData)
-                is CategoriesScreenEvent.OnReorderModalVisible -> {
-                    reorderModalVisible.value = event.visible
+                is CategoriesScreenEvent.OnSearchQueryUpdate -> searchQuery = event.queryString
+                is CategoriesScreenEvent.OnPeriodChange -> {
+                    kissosContext.updateSelectedPeriodInMemory(event.period)
+                    start()
                 }
-
-                is CategoriesScreenEvent.OnSortOrderModalVisible -> {
-                    sortModalVisible.value = event.visible
-                }
-
-                is CategoriesScreenEvent.OnCategoryModalVisible -> {
-                    categoryModalData.value = event.categoryModalData
-                }
-
-                is CategoriesScreenEvent.OnSearchQueryUpdate -> updateSearchQuery(event.queryString)
             }
         }
     }

@@ -1,80 +1,36 @@
 package com.spgrvl.kissos.importdata.csv
 
-import androidx.annotation.StringRes
+import androidx.compose.runtime.Immutable
+import com.spgrvl.kissos.base.model.TransactionType
 import com.spgrvl.kissos.data.backup.ImportResult
+import com.spgrvl.kissos.data.model.Account
+import com.spgrvl.kissos.importdata.csv.domain.CsvFields
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
+@Suppress("DataClassDefaultValues")
+@Immutable
 data class CSVState(
-    val uiState: UIState,
-    val columns: CSVRow?,
-    val csv: ImmutableList<CSVRow>?,
-    val important: ImportantFields?,
-    val transfer: TransferFields?,
-    val optional: OptionalFields?,
-    val continueEnabled: Boolean,
+    val step: CSVStep,
+    val fields: CsvFields,
+    val columns: ImmutableList<CsvColumn> = persistentListOf(),
+    /** Whether there are amounts with a minus. */
+    val hasNegative: Boolean = false,
+    /** The different texts of the type's column, with what each means; null isn't known. */
+    val types: ImmutableList<Pair<String, TransactionType?>> = persistentListOf(),
+    /** A date that can be read in two ways. */
+    val unclearDate: String? = null,
+    val accounts: ImmutableList<Account> = persistentListOf(),
+    val canContinue: Boolean = false,
+    /** Whether the file that was picked couldn't be read. */
+    val isUnreadable: Boolean = false,
+    val progressPercent: Int = 0,
+    val result: ImportResult? = null,
 )
 
-sealed interface UIState {
-    object Idle : UIState
-    data class Processing(val percent: Int) : UIState
-    data class Result(val importResult: ImportResult) : UIState
-}
+/** One page each. */
+enum class CSVStep { File, Amount, Type, Date, Account, Optional, Importing, Result }
 
-data class ImportantFields(
-    val amount: ColumnMapping<Int>,
-    val amountStatus: MappingStatus,
-    val type: ColumnMapping<TrnTypeMetadata>,
-    val typeStatus: MappingStatus,
-    val date: ColumnMapping<DateMetadata>,
-    val dateStatus: MappingStatus,
-    val account: ColumnMapping<Unit>,
-    val accountStatus: MappingStatus,
-    val accountCurrency: ColumnMapping<Unit>,
-    val accountCurrencyStatus: MappingStatus,
-)
-
-data class TrnTypeMetadata(
-    val income: String,
-    val expense: String,
-    val transfer: String?,
-)
-
-enum class DateMetadata {
-    MonthFirst, DateFirst
-}
-
-data class TransferFields(
-    val toAccount: ColumnMapping<Unit>,
-    val toAccountStatus: MappingStatus,
-    val toAccountCurrency: ColumnMapping<Unit>,
-    val toAccountCurrencyStatus: MappingStatus,
-    val toAmount: ColumnMapping<Int>,
-    val toAmountStatus: MappingStatus,
-)
-
-data class OptionalFields(
-    val category: ColumnMapping<Unit>,
-    val categoryStatus: MappingStatus,
-    val title: ColumnMapping<Unit>,
-    val titleStatus: MappingStatus,
-    val description: ColumnMapping<Unit>,
-    val descriptionStatus: MappingStatus,
-)
-
-data class ColumnMapping<M>(
-    @StringRes val kissosColumn: Int,
-    @StringRes val helpInfo: Int,
-    val name: String,
-    val index: Int,
-    val metadata: M,
-    val required: Boolean,
-)
-
-data class MappingStatus(
-    val sampleValues: List<String>,
-    val success: Boolean,
-)
-
-data class CSVRow(
-    val values: List<String>
-)
+/** A column's name, and some of what it says. */
+@Immutable
+data class CsvColumn(val index: Int, val name: String, val samples: String)

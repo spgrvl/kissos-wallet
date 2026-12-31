@@ -7,12 +7,15 @@ import com.spgrvl.kissos.design.system.KissosMaterial3Theme
 import org.junit.Before
 import org.junit.Rule
 import java.util.Locale
+import java.util.TimeZone
 
 open class PaparazziScreenshotTest {
 
     @Before
     fun setup() {
         Locale.setDefault(Locale.US)
+        // The pictures must be the same on every computer
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
     }
 
     @get:Rule

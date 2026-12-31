@@ -17,6 +17,9 @@ interface WritePlannedPaymentRuleDao {
     @Query("UPDATE planned_payment_rules SET isDeleted = 1, isSynced = 0 WHERE accountId = :accountId")
     suspend fun deletedByAccountId(accountId: UUID)
 
+    @Query("UPDATE planned_payment_rules SET categoryId = NULL WHERE categoryId = :categoryId")
+    suspend fun removeCategory(categoryId: UUID)
+
     @Query("DELETE FROM planned_payment_rules WHERE id = :id")
     suspend fun deleteById(id: UUID)
 

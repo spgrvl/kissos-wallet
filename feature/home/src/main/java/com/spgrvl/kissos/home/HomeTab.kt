@@ -14,12 +14,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -27,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.spgrvl.kissos.base.legacy.Theme
 import com.spgrvl.kissos.base.legacy.Transaction
 import com.spgrvl.kissos.base.legacy.TransactionHistoryItem
-import com.spgrvl.kissos.base.legacy.stringRes
+import com.spgrvl.kissos.base.model.TransactionType
 import com.spgrvl.kissos.design.api.LocalTimeConverter
 import com.spgrvl.kissos.design.api.LocalTimeFormatter
 import com.spgrvl.kissos.design.api.LocalTimeProvider
@@ -39,32 +37,36 @@ import com.spgrvl.kissos.home.customerjourney.CustomerJourneyCardModel
 import com.spgrvl.kissos.home.whatsnew.WhatsNew
 import com.spgrvl.kissos.legacy.KissosWalletPreview
 import com.spgrvl.kissos.legacy.data.AppBaseData
-import com.spgrvl.kissos.legacy.data.BufferInfo
-import com.spgrvl.kissos.legacy.data.LegacyDueSection
 import com.spgrvl.kissos.legacy.data.model.MainTab
 import com.spgrvl.kissos.legacy.data.model.Month
 import com.spgrvl.kissos.legacy.data.model.TimePeriod
 import com.spgrvl.kissos.legacy.kissosWalletCtx
-import com.spgrvl.kissos.legacy.ui.component.transaction.TransactionsDividerLine
-import com.spgrvl.kissos.legacy.ui.component.transaction.transactions
 import com.spgrvl.kissos.legacy.utils.horizontalSwipeListener
 import com.spgrvl.kissos.legacy.utils.rememberSwipeListenerState
-import com.spgrvl.kissos.legacy.utils.verticalSwipeListener
 import com.spgrvl.kissos.navigation.KissosPreview
 import com.spgrvl.kissos.navigation.screenScopedViewModel
+import com.spgrvl.kissos.ui.CurrencyDisplay
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.ui.rememberScrollPositionListState
-import com.spgrvl.kissos.wallet.domain.data.KissosCurrency
+import com.spgrvl.kissos.wallet.domain.data.TransactionHistoryDateDivider
 import com.spgrvl.kissos.wallet.domain.pure.data.IncomeExpensePair
-import com.spgrvl.kissos.wallet.ui.theme.modal.BufferModal
-import com.spgrvl.kissos.wallet.ui.theme.modal.BufferModalData
+import com.spgrvl.kissos.wallet.ui.theme.components.BigMessage
+import com.spgrvl.kissos.wallet.ui.theme.components.Loading
+import com.spgrvl.kissos.wallet.ui.theme.components.byDay
+import com.spgrvl.kissos.wallet.ui.theme.components.transactionDays
+import com.spgrvl.kissos.wallet.ui.theme.components.waitingTransactions
 import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModalData
-import com.spgrvl.kissos.wallet.ui.theme.modal.CurrencyModal
-import com.spgrvl.kissos.wallet.ui.theme.modal.DeleteModal
+import com.spgrvl.kissos.wallet.ui.theme.modal.QuestionModal
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.util.UUID
+import kotlin.math.absoluteValue
+
+private const val WaitingShown = 3
 
 @ExperimentalAnimationApi
 @ExperimentalFoundationApi
@@ -88,42 +90,37 @@ fun BoxWithConstraintsScope.HomeUi(
 ) {
     val kissosContext = kissosWalletCtx()
 
-    var bufferModalData: BufferModalData? by remember { mutableStateOf(null) }
-    var currencyModalVisible by remember { mutableStateOf(false) }
     var choosePeriodModal: ChoosePeriodModalData? by remember {
         mutableStateOf(null)
     }
-    var moreMenuExpanded by remember { mutableStateOf(kissosContext.moreMenuExpanded) }
     var skipAllModalVisible by remember { mutableStateOf(false) }
-    val setMoreMenuExpanded = { expanded: Boolean ->
-        moreMenuExpanded = expanded
-        kissosContext.setMoreMenuExpanded(expanded)
-    }
-
-    val baseCurrency = uiState.baseData.baseCurrency
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .systemBarsPadding()
-            .verticalSwipeListener(
-                sensitivity = Constants.SWIPE_DOWN_THRESHOLD_OPEN_MORE_MENU,
-                state = rememberSwipeListenerState(),
-                onSwipeDown = {
-                    setMoreMenuExpanded(true)
-                }
-            )
             .horizontalSwipeListener(
                 sensitivity = SWIPE_HORIZONTAL_THRESHOLD,
                 state = rememberSwipeListenerState(),
                 onSwipeLeft = {
-                    kissosContext.selectMainTab(MainTab.ACCOUNTS)
+                    kissosContext.selectMainTab(MainTab.MORE)
                 },
                 onSwipeRight = {
-                    kissosContext.selectMainTab(MainTab.ACCOUNTS)
+                    kissosContext.selectMainTab(MainTab.MORE)
                 }
             )
     ) {
+        if (uiState.loading) {
+            HomeTopRow(
+                name = uiState.name,
+                period = uiState.period,
+                onShowMonthModal = {},
+                onSelectNextMonth = {},
+                onSelectPreviousMonth = {},
+            )
+            Loading()
+            return@Column
+        }
         val listState = rememberScrollPositionListState(
             key = "home_lazy_column",
             initialFirstVisibleItemIndex = kissosContext.transactionsListState
@@ -132,43 +129,17 @@ fun BoxWithConstraintsScope.HomeUi(
                 ?.firstVisibleItemScrollOffset ?: 0
         )
 
-        HomeHeader(
-            expanded = uiState.expanded,
-            name = uiState.name,
-            period = uiState.period,
-            currency = baseCurrency,
-            balance = uiState.balance.toDouble(),
-            hideBalance = uiState.hideBalance,
-
-            onShowMonthModal = {
-                choosePeriodModal = ChoosePeriodModalData(
-                    period = uiState.period
-                )
-            },
-            onBalanceClick = {
-                onEvent(HomeEvent.BalanceClick)
-            },
-            onHiddenBalanceClick = {
-                onEvent(HomeEvent.HiddenBalanceClick)
-            },
-            onSelectNextMonth = {
-                onEvent(HomeEvent.SelectNextMonth)
-            },
-            onSelectPreviousMonth = {
-                onEvent(HomeEvent.SelectPreviousMonth)
-            }
-        )
-
         HomeLazyColumn(
+            showAll = uiState.showAll,
+            onShowAll = { onEvent(HomeEvent.ShowAll) },
+            name = uiState.name,
+            onShowMonthModal = { choosePeriodModal = ChoosePeriodModalData(period = uiState.period) },
+            onSelectNextMonth = { onEvent(HomeEvent.SelectNextMonth) },
+            onSelectPreviousMonth = { onEvent(HomeEvent.SelectPreviousMonth) },
+            showBalance = uiState.showBalance,
             hideBalance = uiState.hideBalance,
             hideIncome = uiState.hideIncome,
-            onSetExpand = {
-                onEvent(HomeEvent.SetExpanded(it))
-            },
             balance = uiState.balance,
-            onOpenMoreMenu = {
-                setMoreMenuExpanded(true)
-            },
             onBalanceClick = {
                 onEvent(HomeEvent.BalanceClick)
             },
@@ -191,72 +162,14 @@ fun BoxWithConstraintsScope.HomeUi(
             history = uiState.history,
 
             customerJourneyCards = uiState.customerJourneyCards,
-            shouldShowAccountSpecificColorInTransactions = uiState.shouldShowAccountSpecificColorInTransactions,
-
-            onPayOrGet = forward<Transaction>() then2 {
-                HomeEvent.PayOrGetPlanned(it)
-            } then2 onEvent,
             onDismiss = forward<CustomerJourneyCardModel>() then2 {
                 HomeEvent.DismissCustomerJourneyCard(it)
-            } then2 onEvent,
-            onSkipTransaction = forward<Transaction>() then2 {
-                HomeEvent.SkipPlanned(it)
-            } then2 onEvent,
-            setUpcomingExpanded = forward<Boolean>() then2 {
-                HomeEvent.SetUpcomingExpanded(it)
-            } then2 onEvent,
-            setOverdueExpanded = forward<Boolean>() then2 {
-                HomeEvent.SetOverdueExpanded(it)
             } then2 onEvent,
             onSkipAllTransactions = {
                 skipAllModalVisible = true
             }
         )
     }
-
-    MoreMenu(
-        expanded = moreMenuExpanded,
-        theme = uiState.theme,
-        balance = uiState.balance.toDouble(),
-        currency = baseCurrency,
-        buffer = uiState.buffer.amount.toDouble(),
-        onSwitchTheme = {
-            onEvent(HomeEvent.SwitchTheme)
-        },
-        setExpanded = setMoreMenuExpanded,
-        onBufferClick = {
-            bufferModalData = BufferModalData(
-                balance = uiState.balance.toDouble(),
-                currency = baseCurrency,
-                buffer = uiState.buffer.amount.toDouble()
-            )
-        },
-        onCurrencyClick = {
-            currencyModalVisible = true
-        }
-    )
-
-    BufferModal(
-        modal = bufferModalData,
-        dismiss = {
-            bufferModalData = null
-        },
-        onBufferChanged = forward<Double>() then2 {
-            HomeEvent.SetBuffer(it)
-        } then2 onEvent
-    )
-
-    CurrencyModal(
-        title = stringResource(R.string.set_currency),
-        initialCurrency = KissosCurrency.fromCode(baseCurrency),
-        visible = currencyModalVisible,
-        dismiss = {
-            currencyModalVisible = false
-        },
-        onSetCurrency = forward<String>() then2 {
-            HomeEvent.SetCurrency(it)
-        } then2 onEvent
-    )
 
     ChoosePeriodModal(
         modal = choosePeriodModal,
@@ -268,15 +181,17 @@ fun BoxWithConstraintsScope.HomeUi(
         } then2 onEvent
     )
 
-    DeleteModal(
+    QuestionModal(
         visible = skipAllModalVisible,
         title = stringResource(R.string.confirm_skip_all),
         description = stringResource(R.string.confirm_skip_all_description),
+        yes = stringResource(R.string.skip_them),
+        no = stringResource(R.string.keep_those),
         dismiss = {
             skipAllModalVisible = false
         }
     ) {
-        onEvent(HomeEvent.SkipAllPlanned(uiState.overdue.trns))
+        onEvent(HomeEvent.SkipAllPlanned(uiState.overdue))
         skipAllModalVisible = false
     }
 }
@@ -285,84 +200,76 @@ fun BoxWithConstraintsScope.HomeUi(
 @ExperimentalAnimationApi
 @Composable
 fun HomeLazyColumn(
+    showAll: Boolean,
+    onShowAll: () -> Unit,
+    name: String,
+    onShowMonthModal: () -> Unit,
+    onSelectNextMonth: () -> Unit,
+    onSelectPreviousMonth: () -> Unit,
+    showBalance: Boolean,
     hideBalance: Boolean,
     hideIncome: Boolean,
-    onSetExpand: (Boolean) -> Unit,
     listState: LazyListState,
     period: TimePeriod,
 
     baseData: AppBaseData,
-    shouldShowAccountSpecificColorInTransactions: Boolean,
 
-    upcoming: LegacyDueSection,
-    overdue: LegacyDueSection,
+    upcoming: ImmutableList<Transaction>,
+    overdue: ImmutableList<Transaction>,
     balance: BigDecimal,
     stats: IncomeExpensePair,
     history: ImmutableList<TransactionHistoryItem>,
 
     customerJourneyCards: ImmutableList<CustomerJourneyCardModel>,
 
-    setUpcomingExpanded: (Boolean) -> Unit,
-    setOverdueExpanded: (Boolean) -> Unit,
-
-    onOpenMoreMenu: () -> Unit,
     onBalanceClick: () -> Unit,
 
-    onPayOrGet: (Transaction) -> Unit,
     onDismiss: (CustomerJourneyCardModel) -> Unit,
     onHiddenBalanceClick: () -> Unit,
     onHiddenIncomeClick: () -> Unit,
-    onSkipTransaction: (Transaction) -> Unit,
-    onSkipAllTransactions: (List<Transaction>) -> Unit,
+    onSkipAllTransactions: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val kissosContext = kissosWalletCtx()
-
-    val nestedScrollConnection = remember {
-        object : NestedScrollConnection {
-            override fun onPostScroll(
-                consumed: Offset,
-                available: Offset,
-                source: NestedScrollSource
-            ): Offset {
-                onSetExpand(listState.firstVisibleItemScrollOffset == 0)
-                return super.onPostScroll(consumed, available, source)
-            }
-        }
-    }
-
-    val timeProvider = LocalTimeProvider.current
-    val timeConverter = LocalTimeConverter.current
-    val timeFormatter = LocalTimeFormatter.current
+    var allWaiting by rememberSaveable(period) { mutableStateOf(false) }
+    val periodName = period.toDisplayLong(
+        startDateOfMonth = kissosWalletCtx().startDayOfMonth,
+        timeProvider = LocalTimeProvider.current,
+        timeConverter = LocalTimeConverter.current,
+        timeFormatter = LocalTimeFormatter.current,
+    )
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .nestedScroll(nestedScrollConnection)
             .testTag("home_lazy_column"),
         state = listState
     ) {
         item {
-            CashFlowInfo(
-                currency = baseData.baseCurrency,
-                balance = balance.toDouble(),
-
-                hideBalance = hideBalance,
-
-                monthlyIncome = stats.income.toDouble(),
-                monthlyExpenses = stats.expense.toDouble(),
-
-                onOpenMoreMenu = onOpenMoreMenu,
-                onBalanceClick = onBalanceClick,
-                onHiddenBalanceClick = onHiddenBalanceClick,
-                percentExpanded = 1f,
-                hideIncome = hideIncome,
-                onHiddenIncomeClick = onHiddenIncomeClick
+            HomeTopRow(
+                name = name,
+                period = period,
+                onShowMonthModal = onShowMonthModal,
+                onSelectNextMonth = onSelectNextMonth,
+                onSelectPreviousMonth = onSelectPreviousMonth,
             )
         }
         item {
-            Spacer(Modifier.height(16.dp))
-
-            TransactionsDividerLine()
+            MonthSummary(
+                period = period,
+                currency = baseData.baseCurrency,
+                spent = stats.expense.toDouble().absoluteValue,
+                income = stats.income.toDouble(),
+                hideIncome = hideIncome,
+                onHiddenIncomeClick = onHiddenIncomeClick,
+            )
+        }
+        if (showBalance) {
+            item {
+                BalanceRow(
+                    balance = CurrencyDisplay.money(LocalContext.current, balance.toDouble(), baseData.baseCurrency)
+                        .takeUnless { hideBalance },
+                    onClick = if (hideBalance) onHiddenBalanceClick else onBalanceClick,
+                )
+            }
         }
 
         item {
@@ -372,29 +279,54 @@ fun HomeLazyColumn(
             )
         }
 
-        transactions(
-            baseData = baseData,
-            upcoming = upcoming,
-            setUpcomingExpanded = setUpcomingExpanded,
+        waitingTransactions(
             overdue = overdue,
-            setOverdueExpanded = setOverdueExpanded,
-            history = history,
-            onPayOrGet = onPayOrGet,
-            emptyStateTitle = stringRes(R.string.no_transactions),
-            emptyStateText = stringRes(
-                R.string.no_transactions_description,
-                period.toDisplayLong(
-                    startDateOfMonth = kissosContext.startDayOfMonth,
-                    timeProvider = timeProvider,
-                    timeConverter = timeConverter,
-                    timeFormatter = timeFormatter,
-                )
-            ),
-            shouldShowAccountSpecificColorInTransactions = shouldShowAccountSpecificColorInTransactions,
-            onSkipTransaction = onSkipTransaction,
-            onSkipAllTransactions = onSkipAllTransactions
+            upcoming = upcoming,
+            baseData = baseData,
+            onSkipAll = onSkipAllTransactions,
+            shown = if (allWaiting) Int.MAX_VALUE else WaitingShown,
+            onShowAll = { allWaiting = true },
         )
+        if (showAll) {
+            transactionDays(days = history.byDay(), baseData = baseData)
+        } else {
+            latestTransactions(
+                history = history,
+                baseData = baseData,
+                // The balance's row has its own space
+                spaceAbove = if (showBalance && customerJourneyCards.isEmpty()) 8.dp else 20.dp,
+                onShowAll = onShowAll,
+            )
+        }
+        if (history.isEmpty() && overdue.isEmpty() && upcoming.isEmpty()) {
+            item {
+                BigMessage(
+                    icon = R.drawable.ic_vue_edu_note,
+                    title = stringResource(R.string.no_transactions),
+                    text = stringResource(R.string.no_transactions_description, periodName),
+                )
+            }
+        }
+        // Keeps the last row above the bottom bar and its button
+        item { Spacer(Modifier.height(140.dp)) }
     }
+}
+
+@Suppress("MagicNumber")
+private fun previewHistory(): ImmutableList<TransactionHistoryItem> {
+    val day = LocalDate.of(2026, 12, 22)
+    fun expense(title: String, amount: String) = Transaction(
+        accountId = UUID.randomUUID(),
+        type = TransactionType.EXPENSE,
+        amount = BigDecimal(amount),
+        title = title,
+        dateTime = day.atTime(10, 0).toInstant(ZoneOffset.UTC),
+    )
+    return persistentListOf(
+        TransactionHistoryDateDivider(date = day, income = 0.0, expenses = 27.35),
+        expense(title = "Test Bakery", amount = "4.20"),
+        expense(title = "Example Market", amount = "23.15"),
+    )
 }
 
 @ExperimentalAnimationApi
@@ -405,36 +337,24 @@ private fun BoxWithConstraintsScope.PreviewHomeTab(isDark: Boolean = false) {
     KissosPreview(isDark) {
         HomeUi(
             uiState = HomeState(
-                theme = Theme.AUTO,
-                name = "",
+                loading = false,
+                name = "Eleni",
                 baseData = AppBaseData(
-                    baseCurrency = "",
+                    baseCurrency = "EUR",
                     accounts = persistentListOf(),
                     categories = persistentListOf()
                 ),
-                balance = BigDecimal.ZERO,
-                buffer = BufferInfo(
-                    amount = BigDecimal.ZERO,
-                    bufferDiff = BigDecimal.ZERO,
-                ),
+                balance = BigDecimal("1284.50"),
                 customerJourneyCards = persistentListOf(),
-                history = persistentListOf(),
-                stats = IncomeExpensePair.zero(),
-                upcoming = LegacyDueSection(
-                    trns = persistentListOf(),
-                    stats = IncomeExpensePair.zero(),
-                    expanded = false,
-                ),
-                overdue = LegacyDueSection(
-                    trns = persistentListOf(),
-                    stats = IncomeExpensePair.zero(),
-                    expanded = false,
-                ),
-                period = TimePeriod(month = Month.monthsList().first(), year = 2023),
+                history = previewHistory(),
+                stats = IncomeExpensePair(income = BigDecimal("1450"), expense = BigDecimal("612.40")),
+                upcoming = persistentListOf(),
+                overdue = persistentListOf(),
+                period = TimePeriod(month = Month.monthsList().last()),
+                showBalance = true,
                 hideBalance = false,
                 hideIncome = false,
-                expanded = false,
-                shouldShowAccountSpecificColorInTransactions = false
+                showAll = false,
             ),
             onEvent = {}
         )

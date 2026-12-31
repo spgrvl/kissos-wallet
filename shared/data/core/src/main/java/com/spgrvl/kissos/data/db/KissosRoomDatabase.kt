@@ -54,6 +54,7 @@ import com.spgrvl.kissos.data.db.migration.Migration131to132_MyDataReceipts
 import com.spgrvl.kissos.data.db.migration.Migration132to133_BankNotifications
 import com.spgrvl.kissos.data.db.migration.Migration133to134_DetectedPaymentKind
 import com.spgrvl.kissos.data.db.migration.Migration134to135_TransactionOrigins
+import com.spgrvl.kissos.data.db.migration.Migration135to136_StartingAmounts
 import com.spgrvl.kissos.domain.db.RoomTypeConverters
 
 @Database(
@@ -66,7 +67,7 @@ import com.spgrvl.kissos.domain.db.RoomTypeConverters
         PayeeMemoryEntity::class, CategoryHintMemoryEntity::class, UnparsedNotificationEntity::class,
         TransactionOriginEntity::class,
     ],
-    version = 135,
+    version = 136,
     exportSchema = true
 )
 @TypeConverters(RoomTypeConverters::class)
@@ -110,6 +111,7 @@ abstract class KissosRoomDatabase : RoomDatabase() {
             Migration132to133_BankNotifications(),
             Migration133to134_DetectedPaymentKind(),
             Migration134to135_TransactionOrigins(),
+            Migration135to136_StartingAmounts(),
         )
 
         @Suppress("SpreadOperator")

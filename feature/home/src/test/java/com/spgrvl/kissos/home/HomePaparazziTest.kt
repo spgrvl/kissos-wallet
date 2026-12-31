@@ -1,5 +1,8 @@
 package com.spgrvl.kissos.home
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import com.google.testing.junit.testparameterinjector.TestParameter
 import com.google.testing.junit.testparameterinjector.TestParameterInjector
 import com.spgrvl.kissos.ui.testing.PaparazziScreenshotTest
@@ -13,9 +16,14 @@ class HomePaparazziTest(
     private val theme: PaparazziTheme,
 ) : PaparazziScreenshotTest() {
     @Test
-    fun `snapshot Home Screen`() {
+    fun `snapshot Home Screen`(@TestParameter largestText: Boolean) {
         snapshot(theme) {
-            HomeUiTest(theme == PaparazziTheme.Dark)
+            val density = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(density.density, if (largestText) 2f else density.fontScale),
+            ) {
+                HomeUiTest(theme == PaparazziTheme.Dark)
+            }
         }
     }
 }

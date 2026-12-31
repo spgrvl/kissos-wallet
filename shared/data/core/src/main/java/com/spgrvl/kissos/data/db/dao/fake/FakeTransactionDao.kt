@@ -242,6 +242,9 @@ class FakeTransactionDao : TransactionDao, WriteTransactionDao {
             .sortedByDescending { it.dateTime }
     }
 
+    override suspend fun countByAccount(accountId: UUID): Long =
+        items.count { it.accountId == accountId && !it.isDeleted }.toLong()
+
     override suspend fun countHappenedTransactions(): Long {
         return items.count { it.dateTime != null && !it.isDeleted }.toLong()
     }
@@ -283,6 +286,17 @@ class FakeTransactionDao : TransactionDao, WriteTransactionDao {
         }.toLong()
     }
 
+    override suspend fun countWithoutStartingAmount(accountId: UUID): Long = items.count {
+        !it.isDeleted && !it.isStartingAmount && accountId in listOf(it.accountId, it.toAccountId)
+    }.toLong()
+
+    var startingAmountsLookedFor = false
+        private set
+
+    override suspend fun markStartingAmounts() {
+        startingAmountsLookedFor = true
+    }
+
     override suspend fun findLoanTransaction(loanId: UUID): TransactionEntity? {
         return items.find { it.loanId == loanId }
     }
@@ -317,8 +331,16 @@ class FakeTransactionDao : TransactionDao, WriteTransactionDao {
         items.removeIf { it.id == id }
     }
 
+    override suspend fun removeCategory(categoryId: UUID) {
+        items.replaceAll { if (it.categoryId == categoryId) it.copy(categoryId = null) else it }
+    }
+
     override suspend fun deleteAllByAccountId(accountId: UUID) {
         items.removeIf { it.accountId == accountId }
+    }
+
+    override suspend fun deleteStartingAmount(accountId: UUID) {
+        items.removeIf { it.accountId == accountId && it.isStartingAmount }
     }
 
     override suspend fun deleteAll() {

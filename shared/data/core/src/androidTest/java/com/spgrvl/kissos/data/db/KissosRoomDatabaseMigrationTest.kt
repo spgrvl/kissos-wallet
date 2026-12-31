@@ -10,6 +10,7 @@ import com.spgrvl.kissos.data.db.migration.Migration131to132_MyDataReceipts
 import com.spgrvl.kissos.data.db.migration.Migration132to133_BankNotifications
 import com.spgrvl.kissos.data.db.migration.Migration133to134_DetectedPaymentKind
 import com.spgrvl.kissos.data.db.migration.Migration134to135_TransactionOrigins
+import com.spgrvl.kissos.data.db.migration.Migration135to136_StartingAmounts
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
@@ -26,6 +27,42 @@ class KissosRoomDatabaseMigrationTest {
         emptyList(),
         FrameworkSQLiteOpenHelperFactory()
     )
+
+    @Test
+    fun migrate135to136_StartingAmounts() {
+        // given: an account with a starting amount and a correction later, and one that was only corrected later
+        val (first, second) = List(2) { UUID.randomUUID() }
+        helper.createDatabase(TestDb, 135).apply {
+            fun insert(account: UUID, type: String, amount: Double, title: String, time: Long) = execSQL(
+                "INSERT INTO transactions (accountId, type, amount, title, dateTime, isSynced, isDeleted, id) " +
+                    "VALUES ('$account', '$type', $amount, '$title', $time, 0, 0, '${UUID.randomUUID()}')"
+            )
+            insert(first, "INCOME", 500.0, "Διόρθωση υπολοίπου", time = 1)
+            insert(first, "EXPENSE", 20.0, "Bakery", time = 2)
+            insert(first, "EXPENSE", 5.0, "Διόρθωση υπολοίπου", time = 3)
+            insert(second, "INCOME", 900.0, "Salary", time = 1)
+            insert(second, "INCOME", 7.0, "Adjust balance", time = 2)
+            close()
+        }
+
+        // when
+        val newDb = helper.runMigrationsAndValidate(TestDb, 136, true, Migration135to136_StartingAmounts())
+
+        // then: only the starting amount is marked, and nothing is lost
+        newDb.query("SELECT amount, title FROM transactions WHERE isStartingAmount = 1").apply {
+            count shouldBe 1
+            moveToFirst()
+            getDouble(0) shouldBe 500.0
+            getString(1) shouldBe "Αρχικό ποσό"
+            close()
+        }
+        newDb.query("SELECT COUNT(*) FROM transactions").apply {
+            moveToFirst()
+            getInt(0) shouldBe 5
+            close()
+        }
+        newDb.close()
+    }
 
     @Test
     fun migrate134to135_TransactionOrigins() {

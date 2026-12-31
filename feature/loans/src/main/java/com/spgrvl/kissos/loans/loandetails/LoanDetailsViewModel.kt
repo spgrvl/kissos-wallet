@@ -10,10 +10,14 @@ import com.spgrvl.kissos.base.legacy.Transaction
 import com.spgrvl.kissos.base.model.LoanRecordType
 import com.spgrvl.kissos.base.time.TimeConverter
 import com.spgrvl.kissos.base.time.TimeProvider
+import com.spgrvl.kissos.data.db.dao.read.ExchangeRatesDao
 import com.spgrvl.kissos.data.db.dao.read.LoanRecordDao
 import com.spgrvl.kissos.data.db.dao.read.SettingsDao
+import com.spgrvl.kissos.data.model.LoanType
+import com.spgrvl.kissos.data.model.primitive.AssetCode
 import com.spgrvl.kissos.data.repository.TransactionRepository
 import com.spgrvl.kissos.data.repository.mapper.TransactionMapper
+import com.spgrvl.kissos.domain.usecase.exchange.SyncExchangeRatesUseCase
 import com.spgrvl.kissos.frp.test.TestIdlingResource
 import com.spgrvl.kissos.legacy.datamodel.Account
 import com.spgrvl.kissos.legacy.datamodel.Loan
@@ -44,8 +48,14 @@ import com.spgrvl.kissos.wallet.ui.theme.modal.LoanModalData
 import com.spgrvl.kissos.wallet.ui.theme.modal.LoanRecordModalData
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDateTime
@@ -69,6 +79,8 @@ class LoanDetailsViewModel @Inject constructor(
     private val timeConverter: TimeConverter,
     private val timeProvider: TimeProvider,
     private val dateTimePicker: DateTimePicker,
+    private val exchangeRatesDao: ExchangeRatesDao,
+    private val syncExchangeRates: SyncExchangeRatesUseCase,
 ) : ComposeViewModel<LoanDetailsScreenState, LoanDetailsScreenEvent>() {
 
     private val baseCurrency = mutableStateOf("")
@@ -87,6 +99,8 @@ class LoanDetailsViewModel @Inject constructor(
     private val loanRecordModalData = mutableStateOf<LoanRecordModalData?>(null)
     private val waitModalVisible = mutableStateOf(false)
     private val isDeleteModalVisible = mutableStateOf(false)
+    private val missingRates = mutableStateOf<ImmutableSet<String>>(persistentSetOf())
+    private val rates = mutableStateOf<ImmutableMap<String, Double>>(persistentMapOf())
     private var dateTime = mutableStateOf<Instant>(timeProvider.utcNow())
     lateinit var screen: LoanDetailsScreen
 
@@ -110,7 +124,9 @@ class LoanDetailsViewModel @Inject constructor(
             loanRecordModalData = loanRecordModalData.value,
             waitModalVisible = waitModalVisible.value,
             isDeleteModalVisible = isDeleteModalVisible.value,
-            dateTime = dateTime.value
+            dateTime = dateTime.value,
+            missingRates = missingRates.value,
+            rates = rates.value,
         )
     }
 
@@ -132,7 +148,8 @@ class LoanDetailsViewModel @Inject constructor(
                     selectedAccount = event.displayLoanRecord.account,
                     createLoanRecordTransaction = event.displayLoanRecord.loanRecordTransaction,
                     isLoanInterest = event.displayLoanRecord.loanRecord.interest,
-                    loanAccountCurrencyCode = event.displayLoanRecord.loanCurrencyCode
+                    loanAccountCurrencyCode = event.displayLoanRecord.loanCurrencyCode,
+                    loanType = loan.value?.type ?: LoanType.LEND,
                 )
             }
 
@@ -228,13 +245,19 @@ class LoanDetailsViewModel @Inject constructor(
                 )
             }
 
-            LoanDetailsScreenEvent.OnAddRecord -> {
+            is LoanDetailsScreenEvent.OnAddRecord -> {
                 loanRecordModalData.value = LoanRecordModalData(
                     loanRecord = null,
                     baseCurrency = baseCurrency.value,
-                    selectedAccount = selectedLoanAccount.value
+                    selectedAccount = selectedLoanAccount.value,
+                    // As the loan does
+                    createLoanRecordTransaction = createLoanTransaction.value,
+                    loanType = loan.value?.type ?: LoanType.LEND,
+                    newRecordType = event.type,
                 )
             }
+
+            LoanDetailsScreenEvent.OnFindRates -> findRates()
 
             is LoanDetailsScreenEvent.OnCreateAccount -> {
                 createAccount(event.data)
@@ -242,6 +265,28 @@ class LoanDetailsViewModel @Inject constructor(
 
             else -> {}
         }
+    }
+
+    private fun findRates() {
+        viewModelScope.launch {
+            AssetCode.from(defaultCurrencyCode).onRight { syncExchangeRates.sync(it) }
+            loadRates()
+        }
+    }
+
+    private suspend fun loadRates() {
+        val currencies = (accounts.value.mapNotNull { it.currency } + defaultCurrencyCode).distinct()
+        val known = ioThread {
+            currencies.associateWith { currency ->
+                if (currency == defaultCurrencyCode) {
+                    1.0
+                } else {
+                    exchangeRatesDao.findByBaseCurrencyAndCurrency(defaultCurrencyCode, currency)?.rate ?: 0.0
+                }
+            }.filterValues { it > 0 }
+        }
+        rates.value = known.toImmutableMap()
+        missingRates.value = (currencies - known.keys).toImmutableSet()
     }
 
     private fun start() {
@@ -261,6 +306,7 @@ class LoanDetailsViewModel @Inject constructor(
             }
 
             accounts.value = accountsAct(Unit)
+            loadRates()
 
             loan.value = loanByIdAct(loanId)
 
@@ -565,6 +611,7 @@ class LoanDetailsViewModel @Inject constructor(
 
             accountCreator.createAccount(data) {
                 accounts.value = accountsAct(Unit)
+                loadRates()
             }
 
             TestIdlingResource.decrement()

@@ -6,6 +6,8 @@ import com.spgrvl.kissos.loans.loan.data.DisplayLoanRecord
 import com.spgrvl.kissos.wallet.ui.theme.modal.LoanModalData
 import com.spgrvl.kissos.wallet.ui.theme.modal.LoanRecordModalData
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.ImmutableSet
 import java.time.Instant
 
 data class LoanDetailsScreenState(
@@ -22,5 +24,9 @@ data class LoanDetailsScreenState(
     val loanRecordModalData: LoanRecordModalData?,
     val waitModalVisible: Boolean,
     val isDeleteModalVisible: Boolean,
-    val dateTime: Instant
+    val dateTime: Instant,
+    /** Currencies of the accounts with no exchange rate on this phone yet. */
+    val missingRates: ImmutableSet<String>,
+    /** How much one of the main currency is in each of the accounts' currencies that are known. */
+    val rates: ImmutableMap<String, Double>,
 )

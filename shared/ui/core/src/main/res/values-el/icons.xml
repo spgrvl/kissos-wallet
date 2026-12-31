@@ -1,0 +1,445 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Each group: its title, then "icon|name|other words that find it in a search" -->
+    <string-array name="icons_money">
+        <item>Χρήματα</item>
+        <item>cash|Μετρητά|κέρμα λεφτά</item>
+        <item>bank|Κάρτα|τράπεζα</item>
+        <item>ic_vue_building_bank|Τράπεζα|λογαριασμός</item>
+        <item>ic_vue_money_card|Τραπεζική κάρτα|πιστωτική χρεωστική</item>
+        <item>ic_vue_money_wallet|Πορτοφόλι|λεφτά</item>
+        <item>ic_vue_money_wallet_money|Πορτοφόλι με κέρματα|μετρητά</item>
+        <item>ic_vue_money_wallet_cards|Πορτοφόλι με κάρτες|</item>
+        <item>ic_vue_money_wallet_empty|Λεπτό πορτοφόλι|</item>
+        <item>ic_vue_money_coins|Κέρματα|μετρητά οικονομίες</item>
+        <item>ic_vue_money_dollar|Δολάριο|νόμισμα</item>
+        <item>safe|Λουκέτο|κλείδωμα</item>
+        <item>account|Λογαριασμός|</item>
+        <item>category|Κατηγορία|</item>
+        <item>loan|Δανεικά|δάνειο χρέος</item>
+        <item>bills|Λογαριασμοί|ρεύμα νερό πάγια</item>
+        <item>ic_vue_money_receipt_items|Απόδειξη|αγορά</item>
+        <item>ic_vue_money_receipt_empty|Κενή απόδειξη|</item>
+        <item>ic_vue_money_receipt_discount|Απόδειξη με έκπτωση|προσφορά</item>
+        <item>ic_vue_money_discount|Έκπτωση|προσφορά</item>
+        <item>ic_vue_money_percentage|Ποσοστό|τόκος φόρος</item>
+        <item>ic_vue_money_recive|Χρήματα που έλαβες|μισθός έσοδα</item>
+        <item>ic_vue_money_send|Χρήματα που έδωσες|έξοδα</item>
+        <item>ic_vue_money_card_receive|Πληρωμή προς εμένα|μισθός</item>
+        <item>ic_vue_money_card_send|Πληρωμή με κάρτα|</item>
+        <item>ic_vue_money_transfer|Μεταφορά|κάρτες</item>
+        <item>ic_vue_money_card_coin|Κάρτα και μετρητά|ανάληψη</item>
+        <item>ic_vue_money_security_card|Ασφαλής κάρτα|</item>
+        <item>ic_vue_money_archive|Αρχείο αποδείξεων|</item>
+        <item>ic_vue_money_math|Πράξεις|υπολογισμός</item>
+        <item>calculator|Υπολογισμοί|κομπιουτεράκι αριθμομηχανή</item>
+        <item>ic_vue_edu_calculator|Λογιστής|αριθμομηχανή κομπιουτεράκι</item>
+        <item>ic_vue_chart_diagram|Διάγραμμα|επένδυση μετοχές</item>
+        <item>ic_vue_chart_graph|Στήλες|επένδυση</item>
+        <item>ic_vue_chart_chart|Στατιστικά|επένδυση</item>
+        <item>ic_vue_chart_status_up|Κέρδη|επένδυση μετοχές</item>
+        <item>ic_vue_chart_trend_up|Άνοδος|επένδυση μετοχές</item>
+    </string-array>
+    <string-array name="icons_banks">
+        <item>Τράπεζες και πληρωμές</item>
+        <item>ic_bank_ethniki|Εθνική Τράπεζα|τράπεζα εθνική</item>
+        <item>ic_bank_eurobank|Eurobank|τράπεζα</item>
+        <item>ic_bank_alpha|Alpha Bank|τράπεζα άλφα</item>
+        <item>ic_bank_piraeus|Τράπεζα Πειραιώς|τράπεζα winbank</item>
+        <item>revolut|Revolut|τράπεζα</item>
+        <item>ic_bank_optima|Optima bank|τράπεζα</item>
+        <item>ic_bank_credia|CrediaBank|τράπεζα αττικής παγκρήτια</item>
+        <item>ic_bank_snappi|Snappi|τράπεζα</item>
+        <item>ic_bank_tbi|tbi bank|τράπεζα</item>
+        <item>ic_bank_chania|Τράπεζα Χανίων|τράπεζα συνεταιριστική</item>
+        <item>ic_bank_magenta|Magenta Pay|τράπεζα payzy</item>
+        <item>ic_bank_viva|viva.com|τράπεζα wallet</item>
+        <item>ic_bank_n26|N26|τράπεζα</item>
+        <item>ic_bank_wise|Wise|τράπεζα transferwise</item>
+        <item>ic_bank_curve|Curve Pay|τράπεζα</item>
+        <item>ic_bank_edenred|Edenred|κάρτα σίτισης φαγητό διατακτικές</item>
+        <item>ic_bank_up|Up Hellas|κάρτα σίτισης φαγητό διατακτικές</item>
+        <item>ic_bank_flexone|FlexOne|κάρτα σίτισης φαγητό up hellas</item>
+    </string-array>
+    <string-array name="icons_home">
+        <item>Σπίτι</item>
+        <item>house|Σπίτι|ενοίκιο</item>
+        <item>ic_vue_building_house|Μεγάλο σπίτι|μονοκατοικία ενοίκιο</item>
+        <item>ic_vue_main_home|Σπιτάκι|ενοίκιο</item>
+        <item>ic_vue_building_building1|Σπίτι με δέντρο|εξοχικό</item>
+        <item>ic_vue_building_buildings|Διαμέρισμα|πολυκατοικία ενοίκιο κοινόχρηστα</item>
+        <item>ic_vue_building_building|Κτίρια|γραφείο</item>
+        <item>ic_vue_main_home_wifi|Ίντερνετ στο σπίτι|wifi ρούτερ</item>
+        <item>ic_vue_main_home_safe|Ασφάλεια σπιτιού|συναγερμός</item>
+        <item>furniture|Έπιπλα|συρταριέρα</item>
+        <item>ic_vue_main_lamp|Φωτιστικό|φως</item>
+        <item>ic_vue_main_lamp_charge|Λάμπα|ρεύμα φως</item>
+        <item>ic_vue_main_flash|Ρεύμα|αστραπή ηλεκτρικό</item>
+        <item>ic_vue_pc_charging|Πρίζα|ρεύμα φορτιστής</item>
+        <item>ic_vue_weather_drop|Νερό|σταγόνα ύδρευση</item>
+        <item>tools|Εργαλεία|επισκευή μαστορέματα</item>
+        <item>ic_vue_design_roller|Βάψιμο|ρολό μπογιά</item>
+        <item>ic_vue_main_broom|Καθαριότητα|σκούπα</item>
+        <item>ic_vue_main_trash|Σκουπίδια|κάδος</item>
+        <item>ic_vue_security_key|Κλειδί|σπίτι</item>
+        <item>ic_vue_security_alarm|Συναγερμός|ασφάλεια</item>
+    </string-array>
+    <string-array name="icons_food">
+        <item>Φαγητό και ποτό</item>
+        <item>groceries|Μπακάλικο|τρόφιμα σούπερ μάρκετ</item>
+        <item>ic_vue_shop_cart|Καρότσι|σούπερ μάρκετ τρόφιμα</item>
+        <item>shopping2|Καρότσι αγορών|σούπερ μάρκετ</item>
+        <item>restaurant|Εστιατόριο|φαγητό ταβέρνα</item>
+        <item>fooddrink|Κρασί|ποτό μπαρ</item>
+        <item>drink|Μπίρα|ποτό μπαρ</item>
+        <item>coffee|Καφές|καφετέρια τσάι</item>
+        <item>ic_vue_main_coffee|Ζεστός καφές|καφετέρια τσάι</item>
+        <item>food2|Πίτσα|φαγητό</item>
+        <item>orderfood|Φαγητό σε πακέτο|ντελίβερι παραγγελία</item>
+        <item>orderfood2|Ντελίβερι|παραγγελία μηχανάκι</item>
+        <item>fishfood|Ψάρι|φαγητό</item>
+        <item>ic_vue_main_milk|Γάλα|μωρό</item>
+        <item>ic_vue_main_cake|Τούρτα|γλυκό ζαχαροπλαστείο γενέθλια</item>
+    </string-array>
+    <string-array name="icons_move">
+        <item>Μετακινήσεις</item>
+        <item>vehicle|Αυτοκίνητο|αμάξι</item>
+        <item>ic_vue_transport_car|Αμάξι|αυτοκίνητο</item>
+        <item>ic_vue_transport_gas|Βενζίνη|καύσιμα πρατήριο</item>
+        <item>ic_vue_transport_car_wash|Πλύσιμο αυτοκινήτου|αμάξι</item>
+        <item>transport|Λεωφορείο|εισιτήριο συγκοινωνία</item>
+        <item>ic_vue_transport_bus|Αστικό λεωφορείο|εισιτήριο συγκοινωνία</item>
+        <item>ic_vue_transport_train|Τρένο|μετρό εισιτήριο</item>
+        <item>travel|Αεροπλάνο|ταξίδι διακοπές</item>
+        <item>ic_vue_transport_airplane|Πτήση|ταξίδι αεροπλάνο</item>
+        <item>ic_vue_transport_ship|Πλοίο|καράβι ταξίδι</item>
+        <item>sail|Άγκυρα|σκάφος θάλασσα</item>
+        <item>location|Τοποθεσία|μέρος</item>
+        <item>ic_vue_location_location|Σημείο|τοποθεσία</item>
+        <item>ic_vue_location_map1|Χάρτης|ταξίδι</item>
+        <item>ic_vue_location_map|Χάρτης με δρόμους|ταξίδι</item>
+        <item>ic_vue_location_routing|Διαδρομή|διόδια</item>
+        <item>ic_vue_location_discover|Πυξίδα|ταξίδι</item>
+        <item>ic_vue_location_global|Κόσμος|ταξίδι υδρόγειος ίντερνετ</item>
+        <item>ic_vue_location_global_search|Αναζήτηση στον κόσμο|</item>
+        <item>ic_vue_location_global_edit|Επεξεργασία κόσμου|</item>
+        <item>ic_vue_main_signpost|Πινακίδα|δρόμος</item>
+    </string-array>
+    <string-array name="icons_shop">
+        <item>Αγορές</item>
+        <item>shopping|Σακούλα|ψώνια αγορές</item>
+        <item>ic_vue_shop_bag1|Τσάντα|ψώνια αγορές</item>
+        <item>ic_vue_shop_bag|Καλάθι|ψώνια σούπερ μάρκετ</item>
+        <item>ic_vue_shop_shop|Κατάστημα|μαγαζί</item>
+        <item>ic_vue_shop_barcode|Γραμμωτός κώδικας|προϊόν</item>
+        <item>clothes|Ρούχα|κρεμάστρα ντύσιμο</item>
+        <item>clothes2|Μπλούζα|ρούχα ντύσιμο</item>
+        <item>gift|Δώρο|γιορτή</item>
+        <item>ic_vue_main_gift|Δώρο με φιόγκο|γιορτή</item>
+        <item>diamond|Κόσμημα|διαμάντι δαχτυλίδι</item>
+        <item>label|Ετικέτα|τιμή</item>
+        <item>ic_vue_money_tag|Ετικέτα τιμής|</item>
+        <item>ic_vue_delivery_box|Κουτί|πακέτο</item>
+        <item>ic_vue_delivery_box1|Δέμα|πακέτο</item>
+        <item>ic_vue_delivery_package|Αποστολή δέματος|κούριερ ταχυδρομείο</item>
+        <item>ic_vue_delivery_receive|Παραλαβή δέματος|κούριερ επιστροφή</item>
+        <item>ic_vue_delivery_truck|Μεταφορική|φορτηγό κούριερ</item>
+    </string-array>
+    <string-array name="icons_health">
+        <item>Υγεία και ομορφιά</item>
+        <item>health|Φαρμακείο|υγεία γιατρός</item>
+        <item>farmacy|Χάπι|φάρμακα φαρμακείο</item>
+        <item>doctor|Γιατρός|στηθοσκόπιο υγεία</item>
+        <item>ic_vue_building_hospital|Νοσοκομείο|υγεία γιατρός</item>
+        <item>stats|Παλμός|καρδιογράφημα υγεία</item>
+        <item>dna|DNA|εξετάσεις</item>
+        <item>insurance|Ασφάλεια|ασπίδα</item>
+        <item>hairdresser|Κομμωτήριο|πιστολάκι μαλλιά</item>
+        <item>makeup|Καλλυντικά|κραγιόν ομορφιά</item>
+        <item>ic_vue_main_glass|Γυαλιά|οπτικά</item>
+    </string-array>
+    <string-array name="icons_people">
+        <item>Οικογένεια και φίλοι</item>
+        <item>family|Οικογένεια|γονείς παιδιά</item>
+        <item>relationship|Καρδιά|αγάπη σχέση</item>
+        <item>ic_vue_support_heart|Αγάπη|καρδιά</item>
+        <item>people|Παρέα|άνθρωποι</item>
+        <item>ic_vue_people_2persons|Δύο άτομα|ζευγάρι</item>
+        <item>ic_vue_people_people|Ομάδα|άνθρωποι</item>
+        <item>ic_vue_people_person|Άτομο|εγώ</item>
+        <item>ic_vue_people_person_tag|Κάρτα ατόμου|επαφή</item>
+        <item>ic_vue_people_person_search|Αναζήτηση ατόμου|</item>
+        <item>selfdevelopment|Εγώ|προσωπική ανάπτυξη</item>
+        <item>birthday|Γενέθλια|τούρτα γιορτή</item>
+        <item>pet|Κατοικίδιο|σκύλος γάτα κτηνίατρος</item>
+        <item>ic_vue_main_pet|Πατούσα|σκύλος γάτα κατοικίδιο</item>
+    </string-array>
+    <string-array name="icons_fun">
+        <item>Διασκέδαση και αθλητισμός</item>
+        <item>game|Παιχνίδια|κονσόλα βιντεοπαιχνίδια</item>
+        <item>ic_vue_pc_game|Χειριστήριο|παιχνίδια</item>
+        <item>ic_vue_pc_gameboy|Φορητή κονσόλα|παιχνίδια</item>
+        <item>gambling|Ζάρια|τυχερά παιχνίδια στοίχημα</item>
+        <item>music|Μουσική|ακουστικά</item>
+        <item>ic_vue_media_music|Νότα|μουσική συναυλία</item>
+        <item>ic_vue_pc_headphone|Ακουστικά|μουσική</item>
+        <item>ic_vue_media_microphone|Μικρόφωνο|τραγούδι</item>
+        <item>ic_vue_media_film|Ταινία|σινεμά</item>
+        <item>ic_vue_media_film_play|Σειρές|ταινία συνδρομή</item>
+        <item>ic_vue_media_play|Αναπαραγωγή|βίντεο</item>
+        <item>ic_vue_money_ticket|Εισιτήριο|θέατρο σινεμά συναυλία</item>
+        <item>ic_vue_money_ticket_star|Εκδήλωση|εισιτήριο</item>
+        <item>ic_vue_money_ticket_discount|Κουπόνι|έκπτωση προσφορά</item>
+        <item>sports|Μπάλα|αθλητισμός μπάσκετ</item>
+        <item>fitness|Γυμναστήριο|βάρη αθλητισμός</item>
+        <item>ic_vue_main_sport|Βαράκι|γυμναστήριο αθλητισμός</item>
+        <item>hike|Πεζοπορία|βουνό</item>
+        <item>ic_vue_media_mountains|Βουνά|εκδρομή φύση</item>
+        <item>ic_vue_main_cup|Κύπελλο|νίκη</item>
+        <item>ic_vue_support_medal|Μετάλλιο|βραβείο</item>
+        <item>camera|Φωτογραφική|φωτογραφία</item>
+        <item>ic_vue_media_photocamera|Φωτογραφίες|κάμερα</item>
+        <item>ic_vue_media_camera|Κάμερα|βιντεοκάμερα βίντεο</item>
+        <item>ic_vue_media_image|Εικόνα|φωτογραφία</item>
+        <item>palette|Ζωγραφική|χρώματα παλέτα</item>
+        <item>ic_vue_design_brush|Πινέλο|ζωγραφική</item>
+    </string-array>
+    <string-array name="icons_work">
+        <item>Δουλειά και σχολείο</item>
+        <item>work|Δουλειά|χαρτοφύλακας μισθός</item>
+        <item>ic_vue_edu_briefcase|Τσάντα γραφείου|χαρτοφύλακας δουλειά</item>
+        <item>education|Σπουδές|σχολείο φροντιστήριο</item>
+        <item>ic_vue_edu_graduate_cap|Αποφοίτηση|σπουδές σχολή</item>
+        <item>ic_vue_edu_book|Βιβλίο|διάβασμα σχολείο</item>
+        <item>ic_vue_edu_magazine|Ανοιχτό βιβλίο|περιοδικό διάβασμα</item>
+        <item>ic_vue_edu_note|Σημειώσεις|χαρτί</item>
+        <item>ic_vue_edu_pen|Μολύβι|γραφική ύλη</item>
+        <item>ic_vue_edu_ruler_pen|Γραφική ύλη|μολύβι χάρακας</item>
+        <item>ic_vue_edu_planer|Ατζέντα|πρόγραμμα</item>
+        <item>ic_vue_edu_todo|Λίστα|εκκρεμότητες</item>
+        <item>ic_vue_edu_award|Βραβείο|μετάλλιο</item>
+        <item>ic_vue_edu_bookmark|Σελίδα|σελιδοδείκτης βιβλίο</item>
+        <item>ic_vue_edu_glass|Εργαστήριο|χημεία</item>
+        <item>chemistry|Χημεία|εργαστήριο</item>
+        <item>atom|Επιστήμη|άτομο φυσική</item>
+        <item>ic_vue_edu_telescope|Τηλεσκόπιο|αστέρια</item>
+        <item>document|Έγγραφο|χαρτί</item>
+        <item>calendar|Ημερολόγιο|ημερομηνία</item>
+        <item>ic_vue_main_calendar|Ημέρες|ημερολόγιο</item>
+        <item>ic_vue_main_judge|Δικαστήριο|δικηγόρος νομικά</item>
+        <item>ic_vue_building_courthouse|Δημόσιο|εφορία φόρος δήμος</item>
+        <item>ic_vue_files_folder|Φάκελος|αρχεία</item>
+        <item>ic_vue_files_folder_favorite|Αγαπημένος φάκελος|αρχεία</item>
+        <item>ic_vue_files_folder_cloud|Φάκελος στο cloud|αρχεία</item>
+        <item>ic_vue_main_archive|Κουτί αρχείου|φάκελος</item>
+    </string-array>
+    <string-array name="icons_devices">
+        <item>Κινητό και υπολογιστής</item>
+        <item>ic_vue_pc_phone|Τηλέφωνο|κινητό λογαριασμός</item>
+        <item>ic_vue_pc_phone_call|Κλήση|τηλέφωνο κινητό</item>
+        <item>ic_vue_pc_wifi|Wi-Fi|ίντερνετ</item>
+        <item>ic_vue_pc_monitor|Υπολογιστής|οθόνη</item>
+        <item>ic_vue_pc_watch|Ρολόι χειρός|ώρα</item>
+        <item>ic_vue_pc_printer|Εκτυπωτής|χαρτί</item>
+        <item>ic_vue_pc_speaker|Ηχείο|μουσική</item>
+        <item>ic_vue_pc_cpu|Τσιπ|επεξεργαστής υπολογιστής</item>
+        <item>ic_vue_pc_bluetooth|Bluetooth|</item>
+        <item>ic_vue_pc_setting|Ρυθμίσεις|γρανάζι</item>
+        <item>gears|Γρανάζια|ρυθμίσεις συνεργείο</item>
+        <item>server|Διακομιστής|υπολογιστής</item>
+        <item>programming|Κώδικας|προγραμματισμός</item>
+        <item>ic_vue_dev_code|Σύμβολο κώδικα|προγραμματισμός</item>
+        <item>ic_vue_main_battery_half|Μπαταρία|φόρτιση</item>
+        <item>ic_vue_main_battery_charging|Φόρτιση|μπαταρία ρεύμα</item>
+        <item>ic_vue_media_speaker|Ήχος|ένταση</item>
+        <item>ic_vue_media_voice|Φωνή|ήχος</item>
+        <item>ic_vue_media_setting|Ρυθμιστικά|ρυθμίσεις</item>
+        <item>ic_vue_media_screenmirroring|Οθόνη σε οθόνη|τηλεόραση</item>
+        <item>ic_vue_media_subtitle|Υπότιτλοι|ταινία</item>
+        <item>ic_vue_messages_letter|Email|γράμμα ταχυδρομείο</item>
+        <item>ic_vue_messages_msg|Μήνυμα|συνομιλία</item>
+        <item>ic_vue_messages_msgs|Συζήτηση|μηνύματα</item>
+        <item>ic_vue_messages_msg_text|Μήνυμα με κείμενο|sms</item>
+        <item>ic_vue_messages_msg_favorite|Αγαπημένο μήνυμα|</item>
+        <item>ic_vue_messages_msg_notification|Νέο μήνυμα|ειδοποίηση</item>
+        <item>ic_vue_messages_msg_search|Αναζήτηση μηνύματος|</item>
+        <item>ic_vue_messages_device_msg|Μήνυμα στον υπολογιστή|</item>
+        <item>ic_vue_messages_direct|Εισερχόμενα|email</item>
+        <item>ic_vue_messages_edit|Γράψιμο|μολύβι</item>
+        <item>ic_vue_main_send|Αποστολή|μήνυμα</item>
+        <item>ic_vue_main_share|Κοινή χρήση|μοίρασμα</item>
+    </string-array>
+    <string-array name="icons_nature">
+        <item>Φύση και καιρός</item>
+        <item>trees|Έλατο|χριστούγεννα φύση</item>
+        <item>ic_vue_main_tree|Δεντράκι|έλατο χριστούγεννα φύση</item>
+        <item>plant|Κάκτος|φυτό κήπος</item>
+        <item>leaf|Φύλλο|φυτό κήπος</item>
+        <item>ic_vue_weather_sun|Ήλιος|καλοκαίρι θάλασσα</item>
+        <item>ic_vue_weather_moon|Φεγγάρι|νύχτα ύπνος</item>
+        <item>ic_vue_weather_cloud|Σύννεφο|καιρός</item>
+        <item>ic_vue_weather_wind|Αέρας|κλιματισμός</item>
+        <item>ic_vue_weather_cold|Χιόνι|κρύο χειμώνας</item>
+        <item>ic_vue_weather_flash|Κεραυνός|ρεύμα</item>
+        <item>zeus|Αστραπή|ρεύμα</item>
+    </string-array>
+    <string-array name="icons_signs">
+        <item>Σύμβολα</item>
+        <item>star|Αστέρι|αγαπημένο</item>
+        <item>ic_vue_support_star|Στρογγυλό αστέρι|αγαπημένο</item>
+        <item>crown|Στέμμα|βασιλιάς</item>
+        <item>ic_vue_main_crown|Μεγάλο στέμμα|βασιλιάς</item>
+        <item>rocket|Πύραυλος|στόχος</item>
+        <item>notice|Προσοχή|θαυμαστικό</item>
+        <item>ic_vue_main_notification|Καμπανάκι|ειδοποίηση</item>
+        <item>ic_vue_main_clock|Ρολόι|ώρα</item>
+        <item>ic_vue_main_timer|Κλεψύδρα|χρόνος</item>
+        <item>ic_vue_main_lifebuoy|Σωσίβιο|βοήθεια έκτακτα</item>
+        <item>ic_vue_main_reserve|Σκουφάκι|χειμώνας</item>
+        <item>ic_vue_main_emoji_happy|Χαρά|χαμόγελο</item>
+        <item>ic_vue_main_emoji_normal|Γέλιο|χαμόγελο</item>
+        <item>ic_vue_main_emoji_sad|Λύπη|κλάμα</item>
+        <item>ic_vue_support_smileys|Θέατρο|πρόσωπα</item>
+        <item>ic_vue_support_like|Μου αρέσει|μπράβο</item>
+        <item>ic_vue_support_dislike|Δεν μου αρέσει|</item>
+        <item>ic_vue_support_like_dislike|Γνώμη|</item>
+        <item>ic_vue_security_eye|Μάτι|οφθαλμίατρος</item>
+        <item>fingerprint|Δαχτυλικό αποτύπωμα|</item>
+        <item>ic_vue_security_lock|Ανοιχτό λουκέτο|κλείδωμα</item>
+        <item>ic_vue_security_password|Κωδικός|</item>
+        <item>ic_vue_security_shield|Ασπίδα|ασφάλεια</item>
+        <item>ic_vue_security_shield_security|Ασπίδα με κλειδαριά|ασφάλεια</item>
+        <item>ic_vue_security_shield_person|Ασφάλεια ζωής|ασπίδα</item>
+        <item>ic_vue_security_radar|Σήμα|κεραία</item>
+        <item>ic_vue_location_radar|Ραντάρ|</item>
+        <item>ic_vue_edu_omega|Ωμέγα|ελλάδα</item>
+        <item>ic_vue_design_scissors|Ψαλίδι|κομμωτήριο ραπτική</item>
+        <item>ic_vue_media_scissors|Ψαλίδι σε πλαίσιο|κόψιμο</item>
+        <item>ic_vue_design_magicpen|Μαγικό ραβδί|</item>
+        <item>ic_vue_design_color_swatch|Χρώματα|δειγματολόγιο</item>
+        <item>ic_vue_design_bezier|Καμπύλη|σχέδιο</item>
+        <item>ic_vue_design_tool_pen|Πένα σχεδίου|σχέδιο</item>
+        <item>connect|Σύνδεση|</item>
+        <item>ic_vue_dev_hierarchy|Διακλάδωση|</item>
+        <item>ic_vue_dev_relation|Ομάδα εργασίας|οργανόγραμμα</item>
+        <item>ic_vue_dev_arrow|Αλλαγή πορείας|βέλος</item>
+        <item>ic_vue_dev_data|Δίκτυο|</item>
+        <item>ic_vue_dev_hashtag|Δίεση|</item>
+        <item>ic_vue_type_link|Αλυσίδα|σύνδεσμος</item>
+        <item>ic_vue_type_link2|Κρίκοι|σύνδεσμος</item>
+        <item>ic_vue_type_paperclip|Συνδετήρας|γραφείο</item>
+        <item>ic_vue_type_text|Γράμμα Τ|κείμενο</item>
+        <item>ic_vue_type_translate|Μετάφραση|ξένες γλώσσες</item>
+        <item>ic_vue_type_textalign_left|Κείμενο αριστερά|</item>
+        <item>ic_vue_type_textalign_right|Κείμενο δεξιά|</item>
+        <item>ic_vue_type_textalign_center|Κείμενο στη μέση|</item>
+        <item>ic_vue_type_textalign_justifycenter|Γραμμές|μενού</item>
+    </string-array>
+    <string-array name="icons_brands">
+        <item>Εταιρείες και εφαρμογές</item>
+        <item>ic_vue_brands_triangle|Triangle|</item>
+        <item>ic_vue_brands_trello|Trello|</item>
+        <item>ic_vue_brands_html5|HTML5|</item>
+        <item>ic_vue_brands_spotify|Spotify|</item>
+        <item>ic_vue_brands_bootsrap|Bootstrap|</item>
+        <item>ic_vue_brands_dribbble|Dribbble|</item>
+        <item>ic_vue_brands_google_play|Google Play|</item>
+        <item>ic_vue_brands_dropbox|Dropbox|</item>
+        <item>ic_vue_brands_js|JavaScript|</item>
+        <item>ic_vue_brands_drive|Google Drive|</item>
+        <item>ic_vue_brands_paypal|PayPal|</item>
+        <item>ic_vue_brands_be|Behance|</item>
+        <item>ic_vue_brands_figma|Figma|</item>
+        <item>ic_vue_brands_messenger|Messenger|</item>
+        <item>ic_vue_brands_facebook|Facebook|</item>
+        <item>ic_vue_brands_framer|Framer|</item>
+        <item>ic_vue_brands_whatsapp|WhatsApp|</item>
+        <item>ic_vue_brands_html3|CSS3|</item>
+        <item>ic_vue_brands_zoom|Zoom|</item>
+        <item>ic_vue_brands_ok|Odnoklassniki|</item>
+        <item>ic_vue_brands_twitch|Twitch|</item>
+        <item>ic_vue_brands_youtube|YouTube|</item>
+        <item>ic_vue_brands_apple|Apple|</item>
+        <item>ic_vue_brands_android|Android|</item>
+        <item>ic_vue_brands_slack|Slack|</item>
+        <item>ic_vue_brands_vuesax|Vuesax|</item>
+        <item>ic_vue_brands_blogger|Blogger|</item>
+        <item>ic_vue_brands_photoshop|Photoshop|</item>
+        <item>ic_vue_brands_python|Python|</item>
+        <item>ic_vue_brands_google|Google|</item>
+        <item>ic_vue_brands_xd|Adobe XD|</item>
+        <item>ic_vue_brands_illustrator|Illustrator|</item>
+        <item>ic_vue_brands_xiaomi|Xiaomi|</item>
+        <item>ic_vue_brands_windows|Windows|</item>
+        <item>ic_vue_brands_snapchat|Snapchat|</item>
+        <item>ic_vue_brands_ui8|UI8|</item>
+    </string-array>
+    <string-array name="icons_crypto">
+        <item>Κρυπτονομίσματα</item>
+        <item>ic_vue_crypto_bitcoin|Bitcoin|btc</item>
+        <item>ic_vue_money_card_bitcoin|Κάρτα Bitcoin|κρυπτονόμισμα</item>
+        <item>ic_vue_money_bitcoin_refresh|Ανταλλαγή Bitcoin|κρυπτονόμισμα</item>
+        <item>ic_vue_money_buy_bitcoin|Αγορά Bitcoin|κρυπτονόμισμα</item>
+        <item>ic_vue_money_buy_crypto|Κρυπτό|κρυπτονόμισμα</item>
+        <item>ic_vue_crypto_dent|Dent|</item>
+        <item>ic_vue_crypto_icon|ICON|</item>
+        <item>ic_vue_crypto_decred|Decred|</item>
+        <item>ic_vue_crypto_ocean_protocol|Ocean Protocol|</item>
+        <item>ic_vue_crypto_hedera_hashgraph|Hedera|</item>
+        <item>ic_vue_crypto_binance_usd|Binance USD|</item>
+        <item>ic_vue_crypto_maker|Maker|</item>
+        <item>ic_vue_crypto_xrp|XRP|</item>
+        <item>ic_vue_crypto_harmony|Harmony|</item>
+        <item>ic_vue_crypto_theta|Theta|</item>
+        <item>ic_vue_crypto_celsius_|Celsius|</item>
+        <item>ic_vue_crypto_vibe|Vibe|</item>
+        <item>ic_vue_crypto_augur|Augur|</item>
+        <item>ic_vue_crypto_graph|Graph|</item>
+        <item>ic_vue_crypto_monero|Monero|</item>
+        <item>ic_vue_crypto_aave|Aave|</item>
+        <item>ic_vue_crypto_dai|Dai|</item>
+        <item>ic_vue_crypto_litecoin|Litecoin|</item>
+        <item>ic_vue_crypto_tether|Tether|</item>
+        <item>ic_vue_crypto_thorchain|Thorchain|</item>
+        <item>ic_vue_crypto_nexo|Nexo|</item>
+        <item>ic_vue_crypto_chainlink|Chainlink|</item>
+        <item>ic_vue_crypto_ethereum_classic|Ethereum Classic|</item>
+        <item>ic_vue_crypto_usd_coin|USD Coin|</item>
+        <item>ic_vue_crypto_nem|NEM|</item>
+        <item>ic_vue_crypto_eos|EOS|</item>
+        <item>ic_vue_crypto_emercoin|Emercoin|</item>
+        <item>ic_vue_crypto_dash|Dash|</item>
+        <item>ic_vue_crypto_ontology|Ontology|</item>
+        <item>ic_vue_crypto_ftx_token|FTX Token|</item>
+        <item>ic_vue_crypto_educare|Educare|</item>
+        <item>ic_vue_crypto_solana|Solana|</item>
+        <item>ic_vue_crypto_ethereum|Ethereum|</item>
+        <item>ic_vue_crypto_velas|Velas|</item>
+        <item>ic_vue_crypto_hex|HEX|</item>
+        <item>ic_vue_crypto_polkadot|Polkadot|</item>
+        <item>ic_vue_crypto_huobi_token|Huobi Token|</item>
+        <item>ic_vue_crypto_polyswarm|Polyswarm|</item>
+        <item>ic_vue_crypto_ankr|Ankr|</item>
+        <item>ic_vue_crypto_enjin_coin|Enjin Coin|</item>
+        <item>ic_vue_crypto_polygon|Polygon|</item>
+        <item>ic_vue_crypto_wing|Wing|</item>
+        <item>ic_vue_crypto_nebulas|Nebulas|</item>
+        <item>ic_vue_crypto_iost|IOST|</item>
+        <item>ic_vue_crypto_binance_coin|Binance Coin|</item>
+        <item>ic_vue_crypto_kyber_network|Kyber Network|</item>
+        <item>ic_vue_crypto_trontron|TRON|</item>
+        <item>ic_vue_crypto_stellar|Stellar|</item>
+        <item>ic_vue_crypto_avalanche|Avalanche|</item>
+        <item>ic_vue_crypto_wanchain|Wanchain|</item>
+        <item>ic_vue_crypto_cardano|Cardano|</item>
+        <item>ic_vue_crypto_okb|OKB|</item>
+        <item>ic_vue_crypto_stacks|Stacks|</item>
+        <item>ic_vue_crypto_siacoin|Siacoin|</item>
+        <item>ic_vue_crypto_autonio|Autonio|</item>
+        <item>ic_vue_crypto_civic|Civic|</item>
+        <item>ic_vue_crypto_zel|Zel|</item>
+        <item>ic_vue_crypto_quant|Quant|</item>
+        <item>ic_vue_crypto_tenx|TenX|</item>
+        <item>ic_vue_crypto_celo|Celo|</item>
+    </string-array>
+</resources>

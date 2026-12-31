@@ -1,6 +1,5 @@
 package com.spgrvl.kissos.wallet.domain.action.settings
 
-import com.spgrvl.kissos.base.legacy.Theme
 import com.spgrvl.kissos.data.db.dao.read.SettingsDao
 import com.spgrvl.kissos.frp.action.FPAction
 import com.spgrvl.kissos.frp.then
@@ -14,17 +13,6 @@ class SettingsAct @Inject constructor(
     override suspend fun Unit.compose(): suspend () -> Settings = suspend {
         io { settingsDao.findFirst() }
     } then { it.toLegacyDomain() }
-
-    suspend fun getSettingsWithNextTheme(): Settings {
-        val currentSettings = this(Unit)
-        val newTheme = when (currentSettings.theme) {
-            Theme.LIGHT -> Theme.DARK
-            Theme.DARK -> Theme.AMOLED_DARK
-            Theme.AMOLED_DARK -> Theme.AUTO
-            Theme.AUTO -> Theme.LIGHT
-        }
-        return currentSettings.copy(theme = newTheme)
-    }
 
     suspend fun getSettings(): Settings = this(Unit)
 }

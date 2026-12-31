@@ -18,10 +18,11 @@ import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** A bank app whose notifications the user lets Kissos read. */
+/** A bank app whose notifications the user lets Kissos read, or a card whose emails it reads ([EmailCard]). */
 @Suppress("DataClassDefaultValues")
 @Serializable
 data class BankApp(
+    /** For a card read from emails, its [EmailCard.id]. */
     @SerialName("packageName")
     val packageName: String,
     /** The account its payments go to; the user picks one when adding a payment if it's null. */
@@ -33,9 +34,16 @@ data class BankApp(
     /** When the user picked it, in epoch millis: its notifications from before aren't read. */
     @SerialName("addedAt")
     val addedAt: Long = 0,
+    /** For a card read from emails, the package of the email app that shows them. */
+    @SerialName("emailApp")
+    val emailApp: String? = null,
 ) {
     val account: UUID? get() = accountId?.let { runCatching { UUID.fromString(it) }.getOrNull() }
 }
+
+/** An email app's notifications, read only when they're from the card's sender, and since [readFrom] (epoch millis). */
+@Suppress("DataClassTypedIDs")
+data class EmailSource(val emailApp: String, val cardId: String, val readFrom: Long)
 
 /**
  * Bank notification settings. Backups keep only [apps] (BackupDataUseCase reads its key directly), and restore
@@ -59,9 +67,23 @@ class BankNotificationPrefs @Inject constructor(
         .map { prefs ->
             if (prefs[ENABLED] == true) {
                 val enabledAt = prefs[ENABLED_AT] ?: 0
-                decode(prefs[APPS]).associate { it.packageName to maxOf(it.addedAt, enabledAt) }
+                decode(prefs[APPS])
+                    .filterNot { EmailCards.isEmailCard(it.packageName) }
+                    .associate { it.packageName to maxOf(it.addedAt, enabledAt) }
             } else {
                 emptyMap()
+            }
+        }
+        .distinctUntilChanged()
+
+    /** The cards to look for in an email app's notifications. None while the feature is off. */
+    val emailSources: Flow<List<EmailSource>> = dataStore.data
+        .map { prefs ->
+            val enabledAt = prefs[ENABLED_AT] ?: 0
+            decode(prefs[APPS]).takeIf { prefs[ENABLED] == true }.orEmpty().mapNotNull { card ->
+                card.emailApp
+                    ?.takeIf { EmailCards.isEmailCard(card.packageName) }
+                    ?.let { EmailSource(it, card.packageName, maxOf(card.addedAt, enabledAt)) }
             }
         }
         .distinctUntilChanged()
@@ -96,6 +118,8 @@ class BankNotificationPrefs @Inject constructor(
 
     private fun decode(value: String?): List<BankApp> = try {
         value?.let { json.decodeFromString<List<BankApp>>(it) }.orEmpty()
+            // Picked as a bank app before Kissos read emails: all its emails would be read
+            .filterNot { it.packageName in EmailApps.packages }
     } catch (e: SerializationException) {
         emptyList()
     } catch (e: IllegalArgumentException) {

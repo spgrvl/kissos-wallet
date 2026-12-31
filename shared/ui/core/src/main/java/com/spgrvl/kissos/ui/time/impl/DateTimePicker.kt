@@ -16,6 +16,15 @@ interface DateTimePicker {
         onDatePick: (LocalDate) -> Unit
     )
 
+    /** @param upcoming offers tomorrow, not yesterday */
+    fun pickDay(
+        initialDay: LocalDate?,
+        min: LocalDate? = null,
+        max: LocalDate? = null,
+        upcoming: Boolean = false,
+        onDayPick: (LocalDate) -> Unit
+    )
+
     fun pickTime(
         initialTime: LocalTime?,
         onTimePick: (LocalTime) -> Unit

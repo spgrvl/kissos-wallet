@@ -12,8 +12,17 @@ import javax.inject.Singleton
 @Stable
 @Singleton
 class Navigation @Inject constructor() {
-  var currentScreen: Screen? by mutableStateOf(null)
-    private set
+  /** A visit to a [screen]. Going back to it is the same visit; opening the screen again is a new one. */
+  private class Visit(val screen: Screen, val id: UUID = UUID.randomUUID())
+
+  private var current: Visit? by mutableStateOf(null)
+
+  val currentScreen: Screen?
+    get() = current?.screen
+
+  /** Tells visits to the same screen apart. */
+  val currentVisitId: UUID?
+    get() = current?.id
 
   @Deprecated("Legacy code. Don't use it, please.")
   val modalBackHandling: Stack<ModalBackHandler> = Stack()
@@ -21,9 +30,10 @@ class Navigation @Inject constructor() {
   @Deprecated("Legacy code. Use Compose `BackHandler {}` instead.")
   val onBackPressed: MutableMap<Screen, () -> Boolean> = mutableMapOf()
 
-  private val backStack: Stack<Screen> = Stack()
-  var lastScreen: Screen? = null
-    private set
+  private val backStack: Stack<Visit> = Stack()
+  private var last: Visit? = null
+  val lastScreen: Screen?
+    get() = last?.screen
 
   @Deprecated("Legacy code. Don't use it, please.")
   data class ModalBackHandler(
@@ -41,10 +51,8 @@ class Navigation @Inject constructor() {
   }
 
   fun navigateTo(screen: Screen) {
-    if (lastScreen != null) {
-      backStack.push(lastScreen)
-    }
-    switchScreen(screen)
+    last?.let(backStack::push)
+    switchTo(Visit(screen))
   }
 
   fun backStackEmpty() = backStack.empty()
@@ -64,21 +72,24 @@ class Navigation @Inject constructor() {
 
   fun back(): Boolean {
     if (!backStack.empty()) {
-      switchScreen(backStack.pop())
+      switchTo(backStack.pop())
       return true
     }
     return false
   }
 
-  private fun switchScreen(screen: Screen) {
-    this.currentScreen = screen
-    lastScreen = screen
+  /** Whether the user can still go back to it. */
+  fun isInBackStack(visitId: UUID): Boolean = backStack.any { it.id == visitId }
+
+  private fun switchTo(visit: Visit) {
+    current = visit
+    last = visit
   }
 
   fun resetBackStack() {
     while (!backStackEmpty()) {
       popBackStack()
     }
-    lastScreen = null
+    last = null
   }
 }

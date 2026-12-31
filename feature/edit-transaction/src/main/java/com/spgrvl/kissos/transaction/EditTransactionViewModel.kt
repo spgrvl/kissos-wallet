@@ -14,7 +14,6 @@ import androidx.lifecycle.viewModelScope
 import com.spgrvl.kissos.base.Toaster
 import com.spgrvl.kissos.base.legacy.SharedPrefs
 import com.spgrvl.kissos.base.legacy.Transaction
-import com.spgrvl.kissos.base.legacy.refreshWidget
 import com.spgrvl.kissos.base.model.TransactionType
 import com.spgrvl.kissos.base.time.TimeConverter
 import com.spgrvl.kissos.base.time.TimeProvider
@@ -33,6 +32,7 @@ import com.spgrvl.kissos.data.model.ReceiptStatus
 import com.spgrvl.kissos.data.model.Tag
 import com.spgrvl.kissos.data.model.TagId
 import com.spgrvl.kissos.data.model.TransactionId
+import com.spgrvl.kissos.data.model.primitive.AssetCode
 import com.spgrvl.kissos.data.model.primitive.AssociationId
 import com.spgrvl.kissos.data.model.primitive.NotBlankTrimmedString
 import com.spgrvl.kissos.data.receipt.AadeDataSource
@@ -53,13 +53,16 @@ import com.spgrvl.kissos.domain.banknotification.DetectedPayments
 import com.spgrvl.kissos.domain.banknotification.SamePurchase
 import com.spgrvl.kissos.domain.banknotification.SupportedBankApps
 import com.spgrvl.kissos.domain.banknotification.summary
+import com.spgrvl.kissos.domain.category.FrequentCategories
 import com.spgrvl.kissos.domain.features.Features
 import com.spgrvl.kissos.domain.receipt.ReceiptLookupScheduler
+import com.spgrvl.kissos.domain.usecase.exchange.SyncExchangeRatesUseCase
 import com.spgrvl.kissos.legacy.data.EditTransactionDisplayLoan
 import com.spgrvl.kissos.legacy.datamodel.Account
 import com.spgrvl.kissos.legacy.datamodel.temp.toDomain
 import com.spgrvl.kissos.legacy.domain.deprecated.logic.AccountCreator
 import com.spgrvl.kissos.legacy.utils.computationThread
+import com.spgrvl.kissos.legacy.utils.forSearch
 import com.spgrvl.kissos.legacy.utils.ioThread
 import com.spgrvl.kissos.legacy.utils.toLowerCaseLocal
 import com.spgrvl.kissos.legacy.utils.uiThread
@@ -81,20 +84,20 @@ import com.spgrvl.kissos.wallet.domain.deprecated.logic.currency.ExchangeRatesLo
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.loantrasactions.LoanTransactionsLogic
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.model.CreateCategoryData
-import com.spgrvl.kissos.widget.balance.WalletBalanceWidgetReceiver
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.text.NumberFormat
@@ -117,6 +120,7 @@ class EditTransactionViewModel @Inject constructor(
     private val nav: Navigation,
     private val sharedPrefs: SharedPrefs,
     private val exchangeRatesLogic: ExchangeRatesLogic,
+    private val syncExchangeRates: SyncExchangeRatesUseCase,
     private val categoryCreator: CategoryCreator,
     private val accountCreator: AccountCreator,
     private val plannedPaymentsLogic: PlannedPaymentsLogic,
@@ -131,6 +135,7 @@ class EditTransactionViewModel @Inject constructor(
     private val tagRepository: TagRepository,
     private val tagMapper: TagMapper,
     private val features: Features,
+    private val frequentCategoriesUseCase: FrequentCategories,
     private val timeConverter: TimeConverter,
     private val timeProvider: TimeProvider,
     private val dateTimePicker: DateTimePicker,
@@ -145,7 +150,6 @@ class EditTransactionViewModel @Inject constructor(
 ) : ComposeViewModel<EditTransactionViewState, EditTransactionViewEvent>() {
 
     private var transactionType by mutableStateOf(TransactionType.EXPENSE)
-    private var initialTitle by mutableStateOf<String?>(null)
     private var titleSuggestions by mutableStateOf(persistentSetOf<String>())
     private var currency by mutableStateOf("")
     private var description by mutableStateOf<String?>(null)
@@ -154,6 +158,7 @@ class EditTransactionViewModel @Inject constructor(
     private var accounts by mutableStateOf<ImmutableList<Account>>(persistentListOf())
     private var categories by mutableStateOf<ImmutableList<Category>>(persistentListOf())
     private var tags by mutableStateOf<ImmutableList<Tag>>(persistentListOf())
+    private var tagUses by mutableStateOf<ImmutableMap<TagId, Int>>(persistentMapOf())
     private var transactionAssociatedTags by mutableStateOf<ImmutableList<TagId>>(persistentListOf())
     private var account by mutableStateOf<Account?>(null)
     private var toAccount by mutableStateOf<Account?>(null)
@@ -182,10 +187,8 @@ class EditTransactionViewModel @Inject constructor(
     // Used for optimising in updating all loan/loanRecords
     private var accountsChanged = false
 
-    private var title: String? = null
+    private var title by mutableStateOf<String?>(null)
     private lateinit var baseUserCurrency: String
-    private var tagSearchJob: Job? = null
-    private val tagSearchDebounceTimeInMills: Long = 500
 
     // Receipt scanning
     private var receipt by mutableStateOf<Receipt?>(null)
@@ -196,6 +199,9 @@ class EditTransactionViewModel @Inject constructor(
     private var receiptSteps by mutableStateOf<List<ReceiptStep>>(emptyList())
     private var receiptStep by mutableStateOf<ReceiptStep?>(null)
     private var receiptDialog by mutableStateOf<ReceiptDialog?>(null)
+    private var ready by mutableStateOf(false)
+    private var frequentCategories by mutableStateOf<ImmutableList<Category>>(persistentListOf())
+    private var loadingJob: Job? = null
     private var receiptLookupJob: Job? = null
     private var pendingScanText: String? = null
 
@@ -219,17 +225,16 @@ class EditTransactionViewModel @Inject constructor(
      * actions (such as opening the receipt scanner) don't run again.
      */
     fun onScreenShown(screen: EditTransactionScreen): Boolean {
-        if (screen === shownScreen) {
-            // The title field is filled from the initial title, so it shows what was typed
-            initialTitle = title
-            return false
-        }
+        if (screen === shownScreen) return false
         shownScreen = screen
+        ready = false
         return true
     }
 
     fun start(screen: EditTransactionScreen) {
-        viewModelScope.launch {
+        // Another one may still be loading, e.g. when two receipts are opened one after the other
+        loadingJob?.cancel()
+        loadingJob = viewModelScope.launch {
             editMode = screen.initialTransactionId != null
 
             baseUserCurrency = baseCurrency()
@@ -265,6 +270,8 @@ class EditTransactionViewModel @Inject constructor(
                 tagRepository.findByAssociatedId(AssociationId(loadedTransaction().id)).map(Tag::id)
                     .toImmutableList()
             display(loadedTransaction!!)
+            loadFrequentCategories()
+            ready = true
 
             if (editMode) {
                 receipt = receiptRepository.findByTransactionId(TransactionId(loadedTransaction().id))
@@ -301,7 +308,7 @@ class EditTransactionViewModel @Inject constructor(
     override fun uiState(): EditTransactionViewState {
         return EditTransactionViewState(
             transactionType = getTransactionType(),
-            initialTitle = getInitialTitle(),
+            title = title,
             titleSuggestions = getTitleSuggestions(),
             currency = getCurrency(),
             description = getDescription(),
@@ -318,34 +325,22 @@ class EditTransactionViewModel @Inject constructor(
             backgroundProcessingStarted = getBackgroundProcessingStarted(),
             customExchangeRateState = getCustomExchangeRateState(),
             tags = getTags(),
+            tagUses = tagUses,
             transactionAssociatedTags = getTransactionAssociatedTags(),
-            receiptCaption = getReceiptCaption(),
+            receiptNote = getReceiptNote(),
             originCaption = getOriginCaption(),
-            receiptProgress = getReceiptProgress(),
             receiptDialog = getReceiptDialog(),
+            ready = ready,
+            frequentCategories = frequentCategories,
+            standardKeypad = features.standardKeypadLayout.asEnabledState(),
         )
     }
 
     @Composable
-    private fun getReceiptCaption(): ReceiptCaption? {
-        return receiptCaption()
-    }
+    private fun getReceiptNote(): ReceiptNote? = receiptNote()
 
     @Composable
     private fun getOriginCaption(): String? = origin?.let { context.getString(R.string.bank_notification_origin, it) }
-
-    @Composable
-    private fun getReceiptProgress(): ReceiptProgress? {
-        val current = receiptSteps.indexOf(receiptStep)
-        return if (current < 0) {
-            null
-        } else {
-            ReceiptProgress(
-                steps = receiptSteps.map { context.getString(it.label) }.toImmutableList(),
-                current = current,
-            )
-        }
-    }
 
     @Composable
     private fun getReceiptDialog(): ReceiptDialog? {
@@ -355,11 +350,6 @@ class EditTransactionViewModel @Inject constructor(
     @Composable
     private fun getTransactionType(): TransactionType {
         return transactionType
-    }
-
-    @Composable
-    private fun getInitialTitle(): String? {
-        return initialTitle
     }
 
     @Composable
@@ -477,6 +467,7 @@ class EditTransactionViewModel @Inject constructor(
             is EditTransactionViewEvent.Save -> save(event.closeScreen)
             is EditTransactionViewEvent.SetHasChanges -> setHasChanges(event.hasChangesValue)
             is EditTransactionViewEvent.UpdateExchangeRate -> updateExchangeRate(event.exRate)
+            EditTransactionViewEvent.FindRate -> findRate()
             is EditTransactionViewEvent.TagEvent -> handleTagEvent(event)
             is EditTransactionViewEvent.ReceiptEvent -> handleReceiptEvent(event)
         }
@@ -493,6 +484,7 @@ class EditTransactionViewModel @Inject constructor(
                 toaster.show(R.string.scanner_unavailable)
             }
 
+            EditTransactionViewEvent.ReceiptEvent.StopReading -> stopReadingReceipt()
             EditTransactionViewEvent.ReceiptEvent.DismissDialog -> {
                 receiptDialog = null
                 saveAfterAnswer = null
@@ -529,6 +521,7 @@ class EditTransactionViewModel @Inject constructor(
                     if (event.category != category?.id) {
                         onCategoryChanged(categories.find { it.id == event.category })
                     }
+                    if (event.account != null && event.account.id != account?.id) onAccountChanged(event.account)
                 }
                 save(closeScreen = true)
             }
@@ -540,7 +533,6 @@ class EditTransactionViewModel @Inject constructor(
             is EditTransactionViewEvent.TagEvent.SaveTag -> onTagSaved(event.name)
             is EditTransactionViewEvent.TagEvent.OnTagSelect -> associateTagToTransaction(event.selectedTag)
             is EditTransactionViewEvent.TagEvent.OnTagDeSelect -> removeTagAssociation(event.selectedTag)
-            is EditTransactionViewEvent.TagEvent.OnTagSearch -> searchTag(event.query)
             is EditTransactionViewEvent.TagEvent.OnTagDelete -> deleteTag(event.selectedTag)
             is EditTransactionViewEvent.TagEvent.OnTagEdit -> updateTagInformation(event.newTag)
         }
@@ -575,7 +567,6 @@ class EditTransactionViewModel @Inject constructor(
         this.title = transaction.title
 
         transactionType = transaction.type
-        initialTitle = transaction.title
         dateTime = transaction.dateTime
         description = transaction.description
         dueDate = transaction.dueDate
@@ -824,6 +815,7 @@ class EditTransactionViewModel @Inject constructor(
                     .copy(
                         id = id,
                         dateTime = timeProvider.utcNow(),
+                        isStartingAmount = false,
                     )
                     .toDomain(transactionMapper)
                     ?.let {
@@ -833,8 +825,6 @@ class EditTransactionViewModel @Inject constructor(
                 tagRepository.findByIds(transactionAssociatedTags).forEach {
                     associateTagToTransaction(it, id)
                 }
-
-                refreshWidget(WalletBalanceWidgetReceiver::class.java)
             }
 
             closeScreen()
@@ -845,6 +835,7 @@ class EditTransactionViewModel @Inject constructor(
         viewModelScope.launch {
             categoryCreator.createCategory(data) {
                 categories = sortCategories()
+                loadFrequentCategories()
 
                 // Select the newly created category
                 onCategoryChanged(it)
@@ -905,10 +896,7 @@ class EditTransactionViewModel @Inject constructor(
             }
             if (shouldAskToRememberMerchant()) {
                 receiptDialog = ReceiptDialog.RememberMerchant(
-                    merchantName = receipt?.merchantName
-                        ?: receipt?.merchantAfm?.let { "ΑΦΜ ${it.value}" }.orEmpty(),
                     suggestedName = title?.takeIf { it.isNotBlank() } ?: receipt?.merchantName.orEmpty(),
-                    category = category?.id,
                 )
                 return@launch
             }
@@ -968,8 +956,6 @@ class EditTransactionViewModel @Inject constructor(
                 }
                 saveDetectedPayment()
                 waitingPayments.refresh()
-
-                refreshWidget(WalletBalanceWidgetReceiver::class.java)
             }
 
             if (closeScreen) {
@@ -1012,11 +998,7 @@ class EditTransactionViewModel @Inject constructor(
             return false
         }
 
-        if (amount == 0.0) {
-            return false
-        }
-
-        return true
+        return amount != 0.0 && !customExchangeRateState.isMissing
     }
 
     private fun hasNotChosenAccountToTransfer(): Boolean {
@@ -1043,7 +1025,6 @@ class EditTransactionViewModel @Inject constructor(
         detectedPayment = null
         origin = null
 
-        initialTitle = null
         description = null
         dueDate = null
         category = null
@@ -1053,8 +1034,18 @@ class EditTransactionViewModel @Inject constructor(
     private fun loadedTransaction() = loadedTransaction ?: error("Loaded transaction is null")
 
     private fun updateExchangeRate(exRate: Double?) {
+        // Nothing would arrive
+        if (exRate != null && exRate <= 0) return
         viewModelScope.launch {
             updateCustomExchangeRateState(exchangeRate = exRate, resetRate = exRate == null)
+        }
+    }
+
+    private fun findRate() {
+        viewModelScope.launch {
+            AssetCode.from(baseUserCurrency).onRight { syncExchangeRates.sync(it) }
+            // It may have been typed meanwhile
+            if (customExchangeRateState.isMissing) updateCustomExchangeRateState()
         }
     }
 
@@ -1077,21 +1068,18 @@ class EditTransactionViewModel @Inject constructor(
                 return@computationThread
             }
 
-            val exRate = exchangeRate
-                ?: if (isCustomExchangeRateCurrencyCodeMatchingWithSourceAndDestinationAccountCurrencyCode(
+            val keepsRate = !resetRate && !customExchangeRateState.isMissing &&
+                    isCustomExchangeRateCurrencyCodeMatchingWithSourceAndDestinationAccountCurrencyCode(
                         toAccCurrencyCode = toAccCurrencyCode,
                         fromAccCurrencyCode = fromAccCurrencyCode
-                    ) && !resetRate
-                ) {
-                    customExchangeRateState.exchangeRate
-                } else {
-                    exchangeRatesLogic.convertAmount(
-                        baseCurrency = baseUserCurrency,
-                        amount = 1.0,
-                        fromCurrency = fromAccCurrencyCode,
-                        toCurrency = toAccCurrencyCode
                     )
-                }
+            val knownRate = exchangeRate ?: customExchangeRateState.exchangeRate.takeIf { keepsRate }
+            val exRate = knownRate ?: exchangeRatesLogic.convertAmount(
+                baseCurrency = baseUserCurrency,
+                amount = 1.0,
+                fromCurrency = fromAccCurrencyCode,
+                toCurrency = toAccCurrencyCode
+            )
 
             val amount = amt ?: amount
 
@@ -1100,7 +1088,9 @@ class EditTransactionViewModel @Inject constructor(
                 toCurrencyCode = toAccCurrencyCode,
                 fromCurrencyCode = fromAccCurrencyCode,
                 exchangeRate = exRate,
-                convertedAmount = exRate * amount
+                convertedAmount = exRate * amount,
+                isMissing = knownRate == null &&
+                        exchangeRatesLogic.lacksRate(baseUserCurrency, fromAccCurrencyCode, toAccCurrencyCode)
             )
 
             customExchangeRateState = customTransferExchangeRateState
@@ -1127,16 +1117,20 @@ class EditTransactionViewModel @Inject constructor(
         }
     }
 
-    private suspend fun getAllTags(): ImmutableList<Tag> =
-        tagRepository.findAll().toImmutableList()
+    private suspend fun getAllTags(): ImmutableList<Tag> {
+        tagUses = tagRepository.countUses().toImmutableMap()
+        return tagRepository.findAll().toImmutableList()
+    }
 
+    /** A new tag goes on this transaction at once: that's why it was added. */
     private fun onTagSaved(name: String) {
         viewModelScope.launch(Dispatchers.IO) {
             NotBlankTrimmedString.from(name.toLowerCaseLocal())
-                .onRight {
-                    val tag = with(tagMapper) { createNewTag(name = it) }
-                    tagRepository.save(tag)
+                .onRight { newName ->
+                    val tag = tags.find { it.name.value.forSearch() == newName.value.forSearch() }
+                        ?: with(tagMapper) { createNewTag(name = newName) }.also { tagRepository.save(it) }
                     this@EditTransactionViewModel.tags = getAllTags()
+                    associateTagToTransaction(tag)
                 }
 
             saveIfEditMode()
@@ -1149,6 +1143,7 @@ class EditTransactionViewModel @Inject constructor(
             tagRepository.associateTagToEntity(associatedId, selectedTag.id)
             transactionAssociatedTags =
                 tagRepository.findByAssociatedId(associatedId).map(Tag::id).toImmutableList()
+            tagUses = tagRepository.countUses().toImmutableMap()
         }
     }
 
@@ -1158,6 +1153,7 @@ class EditTransactionViewModel @Inject constructor(
             tagRepository.associateTagToEntity(associatedId, selectedTag.id)
             transactionAssociatedTags =
                 tagRepository.findByAssociatedId(associatedId).map(Tag::id).toImmutableList()
+            tagUses = tagRepository.countUses().toImmutableMap()
         }
     }
 
@@ -1167,37 +1163,22 @@ class EditTransactionViewModel @Inject constructor(
             tagRepository.removeTagAssociation(associatedId, selectedTag.id)
             transactionAssociatedTags =
                 tagRepository.findByAssociatedId(associatedId).map(Tag::id).toImmutableList()
-        }
-    }
-
-    private fun searchTag(query: String) {
-        viewModelScope.launch(Dispatchers.IO) {
-            tagSearchJob?.cancelAndJoin()
-            delay(tagSearchDebounceTimeInMills) // Debounce effect
-            tagSearchJob = launch(Dispatchers.IO) {
-                NotBlankTrimmedString.from(query.toLowerCaseLocal())
-                    .onRight {
-                        tags =
-                            tagRepository.findByText(text = it.value).toImmutableList()
-                    }
-                    .onLeft {
-                        tags = tagRepository.findAll().toImmutableList()
-                    }
-            }
+            tagUses = tagRepository.countUses().toImmutableMap()
         }
     }
 
     private fun deleteTag(selectedTag: Tag) {
         viewModelScope.launch(Dispatchers.IO) {
             tagRepository.deleteById(selectedTag.id)
-            tags = tagRepository.findAll().toImmutableList()
+            transactionAssociatedTags = transactionAssociatedTags.filter { it != selectedTag.id }.toImmutableList()
+            tags = getAllTags()
         }
     }
 
     private fun updateTagInformation(newTag: Tag) {
         viewModelScope.launch(Dispatchers.IO) {
             tagRepository.save(newTag)
-            tags = tagRepository.findAll().toImmutableList()
+            tags = getAllTags()
         }
     }
 
@@ -1207,6 +1188,13 @@ class EditTransactionViewModel @Inject constructor(
             categories.sortedBy { it.name.value }.toImmutableList()
         } else {
             categories.toImmutableList()
+        }
+    }
+
+    /** Only needed on the page for a new expense or income. */
+    private suspend fun loadFrequentCategories() {
+        if (!editMode && transactionType != TransactionType.TRANSFER) {
+            frequentCategories = frequentCategoriesUseCase.sort(categories, transactionType).toImmutableList()
         }
     }
 
@@ -1220,6 +1208,8 @@ class EditTransactionViewModel @Inject constructor(
             pendingScanText = qrText
             return
         }
+        // What the last scan ended with, if there was one
+        receiptLookup = ReceiptLookupState.DONE
         viewModelScope.launch {
             when (val code = ReceiptCode.parse(qrText)) {
                 null -> receiptDialog = ReceiptDialog.NotAadeReceipt(qrText)
@@ -1233,10 +1223,23 @@ class EditTransactionViewModel @Inject constructor(
         val existing = receiptRepository.findBySig(code.key)
         if (existing != null && existing.isOfAnotherTransaction()) {
             showReceiptSteps()
-            receiptDialog = ReceiptDialog.Duplicate(existing.transactionId)
+            receiptDialog = alreadyScanned(existing.transactionId)
         } else {
+            useEuroAccount()
             applyScannedReceipt(code)
         }
+    }
+
+    /** Receipts are in euros: if the last expense was in another currency, the last account with euros is used. */
+    private suspend fun useEuroAccount() {
+        if (editMode || detectedPayment != null || EditedField.ACCOUNT in editedFields) return
+        fun Account.isInEuros() = (currency ?: baseUserCurrency) == EUR
+        if (account?.isInEuros() == true) return
+        accounts.filter { it.isInEuros() }
+            .maxByOrNull { euros ->
+                transactionRepo.findAllExpenseByAccount(AccountId(euros.id)).maxOfOrNull { it.time } ?: Instant.EPOCH
+            }
+            ?.let { setAccountFromReceipt(it) }
     }
 
     private fun Receipt.isOfAnotherTransaction(): Boolean = transactionId.value != loadedTransaction().id
@@ -1323,10 +1326,11 @@ class EditTransactionViewModel @Inject constructor(
             same is SamePurchase.Saved -> ReceiptDialog.MaybeSame(same, describe(same.expense))
             same is SamePurchase.Announced -> ReceiptDialog.MaybeSame(
                 same = same,
-                summary = listOf(
-                    formatEuros(BigDecimal.valueOf(same.payment.amount)),
-                    same.summary(AppLanguage.localized(context)),
-                ).joinToString(" · "),
+                summary = PurchaseSummary(
+                    name = same.payee ?: context.getString(R.string.expense),
+                    detail = same.copy(payee = null).summary(AppLanguage.localized(context)),
+                    amount = formatEuros(BigDecimal.valueOf(same.payment.amount)),
+                ),
             )
 
             else -> null
@@ -1394,17 +1398,26 @@ class EditTransactionViewModel @Inject constructor(
         save(closeScreen = close)
     }
 
-    /** E.g. "Praktiker · 15,40 € · Bank · 2 Dec, 20:28". */
-    private suspend fun describe(expense: Expense): String = listOfNotNull(
-        expense.title?.value ?: expense.category?.let { categoryRepository.findById(it) }?.name?.value,
-        formatEuros(BigDecimal.valueOf(expense.value.amount.value)),
-        accounts.find { it.id == expense.account.value }?.name,
-        DateUtils.formatDateTime(
-            context,
-            expense.time.toEpochMilli(),
-            DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_SHOW_TIME,
-        ),
-    ).joinToString(" · ")
+    private suspend fun describe(expense: Expense): PurchaseSummary {
+        val category = expense.category?.let { categoryRepository.findById(it) }?.name?.value
+        return PurchaseSummary(
+            name = expense.title?.value ?: category ?: context.getString(R.string.expense),
+            detail = listOfNotNull(
+                DateUtils.formatDateTime(
+                    context,
+                    expense.time.toEpochMilli(),
+                    DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_SHOW_TIME,
+                ),
+                accounts.find { it.id == expense.account.value }?.name,
+            ).joinToString(" · "),
+            amount = formatEuros(BigDecimal.valueOf(expense.value.amount.value)),
+        )
+    }
+
+    private suspend fun alreadyScanned(id: TransactionId): ReceiptDialog.Duplicate = ReceiptDialog.Duplicate(
+        transaction = id,
+        summary = (transactionRepo.findById(id) as? Expense)?.let { describe(it) },
+    )
 
     /** Saves the scanned receipt with an expense added before, e.g. from the bank's notification, and opens it. */
     private suspend fun attachReceipt(target: TransactionId) {
@@ -1428,7 +1441,7 @@ class EditTransactionViewModel @Inject constructor(
         val sameDocument = updated.mark?.let { receiptRepository.findByMark(it) }
         if (sameDocument != null && sameDocument.isOfAnotherTransaction()) {
             receipt = null
-            receiptDialog = ReceiptDialog.Duplicate(sameDocument.transactionId)
+            receiptDialog = alreadyScanned(sameDocument.transactionId)
             return
         }
         receipt = updated
@@ -1467,7 +1480,6 @@ class EditTransactionViewModel @Inject constructor(
     private fun setTitleFromReceipt(newTitle: String) {
         loadedTransaction = loadedTransaction().copy(title = newTitle)
         title = newTitle
-        initialTitle = newTitle
     }
 
     private fun setCategoryFromReceipt(newCategory: Category) {
@@ -1524,44 +1536,69 @@ class EditTransactionViewModel @Inject constructor(
         )
     }
 
-    private fun receiptCaption(): ReceiptCaption? = when {
-        // The steps show instead
-        receiptStep != null -> null
-        receiptLookup == ReceiptLookupState.PROVIDER_FAILED ->
-            warning(context.getString(R.string.receipt_provider_failed))
-
-        else -> receipt?.let(::receiptCaption)
+    private fun receiptNote(): ReceiptNote? {
+        val step = receiptStep
+        return when {
+            step != null -> note(ReceiptNote.Kind.Reading, R.string.receipt_reading, context.getString(step.label))
+            receiptLookup == ReceiptLookupState.PROVIDER_FAILED -> unreadableNote()
+            else -> receipt?.let(::receiptNote)
+        }
     }
 
-    private fun info(text: String): ReceiptCaption = ReceiptCaption(text, isWarning = false)
+    private fun note(kind: ReceiptNote.Kind, @StringRes title: Int, text: String): ReceiptNote =
+        ReceiptNote(kind = kind, title = context.getString(title), text = text)
 
-    private fun warning(text: String): ReceiptCaption = ReceiptCaption(text, isWarning = true)
+    private fun unreadableNote(): ReceiptNote =
+        note(ReceiptNote.Kind.Problem, R.string.receipt_unreadable, context.getString(R.string.receipt_fill_in))
 
-    private fun receiptCaption(receipt: Receipt): ReceiptCaption {
-        val merchant = receipt.merchantName
+    private fun receiptNote(receipt: Receipt): ReceiptNote = when (receipt.status) {
+        ReceiptStatus.FOUND -> foundNote(receipt)
+        ReceiptStatus.PENDING -> pendingNote(receipt)
+        ReceiptStatus.REJECTED ->
+            note(ReceiptNote.Kind.Problem, R.string.receipt_rejected, receipt.aadeMessage.orEmpty())
+
+        else -> unreadableNote()
+    }
+
+    private fun foundNote(receipt: Receipt): ReceiptNote {
         val total = receipt.total
-        val afm = receipt.merchantAfm?.value.orEmpty()
         return when {
-            receipt.status == ReceiptStatus.FOUND && total != null && total.compareTo(amount.toReceiptMoney()) != 0 ->
-                warning(context.getString(R.string.receipt_total_mismatch, formatEuros(total)))
+            total != null && total.compareTo(amount.toReceiptMoney()) != 0 -> note(
+                kind = ReceiptNote.Kind.Problem,
+                title = R.string.receipt_other_amount,
+                text = context.getString(R.string.receipt_its_amount, formatEuros(total)),
+            )
 
-            receipt.status == ReceiptStatus.FOUND && merchant == null ->
-                info(context.getString(R.string.receipt_found_afm, afm))
+            receiptIsNew ->
+                note(ReceiptNote.Kind.Found, R.string.receipt_filled, context.getString(R.string.receipt_filled_check))
 
-            receipt.status == ReceiptStatus.FOUND -> info(context.getString(R.string.receipt_found, merchant, afm))
-
-            receipt.status == ReceiptStatus.PENDING && receiptLookup == ReceiptLookupState.OFFLINE ->
-                info(context.getString(R.string.receipt_offline))
-
-            receipt.status == ReceiptStatus.PENDING && merchant != null ->
-                info(context.getString(R.string.receipt_pending_merchant, merchant))
-
-            receipt.status == ReceiptStatus.PENDING -> info(context.getString(R.string.receipt_pending))
-            receipt.status == ReceiptStatus.REJECTED ->
-                warning(context.getString(R.string.receipt_rejected, receipt.aadeMessage.orEmpty()))
-
-            else -> warning(context.getString(R.string.receipt_unrecognized))
+            else -> note(
+                kind = ReceiptNote.Kind.Found,
+                title = R.string.receipt,
+                text = listOfNotNull(receipt.merchantName, receipt.merchantAfm?.let { "ΑΦΜ ${it.value}" })
+                    .joinToString(" · "),
+            )
         }
+    }
+
+    private fun pendingNote(receipt: Receipt): ReceiptNote {
+        val (title, text) = when {
+            receiptLookup == ReceiptLookupState.OFFLINE -> R.string.receipt_offline to R.string.receipt_offline_later
+            receiptLookup == ReceiptLookupState.STOPPED -> R.string.receipt_not_read to R.string.receipt_read_later
+            // Saved without a connection
+            receipt.lastCheckedAt == null -> R.string.receipt_not_read to R.string.receipt_pending_later
+            else -> R.string.receipt_pending to R.string.receipt_pending_later
+        }
+        // Only the shop is filled in later, never the amount
+        val now = context.getString(R.string.receipt_type_the_amount).takeIf { amount == 0.0 }
+        return note(ReceiptNote.Kind.Later, title, listOfNotNull(now, context.getString(text)).joinToString(" "))
+    }
+
+    /** What the receipt has already filled in stays, and it's looked up again after the expense is saved. */
+    private fun stopReadingReceipt() {
+        receiptLookupJob?.cancel()
+        showReceiptSteps()
+        receiptLookup = ReceiptLookupState.STOPPED
     }
 
     private fun formatEuros(value: BigDecimal): String =
@@ -1573,7 +1610,7 @@ class EditTransactionViewModel @Inject constructor(
 
     private enum class EditedField { TITLE, CATEGORY, ACCOUNT, DATE }
 
-    private enum class ReceiptLookupState { PROVIDER_FAILED, OFFLINE, DONE }
+    private enum class ReceiptLookupState { PROVIDER_FAILED, OFFLINE, STOPPED, DONE }
 
     private enum class ReceiptStep(@StringRes val label: Int) {
         OPEN_PROVIDER(R.string.receipt_step_open_provider),

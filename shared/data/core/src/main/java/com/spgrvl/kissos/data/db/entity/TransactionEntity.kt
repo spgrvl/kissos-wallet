@@ -1,16 +1,20 @@
 package com.spgrvl.kissos.data.db.entity
 
 import androidx.annotation.Keep
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import com.spgrvl.kissos.base.kotlinxserilzation.KSerializerInstant
 import com.spgrvl.kissos.base.kotlinxserilzation.KSerializerUUID
 import com.spgrvl.kissos.base.model.TransactionType
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.Instant
 import java.util.UUID
 
+@OptIn(ExperimentalSerializationApi::class)
 @Suppress("DataClassDefaultValues")
 @Keep
 @Serializable
@@ -63,9 +67,16 @@ data class TransactionEntity(
     @Deprecated("Obsolete field used for cloud sync. Can't be deleted because of backwards compatibility")
     @SerialName("isDeleted")
     val isDeleted: Boolean = false,
+    /** What the account already had when it was added. Always in backups, to tell the ones from before it existed. */
+    @EncodeDefault
+    @ColumnInfo(defaultValue = "0")
+    @SerialName(IsStartingAmount)
+    val isStartingAmount: Boolean = false,
 
     @PrimaryKey
     @SerialName("id")
     @Serializable(with = KSerializerUUID::class)
     val id: UUID = UUID.randomUUID()
 )
+
+const val IsStartingAmount = "isStartingAmount"

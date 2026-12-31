@@ -1,5 +1,7 @@
 package com.spgrvl.kissos.ui
 
+import android.content.Context
+import java.text.NumberFormat
 import java.util.Currency
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
@@ -41,6 +43,20 @@ object CurrencyDisplay {
         code: String,
         locale: Locale = Locale.getDefault(),
     ): String = parts(amountText, code, locale).joined()
+
+    /** The amount with the currency's usual decimals, in the language of [context]: "18,60 €" / "18.60 €". */
+    fun money(context: Context, amount: Double, code: String): String {
+        val digits = runCatching { Currency.getInstance(code).defaultFractionDigits }
+            .getOrNull()?.takeIf { it >= 0 } ?: DEFAULT_DIGITS
+        val locale = context.resources.configuration.locales[0]
+        val number = NumberFormat.getNumberInstance(locale).apply {
+            minimumFractionDigits = digits
+            maximumFractionDigits = digits
+        }.format(amount)
+        return format(number, code, locale)
+    }
+
+    private const val DEFAULT_DIGITS = 2
 }
 
 data class MoneyParts(

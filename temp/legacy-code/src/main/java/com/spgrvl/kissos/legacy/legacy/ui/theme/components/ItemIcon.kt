@@ -22,26 +22,6 @@ import com.spgrvl.kissos.legacy.utils.toLowerCaseLocal
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
-fun ItemIconL(
-    modifier: Modifier = Modifier,
-    iconName: String?,
-    tint: Color = UI.colors.pureInverse,
-    iconContentScale: ContentScale? = null,
-    Default: (@Composable () -> Unit)? = null
-) {
-    ItemIcon(
-        modifier = modifier
-            .size(64.dp),
-        size = "l",
-        iconName = iconName,
-        tint = tint,
-        iconContentScale = iconContentScale,
-        Default = Default
-    )
-}
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-@Composable
 fun ItemIconMDefaultIcon(
     modifier: Modifier = Modifier,
     iconName: String?,
@@ -182,21 +162,6 @@ private fun ItemIcon(
 }
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
-@DrawableRes
-@Composable
-fun getCustomIconIdS(
-    iconName: String?,
-    @DrawableRes defaultIcon: Int
-): Int {
-    val context = LocalContext.current
-    return getCustomIconId(
-        context = context,
-        iconName = iconName,
-        size = "s"
-    )?.iconId ?: defaultIcon
-}
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
 fun getCustomIconId(
     context: Context,
     iconName: String?,
@@ -207,6 +172,11 @@ fun getCustomIconId(
         "m" -> IconStyle.M
         "s" -> IconStyle.S
         else -> IconStyle.UNKNOWN
+    }
+
+    // Those have no "ic_custom_" version
+    if (iconName?.startsWith("ic_") == true) {
+        return fallbackToNewIconFormat(context = context, iconName = iconName, iconStyle = iconStyle)
     }
 
     return iconName?.let {
@@ -285,14 +255,6 @@ fun fallbackToNewIconFormat(
         } catch (e: Exception) {
             null
         }
-    }
-}
-
-@Preview
-@Composable
-private fun Preview_L() {
-    KissosWalletComponentPreview {
-        ItemIconL(iconName = "dna")
     }
 }
 

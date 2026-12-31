@@ -1,6 +1,6 @@
 # Kissos Privacy Policy
 
-*Last updated: December 2, 2026*
+*Last updated: December 27, 2026*
 
 [Ελληνικά](#πολιτική-απορρήτου-του-kissos)
 
@@ -15,6 +15,10 @@ Your accounts, transactions, budgets, categories, merchants and receipt details 
 ### Bank notifications
 
 This feature is off until you turn it on and give Kissos notification access in Android's settings. Android then shows Kissos every notification, but Kissos reads only those from the apps you pick and ignores the rest. From a payment notification it keeps the amount, currency, payee, time and the app it came from; after you add or dismiss the payment, that record is deleted after 30 days, so the same notification isn't imported twice. For each expense added this way, Kissos also keeps which app it came from, to show it on the expense; this is deleted with the expense and included in backups. If you also turn on keeping unrecognised notifications, the text of those from your picked apps is kept for 7 days, so you can send us the format. None of this leaves your device unless you send it yourself.
+
+### Cards that notify you by email
+
+Some cards, such as Up Hellas, announce payments only by email. If you set one up, you pick the email app that receives those emails. Kissos has no access to your mailbox and never asks for its password; it only sees the notifications that app shows. For each one it first checks the sender's name. If the sender isn't the card you set up, Kissos stops there: it doesn't read the subject or the text, and keeps nothing. If it is, Kissos reads the notification to find the payment, and keeps the same details as for a bank notification. The text of these emails is never kept, even if you turn on keeping unrecognised notifications. You can see what was kept on the card's page and remove the card there at any time.
 
 ## Data that leaves your device
 
@@ -34,7 +38,7 @@ If you report an unsupported receipt, Kissos opens your email app with a draft c
 
 ## Keeping and deleting your data
 
-Your data stays on your device until you delete it. You can erase it with **Settings > Delete all user data**, or by uninstalling the app. We hold no copy of it, so we can't restore it for you.
+Your data stays on your device until you delete it. You can erase it with **Settings > Advanced > Delete all user data**, or by uninstalling the app. We hold no copy of it, so we can't restore it for you.
 
 ## Changes
 
@@ -50,7 +54,7 @@ Kissos is not affiliated with AADE, the Greek government or any e-invoicing prov
 
 # Πολιτική Απορρήτου του Kissos
 
-*Τελευταία ενημέρωση: 2 Δεκεμβρίου 2026*
+*Τελευταία ενημέρωση: 27 Δεκεμβρίου 2026*
 
 Το Kissos είναι μια εφαρμογή ανοιχτού κώδικα για Android για την καταγραφή εξόδων, από την SG Software. Αυτή η πολιτική εξηγεί τι συμβαίνει με τα δεδομένα σας όταν χρησιμοποιείτε την εφαρμογή.
 
@@ -63,6 +67,10 @@ Kissos is not affiliated with AADE, the Greek government or any e-invoicing prov
 ### Ειδοποιήσεις τράπεζας
 
 Η λειτουργία είναι απενεργοποιημένη μέχρι να την ενεργοποιήσετε και να δώσετε στο Kissos πρόσβαση στις ειδοποιήσεις από τις ρυθμίσεις του Android. Τότε το Android δείχνει στο Kissos όλες τις ειδοποιήσεις, αλλά το Kissos διαβάζει μόνο όσες προέρχονται από τις εφαρμογές που επιλέγετε και αγνοεί τις υπόλοιπες. Από μια ειδοποίηση πληρωμής κρατά το ποσό, το νόμισμα, τον δικαιούχο, την ώρα και την εφαρμογή από την οποία ήρθε· αφού προσθέσετε ή απορρίψετε την πληρωμή, η εγγραφή διαγράφεται μετά από 30 ημέρες, ώστε η ίδια ειδοποίηση να μην καταχωρηθεί δύο φορές. Για κάθε έξοδο που προστίθεται έτσι, το Kissos κρατά επίσης από ποια εφαρμογή ήρθε, για να το δείχνει στο έξοδο· αυτό διαγράφεται μαζί με το έξοδο και περιλαμβάνεται στα αντίγραφα ασφαλείας. Αν ενεργοποιήσετε και τη διατήρηση ειδοποιήσεων που δεν αναγνωρίστηκαν, το κείμενο όσων προέρχονται από τις εφαρμογές που επιλέξατε κρατιέται για 7 ημέρες, ώστε να μπορείτε να μας στείλετε τη μορφή τους. Τίποτα από αυτά δεν φεύγει από τη συσκευή σας, εκτός αν το στείλετε εσείς.
+
+### Κάρτες που σας ειδοποιούν με email
+
+Κάποιες κάρτες, όπως η Up Hellas, ενημερώνουν για τις πληρωμές μόνο με email. Αν ρυθμίσετε μία, επιλέγετε την εφαρμογή email στην οποία έρχονται αυτά τα email. Το Kissos δεν έχει πρόσβαση στο γραμματοκιβώτιό σας και δεν ζητά ποτέ τον κωδικό του· βλέπει μόνο τις ειδοποιήσεις που εμφανίζει αυτή η εφαρμογή. Σε καθεμία ελέγχει πρώτα το όνομα του αποστολέα. Αν δεν είναι η κάρτα που ρυθμίσατε, το Kissos σταματά εκεί: δεν διαβάζει το θέμα ούτε το κείμενο και δεν κρατά τίποτα. Αν είναι, διαβάζει την ειδοποίηση για να βρει την πληρωμή και κρατά τα ίδια στοιχεία όπως από μια ειδοποίηση τράπεζας. Το κείμενο αυτών των email δεν κρατιέται ποτέ, ακόμα και αν ενεργοποιήσετε τη διατήρηση ειδοποιήσεων που δεν αναγνωρίστηκαν. Μπορείτε να δείτε τι κρατήθηκε στη σελίδα της κάρτας και να την αφαιρέσετε από εκεί οποιαδήποτε στιγμή.
 
 ## Δεδομένα που φεύγουν από τη συσκευή σας
 
@@ -82,7 +90,7 @@ Kissos is not affiliated with AADE, the Greek government or any e-invoicing prov
 
 ## Διατήρηση και διαγραφή δεδομένων
 
-Τα δεδομένα σας παραμένουν στη συσκευή σας μέχρι να τα διαγράψετε. Μπορείτε να τα διαγράψετε από τις **Ρυθμίσεις > Διαγραφή όλων των δεδομένων** ή απεγκαθιστώντας την εφαρμογή. Δεν κρατάμε αντίγραφό τους, οπότε δεν μπορούμε να τα επαναφέρουμε για εσάς.
+Τα δεδομένα σας παραμένουν στη συσκευή σας μέχρι να τα διαγράψετε. Μπορείτε να τα διαγράψετε από τις **Ρυθμίσεις > Για προχωρημένους > Διαγραφή όλων των δεδομένων** ή απεγκαθιστώντας την εφαρμογή. Δεν κρατάμε αντίγραφό τους, οπότε δεν μπορούμε να τα επαναφέρουμε για εσάς.
 
 ## Αλλαγές
 
