@@ -48,10 +48,13 @@ import com.spgrvl.kissos.wallet.ui.theme.modal.LoanModalData
 import com.spgrvl.kissos.wallet.ui.theme.modal.LoanRecordModalData
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -97,6 +100,7 @@ class LoanDetailsViewModel @Inject constructor(
     private val waitModalVisible = mutableStateOf(false)
     private val isDeleteModalVisible = mutableStateOf(false)
     private val missingRates = mutableStateOf<ImmutableSet<String>>(persistentSetOf())
+    private val rates = mutableStateOf<ImmutableMap<String, Double>>(persistentMapOf())
     private var dateTime = mutableStateOf<Instant>(timeProvider.utcNow())
     lateinit var screen: LoanDetailsScreen
 
@@ -122,6 +126,7 @@ class LoanDetailsViewModel @Inject constructor(
             isDeleteModalVisible = isDeleteModalVisible.value,
             dateTime = dateTime.value,
             missingRates = missingRates.value,
+            rates = rates.value,
         )
     }
 
@@ -265,17 +270,23 @@ class LoanDetailsViewModel @Inject constructor(
     private fun findRates() {
         viewModelScope.launch {
             AssetCode.from(defaultCurrencyCode).onRight { syncExchangeRates.sync(it) }
-            loadMissingRates()
+            loadRates()
         }
     }
 
-    private suspend fun loadMissingRates() {
-        missingRates.value = ioThread {
-            accounts.value.mapNotNull { it.currency }.distinct().filter { currency ->
-                val rate = exchangeRatesDao.findByBaseCurrencyAndCurrency(defaultCurrencyCode, currency)?.rate
-                currency != defaultCurrencyCode && (rate == null || rate <= 0)
-            }.toImmutableSet()
+    private suspend fun loadRates() {
+        val currencies = (accounts.value.mapNotNull { it.currency } + defaultCurrencyCode).distinct()
+        val known = ioThread {
+            currencies.associateWith { currency ->
+                if (currency == defaultCurrencyCode) {
+                    1.0
+                } else {
+                    exchangeRatesDao.findByBaseCurrencyAndCurrency(defaultCurrencyCode, currency)?.rate ?: 0.0
+                }
+            }.filterValues { it > 0 }
         }
+        rates.value = known.toImmutableMap()
+        missingRates.value = (currencies - known.keys).toImmutableSet()
     }
 
     private fun start() {
@@ -295,7 +306,7 @@ class LoanDetailsViewModel @Inject constructor(
             }
 
             accounts.value = accountsAct(Unit)
-            loadMissingRates()
+            loadRates()
 
             loan.value = loanByIdAct(loanId)
 
@@ -600,6 +611,7 @@ class LoanDetailsViewModel @Inject constructor(
 
             accountCreator.createAccount(data) {
                 accounts.value = accountsAct(Unit)
+                loadRates()
             }
 
             TestIdlingResource.decrement()

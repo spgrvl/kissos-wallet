@@ -206,7 +206,7 @@ internal fun BoxWithConstraintsScope.LoanSheets(
         initialAmount = form.amount,
         dismiss = { onOpen(null) },
     ) {
-        form.amount = it
+        form.typeAmount(it)
     }
     if (sheet == LoanSheet.Account) {
         AccountDialog(
@@ -246,6 +246,7 @@ internal fun BoxWithConstraintsScope.LoanSheets(
 @Stable
 internal open class LoanFields(amount: Double, account: Account?, note: String?, private val baseCurrency: String) {
     var amount by mutableDoubleStateOf(amount)
+        protected set
     var account by mutableStateOf(account)
         private set
     var note by mutableStateOf(note.orEmpty())
@@ -258,13 +259,17 @@ internal open class LoanFields(amount: Double, account: Account?, note: String?,
     protected fun lacksRate(other: String, missingRates: Set<String>): Boolean =
         currency != other && (currency in missingRates || other in missingRates)
 
+    open fun typeAmount(typed: Double) {
+        amount = typed
+    }
+
     open fun pick(picked: Account) {
         account = picked
         currency = picked.currency ?: getDefaultFIATCurrency().currencyCode
     }
 
     /** When the change of currency isn't wanted after all. */
-    fun restoreAccount(before: Account?) {
+    open fun restoreAccount(before: Account?) {
         account = before
         currency = baseCurrency
     }

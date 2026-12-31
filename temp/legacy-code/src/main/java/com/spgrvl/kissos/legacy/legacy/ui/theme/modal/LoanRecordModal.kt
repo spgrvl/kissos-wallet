@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,7 +34,9 @@ import com.spgrvl.kissos.wallet.ui.theme.components.MenuSwitchRow
 import com.spgrvl.kissos.wallet.ui.theme.components.PageTitle
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.FormTile
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.TileGrid
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
 import java.time.Instant
 import java.time.LocalDateTime
@@ -63,6 +66,11 @@ private class RecordForm(private val modal: LoanRecordModalData) : LoanFields(
     baseCurrency = modal.baseCurrency,
 ) {
     private val loanCurrency = modal.loanAccountCurrencyCode
+
+    private var typed = TypedAmount(amount, modal.baseCurrency)
+
+    /** How much one of the main currency is in each of the others that are known. */
+    private var rates: Map<String, Double> = emptyMap()
 
     var type by mutableStateOf(modal.loanRecord?.loanRecordType ?: modal.newRecordType)
         private set
@@ -94,9 +102,30 @@ private class RecordForm(private val modal: LoanRecordModalData) : LoanFields(
         type = picked
     }
 
+    override fun typeAmount(typed: Double) {
+        super.typeAmount(typed)
+        this.typed = TypedAmount(typed, currency)
+    }
+
+    fun use(rates: Map<String, Double>) {
+        this.rates = rates
+        followCurrency()
+    }
+
+    /** The same money in the currency of the account, once there's a rate for it. */
+    private fun followCurrency() {
+        typed.inCurrency(currency, rates)?.let { amount = it }
+    }
+
+    override fun restoreAccount(before: Account?) {
+        super.restoreAccount(before)
+        followCurrency()
+    }
+
     override fun pick(picked: Account) {
         val hadAccount = account != null
         super.pick(picked)
+        followCurrency()
         canRecalculate = modal.loanRecord?.convertedAmount != null && hadAccount && currency == modal.baseCurrency
         // Another currency always needs the amount again
         recalculates = !canRecalculate
@@ -164,6 +193,7 @@ fun BoxWithConstraintsScope.LoanRecordModal(
     accounts: List<Account> = emptyList(),
     onCreateAccount: (CreateAccountData) -> Unit = {},
     missingRates: ImmutableSet<String> = persistentSetOf(),
+    rates: ImmutableMap<String, Double> = persistentMapOf(),
     onFindRates: () -> Unit = {},
     dismiss: () -> Unit,
 ) {
@@ -171,6 +201,7 @@ fun BoxWithConstraintsScope.LoanRecordModal(
     if (modal != null) {
         // The date changes the modal's data but not its id: what's typed stays
         val form = remember(modal.id) { RecordForm(modal) }
+        LaunchedEffect(form, rates) { form.use(rates) }
         var sheet by remember(modal.id) { mutableStateOf(LoanSheet.Amount.takeIf { modal.loanRecord == null }) }
         val view = LocalView.current
         val time = modal.loanRecord?.dateTime ?: dateTime
