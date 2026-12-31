@@ -43,6 +43,26 @@ class LinkingPagesTest {
     }
 
     @Test
+    fun `reads the data of an iView page that the browser builds`() {
+        // given
+        val html = testResource("linking/iview-data.html").readText()
+
+        // when
+        val document = LinkingPages.parse(html)
+
+        // then
+        document shouldBe LinkingPages.Document(
+            myData = ReceiptCode.MyData(
+                "https://mydatapi.aade.gr/myDATA/TimologioQR/QRInfo" +
+                    "?q=DDDDDDDDDDDDDDDDDDDD%2FEEEEEEEEEEEEEEEEEEEE%3D"
+            ),
+            issuer = Issuer(afm = "999000088", name = "ΔΟΚΙΜΑΣΤΙΚΗ ΚΑΦΕΤΕΡΙΑ ΟΕ"),
+        )
+        LinkingPages.parse(html.replace("999000088", ""))?.issuer.shouldBeNull()
+        LinkingPages.parse(html.replace("mydatapi.aade.gr", "example.com")).shouldBeNull()
+    }
+
+    @Test
     fun `the issuer's name and ΑΦΜ go together`() {
         // given: the "ΑΦΜ:" label in the SoftOne layout's other form
         val lines = listOf(
