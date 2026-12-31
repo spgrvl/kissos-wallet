@@ -1,0 +1,7 @@
+• A new, simpler look for the whole app
+• Home shows what you have left this month
+• Compare your spending with other months
+• Set categories by shop, for expenses that have none
+• New widgets and a choice of color
+• Up Hellas card payments, from email notifications
+• Fixed problems: an account's starting amount counted as income, repeating payments stopped showing up, iView receipts could not be read, and Kissos might not open after deleting all data
