@@ -11,7 +11,6 @@ import com.spgrvl.kissos.data.model.Category
 import com.spgrvl.kissos.design.KissosContext
 import com.spgrvl.kissos.legacy.datamodel.Account
 import java.time.LocalDate
-import java.time.LocalTime
 import java.util.*
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -110,10 +109,6 @@ class KissosWalletCtx @Inject constructor() : KissosContext() {
         upcoming: Boolean,
         onDatePicked: (LocalDate) -> Unit
     ) -> Unit
-    lateinit var onShowTimePicker: (
-        initialTime: LocalTime?,
-        onDatePicked: (LocalTime) -> Unit
-    ) -> Unit
 
     @Deprecated("Legacy code. Don't use it, please.")
     fun datePicker(
@@ -124,14 +119,6 @@ class KissosWalletCtx @Inject constructor() : KissosContext() {
         onDatePicked: (LocalDate) -> Unit
     ) {
         onShowDatePicker(minDate, maxDate, initialDate, upcoming, onDatePicked)
-    }
-
-    @Deprecated("Legacy code. Don't use it, please.")
-    fun timePicker(
-        initialTime: LocalTime?,
-        onTimePicked: (LocalTime) -> Unit
-    ) {
-        onShowTimePicker(initialTime, onTimePicked)
     }
     // Activity help -------------------------------------------------------------------------------
 

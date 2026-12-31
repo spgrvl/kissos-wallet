@@ -42,8 +42,6 @@
     <string name="no_loans_description">Γράψε τι χρωστάς και τι σου χρωστούν, για να μην το ξεχάσεις.</string>
     <string name="loan_confirm_deletion_description">Μαζί φεύγουν και οι κινήσεις τους από τους λογαριασμούς σου.</string>
     <string name="interest">Τόκος</string>
-    <string name="add_income">Προσθήκη εσόδου</string>
-    <string name="add_expense">Προσθήκη εξόδου</string>
     <string name="unspecified">Χωρίς κατηγορία</string>
     <string name="percent">%1$s\%%</string>
     <string name="account_transfers">Μεταφορές λογαριασμών</string>
@@ -223,7 +221,6 @@
     <string name="currency">Νόμισμα</string>
     <string name="search_categories">Αναζήτηση κατηγοριών</string>
     <string name="new_tag">Νέα ετικέτα</string>
-    <string name="select">Επιλογή</string>
     <string name="back">Πίσω</string>
     <string name="no_browser_app">Δεν βρέθηκε πρόγραμμα περιήγησης. Άνοιξε χειροκίνητα τη διεύθυνση: %1$s</string>
     <string name="reminder_channel_name">Υπενθύμιση συναλλαγών</string>
@@ -1216,4 +1213,9 @@
     <string name="day_after_tomorrow">Μεθαύριο</string>
     <string name="month_before">Προηγούμενος μήνας</string>
     <string name="month_after">Επόμενος μήνας</string>
+    <string name="what_time">Τι ώρα;</string>
+    <string name="time_now">Τώρα</string>
+    <string name="hour">Ώρα</string>
+    <string name="minutes">Λεπτά</string>
+    <string name="before_or_after_noon">Πριν ή μετά το μεσημέρι</string>
 </resources>

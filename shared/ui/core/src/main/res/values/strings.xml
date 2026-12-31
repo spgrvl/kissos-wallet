@@ -42,8 +42,6 @@
     <string name="no_loans_description">Write down what you owe and what you\'re owed, so that you don\'t forget it.</string>
     <string name="loan_confirm_deletion_description">Its transactions leave your accounts too.</string>
     <string name="interest">Interest</string>
-    <string name="add_income">Add income</string>
-    <string name="add_expense">Add expense</string>
     <string name="unspecified">Unspecified</string>
     <string name="percent">%1$s\%%</string>
     <string name="account_transfers">Account Transfers</string>
@@ -223,7 +221,6 @@
     <string name="currency">Currency</string>
     <string name="search_categories">Search categories</string>
     <string name="new_tag">New tag</string>
-    <string name="select">Select</string>
     <string name="back">Back</string>
     <string name="no_browser_app">No browser app found. Visit manually: %1$s</string>
     <string name="reminder_channel_name">Transaction reminder</string>
@@ -1220,4 +1217,9 @@
     <string name="day_after_tomorrow">In 2 days</string>
     <string name="month_before">Previous month</string>
     <string name="month_after">Next month</string>
+    <string name="what_time">What time?</string>
+    <string name="time_now">Now</string>
+    <string name="hour">Hour</string>
+    <string name="minutes">Minutes</string>
+    <string name="before_or_after_noon">Before or after noon</string>
 </resources>

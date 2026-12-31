@@ -7,7 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.spgrvl.kissos.base.time.TimeConverter
 import com.spgrvl.kissos.base.time.TimeProvider
-import com.spgrvl.kissos.ui.time.impl.AndroidTimePicker
+import com.spgrvl.kissos.ui.time.DevicePreferences
 import com.spgrvl.kissos.ui.time.impl.DateTimePicker
 import dagger.Binds
 import dagger.Module
@@ -25,9 +25,10 @@ import javax.inject.Singleton
 class SheetDateTimePicker @Inject constructor(
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
-    private val timePicker: AndroidTimePicker,
+    private val devicePreferences: DevicePreferences,
 ) : DateTimePicker {
     private var question by mutableStateOf<DayQuestion?>(null)
+    private var timeQuestion by mutableStateOf<TimeQuestion?>(null)
 
     @Composable
     override fun Content() {
@@ -42,7 +43,18 @@ class SheetDateTimePicker @Inject constructor(
                 },
             )
         }
-        timePicker.Content()
+        timeQuestion?.let {
+            TimeSheet(
+                question = it,
+                now = timeProvider::localTimeNow,
+                is24Hour = devicePreferences.is24HourFormat(),
+                onDismiss = { timeQuestion = null },
+                onPick = { time ->
+                    timeQuestion = null
+                    it.onPick(time)
+                },
+            )
+        }
     }
 
     override fun pickDate(initialDate: Instant?, onDatePick: (LocalDate) -> Unit) {
@@ -60,7 +72,7 @@ class SheetDateTimePicker @Inject constructor(
     }
 
     override fun pickTime(initialTime: LocalTime?, onTimePick: (LocalTime) -> Unit) {
-        timePicker.pickTime(initialTime, onTimePick)
+        timeQuestion = TimeQuestion(initial = initialTime, onPick = onTimePick)
     }
 }
 

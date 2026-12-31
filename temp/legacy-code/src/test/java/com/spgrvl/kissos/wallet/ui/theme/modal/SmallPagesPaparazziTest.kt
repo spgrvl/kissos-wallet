@@ -25,6 +25,7 @@ import com.spgrvl.kissos.wallet.ui.theme.components.ChoiceLook
 import com.spgrvl.kissos.wallet.ui.theme.components.Choices
 import com.spgrvl.kissos.wallet.ui.theme.components.SheetContent
 import com.spgrvl.kissos.wallet.ui.theme.components.date.DaySheetUiTest
+import com.spgrvl.kissos.wallet.ui.theme.components.date.TimeSheetUiTest
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.ChooseCategoryModal
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -101,6 +102,11 @@ class SmallPagesPaparazziTest(
     @Test
     fun day(@TestParameter largestText: Boolean) = snapshot(largestText) {
         DaySheetUiTest()
+    }
+
+    @Test
+    fun time(@TestParameter largestText: Boolean, @TestParameter is24Hour: Boolean) = snapshot(largestText) {
+        TimeSheetUiTest(is24Hour)
     }
 
     @Test

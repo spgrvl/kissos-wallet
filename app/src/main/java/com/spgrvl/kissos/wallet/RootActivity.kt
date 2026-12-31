@@ -25,8 +25,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.google.android.material.timepicker.MaterialTimePicker
-import com.google.android.material.timepicker.TimeFormat
 import com.google.android.play.core.review.ReviewManagerFactory
 import com.spgrvl.kissos.KissosNavGraph
 import com.spgrvl.kissos.base.time.TimeConverter
@@ -48,7 +46,6 @@ import com.spgrvl.kissos.widget.balance.WalletBalanceWidgetReceiver
 import com.spgrvl.kissos.widget.transaction.AddTransactionWidget
 import com.spgrvl.kissos.widget.transaction.AddTransactionWidgetCompact
 import dagger.hilt.android.AndroidEntryPoint
-import java.time.LocalTime
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -150,7 +147,6 @@ class RootActivity : AppCompatActivity(), RootScreen {
         setupActivityForResultLaunchers()
         setupBackNavigation()
         setupDatePicker()
-        setupTimePicker()
         AddTransactionWidget.updateBroadcast(this)
         AddTransactionWidgetCompact.updateBroadcast(this)
         WalletBalanceWidgetReceiver.updateBroadcast(this)
@@ -187,28 +183,6 @@ class RootActivity : AppCompatActivity(), RootScreen {
                 upcoming = upcoming,
                 onDayPick = onDatePicked,
             )
-        }
-    }
-
-    private fun setupTimePicker() {
-        kissosContext.onShowTimePicker = { initialTime,
-                                        onTimePicked ->
-            val nowLocal = initialTime ?: timeProvider.localTimeNow()
-            val is24Hour = android.text.format.DateFormat.is24HourFormat(this)
-            val timeFormat = if (is24Hour) TimeFormat.CLOCK_24H else TimeFormat.CLOCK_12H
-
-            val picker =
-                MaterialTimePicker.Builder()
-                    .setTimeFormat(timeFormat)
-                    .setHour(nowLocal.hour)
-                    .setMinute(nowLocal.minute)
-                    .build()
-            picker.show(supportFragmentManager, "timePicker")
-            picker.addOnPositiveButtonClickListener {
-                onTimePicked(
-                    LocalTime.of(picker.hour, picker.minute).withSecond(0)
-                )
-            }
         }
     }
 
