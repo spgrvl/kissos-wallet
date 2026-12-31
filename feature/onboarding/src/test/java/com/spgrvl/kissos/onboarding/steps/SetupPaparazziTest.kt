@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.Density
 import com.google.testing.junit.testparameterinjector.TestParameter
 import com.google.testing.junit.testparameterinjector.TestParameterInjector
@@ -26,6 +27,11 @@ class SetupPaparazziTest(
     @param:TestParameter
     private val largestText: Boolean,
 ) : PaparazziScreenshotTest() {
+    @Test
+    fun terms() = snapshot {
+        TermsPage(strings = LocalResources.current, onClose = {})
+    }
+
     @Test
     fun currency() = snapshot {
         OnboardingSetCurrency(

@@ -1,7 +1,9 @@
 package com.spgrvl.kissos.onboarding.steps
 
 import android.content.res.Resources
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,9 +17,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,10 +51,11 @@ import com.spgrvl.kissos.legacy.utils.setStatusBarDarkTextCompat
 import com.spgrvl.kissos.ui.AppLanguage
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.ui.component.KissosPrivacyPolicyUrl
-import com.spgrvl.kissos.ui.component.TermsOfUseParagraphs
 import com.spgrvl.kissos.wallet.ui.theme.Gray
 import com.spgrvl.kissos.wallet.ui.theme.components.ChoiceCard
+import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
 import com.spgrvl.kissos.wallet.ui.theme.components.MainButton
+import com.spgrvl.kissos.wallet.ui.theme.components.TermsList
 import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
 
 /**
@@ -77,6 +78,11 @@ fun OnboardingWelcome(
     // Not applied yet, so the screen draws its text in the selected language itself
     val strings = remember(shown) { AppLanguage.localized(context, shown).resources }
     var termsVisible by rememberSaveable { mutableStateOf(false) }
+
+    if (termsVisible) {
+        TermsPage(strings = strings, onClose = { termsVisible = false }, modifier = modifier)
+        return
+    }
 
     Column(
         modifier = modifier
@@ -104,10 +110,6 @@ fun OnboardingWelcome(
         Spacer(Modifier.height(16.dp))
         LegalNotice(strings = strings, onShowTerms = { termsVisible = true })
         Spacer(Modifier.height(20.dp))
-    }
-
-    if (termsVisible) {
-        TermsDialog(strings = strings, onDismiss = { termsVisible = false })
     }
 }
 
@@ -226,29 +228,19 @@ private fun withLinks(
     }
 }
 
+/** The page the settings have too, over the first step. */
 @Composable
-private fun TermsDialog(
-    strings: Resources,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(strings.getString(R.string.agreement_title)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(strings.getString(R.string.agreement_intro))
-                TermsOfUseParagraphs.forEach { Text(strings.getString(it)) }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(strings.getString(R.string.done))
-            }
-        },
-    )
+internal fun TermsPage(strings: Resources, onClose: () -> Unit, modifier: Modifier = Modifier) {
+    BackHandler(onBack = onClose)
+    Column(modifier.fillMaxSize().background(UI.colors.pure).statusBarsPadding().navigationBarsPadding()) {
+        KissosToolbar(onBack = onClose, paddingBottom = 8.dp)
+        TermsList(strings = strings, modifier = Modifier.weight(1f))
+        MainButton(
+            text = strings.getString(R.string.ok),
+            onClick = onClose,
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp).testTag("close_terms"),
+        )
+    }
 }
 
 @Preview
