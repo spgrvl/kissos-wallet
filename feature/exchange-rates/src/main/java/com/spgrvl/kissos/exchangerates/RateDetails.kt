@@ -32,16 +32,15 @@ import com.spgrvl.kissos.exchangerates.data.RateUi
 import com.spgrvl.kissos.exchangerates.data.unitsFor
 import com.spgrvl.kissos.legacy.utils.currencyName
 import com.spgrvl.kissos.navigation.navigation
+import com.spgrvl.kissos.ui.CurrencyDisplay
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.ui.theme.components.ActionButton
 import com.spgrvl.kissos.wallet.ui.theme.components.ChoiceCard
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
 import com.spgrvl.kissos.wallet.ui.theme.components.MainButton
-import com.spgrvl.kissos.wallet.ui.theme.components.PageText
 import com.spgrvl.kissos.wallet.ui.theme.components.PageTitle
 import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
-import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AmountModal
-import java.util.UUID
+import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AmountSheet
 
 private const val Decimals = 8
 
@@ -113,22 +112,20 @@ internal fun BoxWithConstraintsScope.RateDetails(
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp).testTag("save_rate"),
         )
     }
-    AmountModal(
-        id = remember(value) { UUID.randomUUID() },
-        visible = typing,
-        currency = "",
-        initialAmount = value?.times(units),
-        dismiss = { typing = false },
-        decimalCountMax = Decimals,
-        Header = {
-            PageText(
-                text = stringResource(R.string.rate_question, rateMoney(units.toDouble(), currency), baseCurrency),
-                modifier = Modifier.padding(top = 24.dp),
-            )
-        },
-        amountSpacerTop = 24.dp,
-        onAmountChanged = { if (it > 0) typed = it / units },
-    )
+    if (typing) {
+        AmountSheet(
+            currency = "",
+            initialAmount = value?.times(units),
+            title = stringResource(
+                R.string.rate_question,
+                rateMoney(units.toDouble(), currency),
+                CurrencyDisplay.symbol(baseCurrency),
+            ),
+            decimals = Decimals,
+            onDismiss = { typing = false },
+            onPick = { if (it > 0) typed = it / units },
+        )
+    }
 }
 
 @Composable

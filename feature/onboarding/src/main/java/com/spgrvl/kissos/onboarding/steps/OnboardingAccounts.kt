@@ -51,10 +51,9 @@ import com.spgrvl.kissos.wallet.ui.theme.components.PageText
 import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AccountModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AccountModalData
-import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AmountModal
+import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AmountSheet
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import java.util.UUID
 
 /** Last setup step: which accounts to start with and, optionally, what's in them now. */
 @Composable
@@ -69,9 +68,6 @@ fun BoxWithConstraintsScope.OnboardingAccounts(
 ) {
     var accountModalData: AccountModalData? by remember { mutableStateOf(null) }
     var balanceIndex: Int? by remember { mutableStateOf(null) }
-    // A new one each time, so the amount starts from the account's balance
-    var balanceModalId by remember { mutableStateOf(UUID.randomUUID()) }
-    var balanceModalVisible by remember { mutableStateOf(false) }
 
     SetupPage(
         step = 3,
@@ -92,11 +88,7 @@ fun BoxWithConstraintsScope.OnboardingAccounts(
                 AccountCard(
                     choice = choice,
                     onToggle = { onToggle(index) },
-                    onEditBalance = {
-                        balanceIndex = index
-                        balanceModalId = UUID.randomUUID()
-                        balanceModalVisible = true
-                    },
+                    onEditBalance = { balanceIndex = index },
                 )
             }
             ActionButton(
@@ -113,16 +105,14 @@ fun BoxWithConstraintsScope.OnboardingAccounts(
 
     balanceIndex?.let { index ->
         val account = accounts[index].data
-        AmountModal(
-            id = balanceModalId,
-            visible = balanceModalVisible,
+        AmountSheet(
             currency = account.currency,
             initialAmount = account.balance,
-            showPlusMinus = true,
-            dismiss = { balanceModalVisible = false },
-        ) {
-            onSetBalance(index, it)
-        }
+            title = stringResource(R.string.onboarding_account_balance),
+            canBeNegative = true,
+            onDismiss = { balanceIndex = null },
+            onPick = { onSetBalance(index, it) },
+        )
     }
 
     AccountModal(

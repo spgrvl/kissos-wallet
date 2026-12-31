@@ -53,7 +53,7 @@ import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
 import com.spgrvl.kissos.wallet.ui.theme.modal.AddModalBackHandling
 import com.spgrvl.kissos.wallet.ui.theme.modal.DeleteModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AboveSheets
-import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AmountModal
+import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AmountSheet
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.FormName
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.FormTile
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.TileGrid
@@ -164,14 +164,13 @@ fun BoxWithConstraintsScope.BudgetModal(
                         .testTag("save_limit"),
                 )
             }
-            AmountModal(
-                id = remember(form.amount, amountOpen) { UUID.randomUUID() },
-                visible = amountOpen,
-                currency = modal.baseCurrency,
-                initialAmount = form.amount,
-                dismiss = { amountOpen = false },
-            ) {
-                form.amount = it
+            if (amountOpen) {
+                AmountSheet(
+                    currency = modal.baseCurrency,
+                    initialAmount = form.amount,
+                    onDismiss = { amountOpen = false },
+                    onPick = { form.amount = it },
+                )
             }
             DeleteModal(
                 visible = deleteOpen,

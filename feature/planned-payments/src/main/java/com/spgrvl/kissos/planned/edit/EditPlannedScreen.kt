@@ -57,13 +57,12 @@ import com.spgrvl.kissos.wallet.ui.theme.components.typeName
 import com.spgrvl.kissos.wallet.ui.theme.modal.DeleteModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AccountModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AccountModalData
-import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AmountModal
+import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AmountSheet
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.CategoryModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.CategoryModalData
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.ChooseCategoryModal
 import kotlinx.collections.immutable.persistentListOf
 import java.time.LocalDateTime
-import java.util.UUID
 
 private const val DeleteAlpha = 0.1f
 
@@ -374,15 +373,14 @@ private fun BoxWithConstraintsScope.Sheets(
     onClose: () -> Unit,
 ) {
     var editedCategory by remember { mutableStateOf<CategoryModalData?>(null) }
-    AmountModal(
-        id = remember(state.amount, state.currency) { UUID.randomUUID() },
-        visible = dialog == PlannedDialog.Amount,
-        currency = state.currency,
-        initialAmount = state.amount.takeIf { it > 0 },
-        dismiss = onClose,
-        amountSpacerTop = 40.dp,
-        onAmountChanged = { onEvent(EditPlannedScreenEvent.OnAmountChanged(it)) },
-    )
+    if (dialog == PlannedDialog.Amount) {
+        AmountSheet(
+            currency = state.currency,
+            initialAmount = state.amount,
+            onDismiss = onClose,
+            onPick = { onEvent(EditPlannedScreenEvent.OnAmountChanged(it)) },
+        )
+    }
     ChooseCategoryModal(
         visible = dialog == PlannedDialog.Category,
         initialCategory = state.category,

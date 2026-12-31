@@ -5,7 +5,6 @@
     <string name="unlock">Unlock</string>
     <string name="no_budgets_text">Set a limit and see how much you can still spend.</string>
     <string name="budgets">Limits and goal</string>
-    <string name="add_category">Add category</string>
     <string name="expenses">Expenses</string>
     <string name="income">Income</string>
     <string name="categories">Categories</string>
@@ -13,17 +12,9 @@
     <string name="convert_xls_to_csv_description">Note: If your exported file is missing the \'.xls\' extension, add it by renaming the file.</string>
     <string name="download_email_file_description">If you have more than one currency, you\'ll need to download each \'transactions_export...\' file and import them into Kissos.</string>
     <string name="finish">Finish</string>
-    <string name="add_description">Add description</string>
-    <string name="description">Description</string>
-    <string name="add_money_to">Add money to</string>
-    <string name="pay_with">Pay with</string>
     <string name="from">From</string>
     <string name="account">Account</string>
     <string name="to">To</string>
-    <string name="add_account">Add account</string>
-    <string name="income_title">Income title</string>
-    <string name="expense_title">Expense title</string>
-    <string name="transfer_title">Transfer title</string>
     <string name="expense">Expense</string>
     <!-- One income transaction, beside "expense"; "income" is the total (Έσοδα) -->
     <string name="income_transaction">Income</string>
@@ -55,19 +46,20 @@
     <string name="range">Range</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="what_is_your_name">What\'s your name?</string>
-    <string name="enter">Enter</string>
     <string name="next">Next</string>
-    <string name="set">Set</string>
     <string name="your_personal_money_manager">Your personal money manager</string>
     <string name="planned_payment_confirm_deletion_description">The times that haven’t been paid yet go too. What you’ve already paid stays.</string>
     <string name="today">Today</string>
     <string name="yesterday">Yesterday</string>
     <string name="tomorrow">Tomorrow</string>
     <string name="calculator">Calculator</string>
-    <string name="calculator_empty_expression">Calculation (+−÷×=)</string>
+    <string name="calculator_use">Use %1$s</string>
+    <string name="calculator_empty">Type the calculation</string>
+    <string name="calculator_not_finished">Finish the calculation</string>
+    <string name="amount_question">How much?</string>
+    <string name="plus_minus">Switch between plus and minus</string>
     <string name="edit_category">Edit category</string>
     <string name="incomes">Incomes</string>
-    <string name="add_keyword">Add a keyword</string>
     <string name="backup_data">Backup data</string>
     <string name="import_data">Import from a file</string>
     <string name="lock_app">Lock</string>
@@ -89,9 +81,7 @@
     <string name="set_transaction_type">Choose transaction type</string>
     <string name="transfer">Transfer</string>
     <string name="exchange_rate">Exchange rate</string>
-    <string name="choose_color">Select a color</string>
     <string name="reorder">Reorder</string>
-    <string name="keyword">Keyword</string>
     <string name="create_budget">New limit</string>
     <string name="choose_icon">Select an icon</string>
     <string name="add_date">Pick a date</string>
@@ -102,9 +92,6 @@
     <string name="note">Note</string>
     <string name="recalculate_amount_with_today_exchange_rates">Update the amount using today\'s exchange rates.</string>
     <string name="one_time">One time</string>
-    <string name="today_date">Today, %1$s</string>
-    <string name="yesterday_date">Yesterday, %1$s</string>
-    <string name="tomorrow_date">Tomorrow, %1$s</string>
     <string name="authentication_succeeded">Authentication successful!</string>
     <string name="authentication_failed">Authentication failed.</string>
     <string name="notification_1">Did you make any transactions today? 🏁</string>
@@ -138,8 +125,6 @@
     <string name="starting_amount">Starting amount</string>
     <string name="authentication_required">Authentication required</string>
     <string name="authentication_required_description">Authenticate to access the application</string>
-    <string name="borrowed_uppercase">BORROWED</string>
-    <string name="lent_uppercase">LENT</string>
     <string name="january">January</string>
     <string name="february">February</string>
     <string name="march">March</string>

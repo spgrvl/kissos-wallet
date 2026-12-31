@@ -26,6 +26,8 @@ import com.spgrvl.kissos.wallet.ui.theme.components.Choices
 import com.spgrvl.kissos.wallet.ui.theme.components.SheetContent
 import com.spgrvl.kissos.wallet.ui.theme.components.date.DaySheetUiTest
 import com.spgrvl.kissos.wallet.ui.theme.components.date.TimeSheetUiTest
+import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AmountSheetUiTest
+import com.spgrvl.kissos.wallet.ui.theme.modal.edit.CalculatorSheetUiTest
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.ChooseCategoryModal
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -107,6 +109,26 @@ class SmallPagesPaparazziTest(
     @Test
     fun time(@TestParameter largestText: Boolean, @TestParameter is24Hour: Boolean) = snapshot(largestText) {
         TimeSheetUiTest(is24Hour)
+    }
+
+    @Test
+    fun amount(@TestParameter largestText: Boolean) = snapshot(largestText) {
+        AmountSheetUiTest(amount = "420", canBeNegative = false)
+    }
+
+    @Test
+    fun `below zero`() = snapshot(largestText = false) {
+        AmountSheetUiTest(amount = "-1,045.50", canBeNegative = true)
+    }
+
+    @Test
+    fun calculator(@TestParameter largestText: Boolean) = snapshot(largestText) {
+        CalculatorSheetUiTest(expression = "12.40+8.60")
+    }
+
+    @Test
+    fun `calculation without its end`() = snapshot(largestText = false) {
+        CalculatorSheetUiTest(expression = "12.40+")
     }
 
     @Test

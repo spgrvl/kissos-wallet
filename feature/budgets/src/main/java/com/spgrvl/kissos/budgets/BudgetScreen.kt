@@ -71,7 +71,7 @@ import com.spgrvl.kissos.wallet.ui.theme.components.part
 import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
 import com.spgrvl.kissos.wallet.ui.theme.modal.OrderRow
 import com.spgrvl.kissos.wallet.ui.theme.modal.ReorderPage
-import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AmountModal
+import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AmountSheet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.firstOrNull
 import java.util.UUID
@@ -150,15 +150,13 @@ private fun BoxWithConstraintsScope.LimitSheets(
         onDelete = { onEvent(BudgetScreenEvent.OnDeleteBudget(it)) },
         dismiss = { onEvent(BudgetScreenEvent.OnBudgetModalData(null)) },
     )
-    val goal = state.savingsGoal?.goal ?: 0.0
-    AmountModal(
-        id = remember(goal, goalOpen) { UUID.randomUUID() },
-        visible = goalOpen,
-        currency = state.baseCurrency,
-        initialAmount = goal,
-        dismiss = onCloseGoal,
-    ) {
-        onEvent(BudgetScreenEvent.OnSavingsGoalChange(it))
+    if (goalOpen) {
+        AmountSheet(
+            currency = state.baseCurrency,
+            initialAmount = state.savingsGoal?.goal,
+            onDismiss = onCloseGoal,
+            onPick = { onEvent(BudgetScreenEvent.OnSavingsGoalChange(it)) },
+        )
     }
 }
 

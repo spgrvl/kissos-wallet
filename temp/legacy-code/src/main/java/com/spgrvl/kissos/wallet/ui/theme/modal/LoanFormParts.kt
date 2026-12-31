@@ -48,10 +48,9 @@ import com.spgrvl.kissos.wallet.ui.theme.components.dateText
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AboveSheets
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AccountModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AccountModalData
-import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AmountModal
+import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AmountSheet
 import kotlinx.collections.immutable.toImmutableList
 import java.time.LocalDateTime
-import java.util.UUID
 
 private const val DeleteAlpha = 0.1f
 
@@ -198,15 +197,13 @@ internal fun BoxWithConstraintsScope.LoanSheets(
     onOpen: (LoanSheet?) -> Unit,
     onCreateAccount: (CreateAccountData) -> Unit,
 ) {
-    AmountModal(
-        // A new one each time, so that it starts from the amount shown
-        id = remember(form.amount, sheet == LoanSheet.Amount) { UUID.randomUUID() },
-        visible = sheet == LoanSheet.Amount,
-        currency = form.currency,
-        initialAmount = form.amount,
-        dismiss = { onOpen(null) },
-    ) {
-        form.typeAmount(it)
+    if (sheet == LoanSheet.Amount) {
+        AmountSheet(
+            currency = form.currency,
+            initialAmount = form.amount,
+            onDismiss = { onOpen(null) },
+            onPick = { form.typeAmount(it) },
+        )
     }
     if (sheet == LoanSheet.Account) {
         AccountDialog(

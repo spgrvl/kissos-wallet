@@ -5,7 +5,6 @@
     <string name="unlock">Ξεκλείδωμα</string>
     <string name="no_budgets_text">Βάλε ένα όριο και θα βλέπεις πόσα μπορείς να ξοδέψεις ακόμα.</string>
     <string name="budgets">Όρια και στόχος</string>
-    <string name="add_category">Προσθήκη κατηγορίας</string>
     <string name="expenses">Έξοδα</string>
     <string name="income">Έσοδα</string>
     <string name="categories">Κατηγορίες</string>
@@ -13,17 +12,9 @@
     <string name="convert_xls_to_csv_description">Σημείωση: Αν από το αρχείο εξαγωγής λείπει η κατάληξη «.xls», πρόσθεσέ τη μετονομάζοντας το αρχείο.</string>
     <string name="download_email_file_description">Αν έχεις περισσότερα από ένα νομίσματα, θα χρειαστεί να κατεβάσεις κάθε αρχείο «transactions_export…» και να το εισαγάγεις στο Kissos.</string>
     <string name="finish">Τέλος</string>
-    <string name="add_description">Προσθήκη περιγραφής</string>
-    <string name="description">Περιγραφή</string>
-    <string name="add_money_to">Κατάθεση σε</string>
-    <string name="pay_with">Πληρωμή με</string>
     <string name="from">Από</string>
     <string name="account">Λογαριασμός</string>
     <string name="to">Προς</string>
-    <string name="add_account">Προσθήκη λογαριασμού</string>
-    <string name="income_title">Τίτλος εσόδου</string>
-    <string name="expense_title">Τίτλος εξόδου</string>
-    <string name="transfer_title">Τίτλος μεταφοράς</string>
     <string name="expense">Έξοδο</string>
     <!-- One income transaction, beside "expense"; "income" is the total (Έσοδα) -->
     <string name="income_transaction">Έσοδο</string>
@@ -55,19 +46,20 @@
     <string name="range">Εύρος</string>
     <string name="privacy_policy">Πολιτική απορρήτου</string>
     <string name="what_is_your_name">Πώς σε λένε;</string>
-    <string name="enter">Καταχώριση</string>
     <string name="next">Επόμενο</string>
-    <string name="set">Ορισμός</string>
     <string name="your_personal_money_manager">Ο προσωπικός σου διαχειριστής χρημάτων</string>
     <string name="planned_payment_confirm_deletion_description">Φεύγουν και όσες φορές της δεν έχουν πληρωθεί ακόμα. Όσα έχεις ήδη πληρώσει μένουν.</string>
     <string name="today">Σήμερα</string>
     <string name="yesterday">Χθες</string>
     <string name="tomorrow">Αύριο</string>
     <string name="calculator">Αριθμομηχανή</string>
-    <string name="calculator_empty_expression">Υπολογισμός (+−÷×=)</string>
+    <string name="calculator_use">Βάλε %1$s</string>
+    <string name="calculator_empty">Γράψε την πράξη</string>
+    <string name="calculator_not_finished">Ολοκλήρωσε την πράξη</string>
+    <string name="amount_question">Πόσα;</string>
+    <string name="plus_minus">Αλλαγή από συν σε πλην</string>
     <string name="edit_category">Επεξεργασία κατηγορίας</string>
     <string name="incomes">Έσοδα</string>
-    <string name="add_keyword">Προσθήκη λέξης-κλειδιού</string>
     <string name="backup_data">Δημιουργία αντιγράφου ασφαλείας</string>
     <string name="import_data">Εισαγωγή από αρχείο</string>
     <string name="lock_app">Κλείδωμα</string>
@@ -89,9 +81,7 @@
     <string name="set_transaction_type">Επιλογή τύπου συναλλαγής</string>
     <string name="transfer">Μεταφορά</string>
     <string name="exchange_rate">Ισοτιμία</string>
-    <string name="choose_color">Επιλογή χρώματος</string>
     <string name="reorder">Αλλαγή σειράς</string>
-    <string name="keyword">Λέξη-κλειδί</string>
     <string name="create_budget">Νέο όριο</string>
     <string name="choose_icon">Επιλογή εικονιδίου</string>
     <string name="add_date">Διάλεξε ημερομηνία</string>
@@ -102,9 +92,6 @@
     <string name="note">Σημείωση</string>
     <string name="recalculate_amount_with_today_exchange_rates">Ενημέρωση του ποσού με τις σημερινές ισοτιμίες.</string>
     <string name="one_time">Μία φορά</string>
-    <string name="today_date">Σήμερα, %1$s</string>
-    <string name="yesterday_date">Χθες, %1$s</string>
-    <string name="tomorrow_date">Αύριο, %1$s</string>
     <string name="authentication_succeeded">Επιτυχής επαλήθευση!</string>
     <string name="authentication_failed">Η επαλήθευση απέτυχε.</string>
     <string name="notification_1">Έκανες κάποια συναλλαγή σήμερα; 🏁</string>
@@ -138,8 +125,6 @@
     <string name="starting_amount">Αρχικό ποσό</string>
     <string name="authentication_required">Απαιτείται επαλήθευση ταυτότητας</string>
     <string name="authentication_required_description">Ξεκλείδωσε για να ανοίξεις το Kissos</string>
-    <string name="borrowed_uppercase">ΔΑΝΕΙΣΤΗΚΑ</string>
-    <string name="lent_uppercase">ΔΑΝΕΙΣΑ</string>
     <string name="january">Ιανουάριος</string>
     <string name="february">Φεβρουάριος</string>
     <string name="march">Μάρτιος</string>

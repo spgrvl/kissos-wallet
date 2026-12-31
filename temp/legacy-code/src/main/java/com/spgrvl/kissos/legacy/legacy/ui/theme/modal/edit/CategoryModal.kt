@@ -1,25 +1,18 @@
 package com.spgrvl.kissos.wallet.ui.theme.modal.edit
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,17 +21,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -51,14 +38,12 @@ import com.spgrvl.kissos.domain.legacy.ui.ColorRow
 import com.spgrvl.kissos.legacy.KissosWalletPreview
 import com.spgrvl.kissos.legacy.utils.consumeClicks
 import com.spgrvl.kissos.legacy.utils.hideKeyboard
-import com.spgrvl.kissos.legacy.utils.onScreenStart
 import com.spgrvl.kissos.legacy.utils.rememberInteractionSource
 import com.spgrvl.kissos.legacy.utils.selectEndTextFieldValue
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.model.CreateCategoryData
 import com.spgrvl.kissos.wallet.ui.theme.Kissos
 import com.spgrvl.kissos.wallet.ui.theme.components.ItemIconMDefaultIcon
-import com.spgrvl.kissos.wallet.ui.theme.components.KissosNameTextField
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
 import com.spgrvl.kissos.wallet.ui.theme.components.MainButton
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuSection
@@ -197,71 +182,6 @@ private fun BoxWithConstraintsScope.CategoryPage(
     }
     if (allIconsVisible) {
         IconPage(selected = icon, onBack = { allIconsVisible = false }, onPick = { icon = it })
-    }
-}
-
-@Composable
-fun IconNameRow(
-    hint: String,
-    @DrawableRes defaultIcon: Int,
-    color: Color,
-    icon: String?,
-
-    autoFocusKeyboard: Boolean,
-
-    nameTextFieldValue: TextFieldValue,
-    setNameTextFieldValue: (TextFieldValue) -> Unit,
-
-    showChooseIconModal: () -> Unit
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        val nameFocus = remember { FocusRequester() }
-
-        onScreenStart {
-            if (autoFocusKeyboard) {
-                nameFocus.requestFocus()
-            }
-        }
-
-        Spacer(Modifier.width(24.dp))
-
-        ItemIconMDefaultIcon(
-            modifier = Modifier
-                .clip(CircleShape)
-                .background(color, CircleShape)
-                .clickable {
-                    showChooseIconModal()
-                }
-                .testTag("modal_item_icon"),
-            iconName = icon,
-            tint = color.dynamicContrast(),
-            defaultIcon = defaultIcon
-        )
-
-        val view = LocalView.current
-        KissosNameTextField(
-            modifier = Modifier
-                .padding(start = 28.dp, end = 36.dp)
-                .focusRequester(nameFocus),
-            underlineModifier = Modifier.padding(start = 24.dp, end = 32.dp),
-            value = nameTextFieldValue,
-            hint = hint,
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.Words,
-                imeAction = ImeAction.Done,
-                keyboardType = KeyboardType.Text,
-                autoCorrect = true
-            ),
-            keyboardActions = KeyboardActions(
-                onDone = {
-                    hideKeyboard(view)
-                }
-            ),
-        ) { newValue ->
-            setNameTextFieldValue(newValue)
-        }
     }
 }
 

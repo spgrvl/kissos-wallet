@@ -66,7 +66,7 @@ import com.spgrvl.kissos.wallet.ui.theme.components.PageTitle
 import com.spgrvl.kissos.wallet.ui.theme.components.QuietButton
 import com.spgrvl.kissos.wallet.ui.theme.components.dayText
 import com.spgrvl.kissos.wallet.ui.theme.components.whichAccount
-import com.spgrvl.kissos.wallet.ui.theme.modal.edit.CalculatorModal
+import com.spgrvl.kissos.wallet.ui.theme.modal.edit.CalculatorSheet
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.CategoryModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.CategoryModalData
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.ChooseCategoryModal
@@ -99,7 +99,6 @@ internal fun BoxWithConstraintsScope.NewTransactionPage(
         mutableStateOf(if (state.ready) AmountTyping.start(state.amount, state.currency) else "")
     }
     var calculating by remember { mutableStateOf(false) }
-    val calculatorId = remember { UUID.randomUUID() }
     var choosingCategory by remember { mutableStateOf(false) }
     var newCategory by remember { mutableStateOf<CategoryModalData?>(null) }
 
@@ -119,7 +118,7 @@ internal fun BoxWithConstraintsScope.NewTransactionPage(
             )
             if (state.ready) {
                 IconChip(
-                    icon = R.drawable.ic_custom_calculator_m,
+                    icon = R.drawable.ic_vue_edu_calculator,
                     text = stringResource(R.string.calculator),
                     onClick = { calculating = true },
                     modifier = Modifier.align(Alignment.CenterHorizontally).testTag("btn_calculator"),
@@ -159,17 +158,17 @@ internal fun BoxWithConstraintsScope.NewTransactionPage(
         )
     }
 
-    CalculatorModal(
-        id = calculatorId,
-        visible = calculating,
-        initialAmount = AmountTyping.value(amount).takeIf { it > 0 },
-        currency = state.currency,
-        dismiss = { calculating = false },
-        onCalculation = {
-            amount = AmountTyping.calculated(it, state.currency)
-            onEvent(EditTransactionViewEvent.OnAmountChanged(AmountTyping.value(amount)))
-        },
-    )
+    if (calculating) {
+        CalculatorSheet(
+            initialAmount = AmountTyping.value(amount),
+            currency = state.currency,
+            onDismiss = { calculating = false },
+            onCalculation = {
+                amount = AmountTyping.calculated(it, state.currency)
+                onEvent(EditTransactionViewEvent.OnAmountChanged(AmountTyping.value(amount)))
+            },
+        )
+    }
     ChooseCategoryModal(
         visible = choosingCategory,
         initialCategory = state.category,

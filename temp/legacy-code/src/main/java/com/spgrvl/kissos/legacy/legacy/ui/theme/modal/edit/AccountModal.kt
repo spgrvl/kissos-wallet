@@ -297,17 +297,18 @@ private fun BoxWithConstraintsScope.AccountSheets(
     onAmount: () -> Unit,
     onClose: () -> Unit,
 ) {
-    AmountModal(
-        // A new one each time, so that it starts from the amount shown
-        id = remember(form.amount, sheet == AccountSheet.Amount) { UUID.randomUUID() },
-        visible = sheet == AccountSheet.Amount,
-        currency = form.currency,
-        initialAmount = form.amount,
-        showPlusMinus = true,
-        dismiss = onClose,
-    ) {
-        form.amount = it
-        onAmount()
+    if (sheet == AccountSheet.Amount) {
+        AmountSheet(
+            currency = form.currency,
+            initialAmount = form.amount,
+            title = stringResource(R.string.onboarding_account_balance),
+            canBeNegative = true,
+            onDismiss = onClose,
+            onPick = {
+                form.amount = it
+                onAmount()
+            },
+        )
     }
     if (sheet == AccountSheet.Currency) {
         CurrencyPage(selected = form.currency, onBack = onClose, onPick = { form.currency = it })

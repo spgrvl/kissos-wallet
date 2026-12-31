@@ -71,7 +71,7 @@ import com.spgrvl.kissos.wallet.ui.theme.modal.TagChanges
 import com.spgrvl.kissos.wallet.ui.theme.modal.TagsPage
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AccountModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AccountModalData
-import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AmountModal
+import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AmountSheet
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.CategoryModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.CategoryModalData
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.ChooseCategoryModal
@@ -587,6 +587,38 @@ private fun BoxWithConstraintsScope.AccountDialogs(
     )
 }
 
+@Composable
+private fun RateSheet(
+    state: EditTransactionViewState,
+    onEvent: (EditTransactionViewEvent) -> Unit,
+    onClose: () -> Unit,
+) {
+    val rate = state.customExchangeRateState
+    val toCurrency = rate.toCurrencyCode ?: state.currency
+    AmountSheet(
+        currency = "",
+        initialAmount = rate.exchangeRate.takeUnless { rate.isMissing },
+        title = stringResource(
+            R.string.rate_question,
+            CurrencyDisplay.format("1", state.currency),
+            CurrencyDisplay.symbol(toCurrency),
+        ),
+        decimals = if (rate.isMissing) MaxRateDecimals else rateDecimals(rate.exchangeRate, toCurrency),
+        onDismiss = onClose,
+        onPick = { onEvent(EditTransactionViewEvent.UpdateExchangeRate(it)) },
+        aboveAmount = {
+            QuietButton(
+                text = stringResource(R.string.reset_rate),
+                onClick = {
+                    onEvent(EditTransactionViewEvent.UpdateExchangeRate(null))
+                    onClose()
+                },
+                color = UI.colors.primary,
+            )
+        },
+    )
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun BoxWithConstraintsScope.Sheets(
@@ -596,43 +628,17 @@ private fun BoxWithConstraintsScope.Sheets(
     onClose: () -> Unit,
 ) {
     var editedCategory by remember { mutableStateOf<CategoryModalData?>(null) }
-    val rate = state.customExchangeRateState
     val isTransfer = state.transactionType == TransactionType.TRANSFER
 
-    AmountModal(
-        id = remember(state.amount, state.currency) { UUID.randomUUID() },
-        visible = dialog == DetailsDialog.Amount,
-        currency = state.currency,
-        initialAmount = state.amount.takeIf { it > 0 },
-        dismiss = onClose,
-        amountSpacerTop = 40.dp,
-        onAmountChanged = { onEvent(EditTransactionViewEvent.OnAmountChanged(it)) },
-    )
-    AmountModal(
-        id = remember(rate.exchangeRate, rate.isMissing) { UUID.randomUUID() },
-        visible = dialog == DetailsDialog.Rate,
-        currency = "",
-        initialAmount = rate.exchangeRate.takeUnless { rate.isMissing },
-        dismiss = onClose,
-        decimalCountMax = if (rate.isMissing) {
-            MaxRateDecimals
-        } else {
-            rateDecimals(rate.exchangeRate, rate.toCurrencyCode ?: state.currency)
-        },
-        Header = {
-            QuietButton(
-                text = stringResource(R.string.reset_rate),
-                onClick = {
-                    onEvent(EditTransactionViewEvent.UpdateExchangeRate(null))
-                    onClose()
-                },
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp),
-                color = UI.colors.primary,
-            )
-        },
-        amountSpacerTop = 16.dp,
-        onAmountChanged = { onEvent(EditTransactionViewEvent.UpdateExchangeRate(it)) },
-    )
+    if (dialog == DetailsDialog.Amount) {
+        AmountSheet(
+            currency = state.currency,
+            initialAmount = state.amount,
+            onDismiss = onClose,
+            onPick = { onEvent(EditTransactionViewEvent.OnAmountChanged(it)) },
+        )
+    }
+    if (dialog == DetailsDialog.Rate) RateSheet(state = state, onEvent = onEvent, onClose = onClose)
     ChooseCategoryModal(
         visible = dialog == DetailsDialog.Category,
         initialCategory = state.category,
