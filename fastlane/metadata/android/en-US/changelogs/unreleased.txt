@@ -1,0 +1,1 @@
+• Fixed a problem: if you deleted all your data, Kissos could close and not open again
