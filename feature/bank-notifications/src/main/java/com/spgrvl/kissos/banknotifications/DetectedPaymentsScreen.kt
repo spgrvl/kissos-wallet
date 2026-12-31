@@ -1,6 +1,7 @@
 package com.spgrvl.kissos.banknotifications
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -66,37 +67,41 @@ private fun UI(
     val openedPayment = state.waiting.find { it.id == opened?.let(UUID::fromString) }
     BackHandler(enabled = list && openedPayment != null) { opened = null }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-        KissosToolbar(
-            onBack = { if (list && openedPayment != null) opened = null else nav.onBackPressed() },
-        )
-        when {
-            state.loading -> Loading()
-            state.waitingCount == 0 -> NoneWaiting(onHistory = { nav.navigateTo(DetectedPaymentsHistoryScreen) })
-            list && openedPayment == null -> PaymentList(
-                state = state,
-                unticked = unticked,
-                onUnticked = { unticked = it },
-                categories = categories,
-                onCategory = { payments, category -> categories = categories + payments.associateWith { category } },
-                listState = listState,
-                onEvent = onEvent,
-                onOpen = { opened = it.toString() },
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            KissosToolbar(
+                onBack = { if (list && openedPayment != null) opened = null else nav.onBackPressed() },
             )
-
-            else -> (openedPayment ?: state.waiting.firstOrNull())?.let { payment ->
-                OnePayment(
-                    payment = payment.copy(categoryId = categories[payment.id] ?: payment.categoryId),
+            when {
+                state.loading -> Loading()
+                state.waitingCount == 0 -> NoneWaiting(onHistory = { nav.navigateTo(DetectedPaymentsHistoryScreen) })
+                list && openedPayment == null -> PaymentList(
                     state = state,
-                    after = if (list) 0 else state.waitingCount - 1,
+                    unticked = unticked,
+                    onUnticked = { unticked = it },
+                    categories = categories,
+                    onCategory = { payments, category ->
+                        categories = categories + payments.associateWith { category }
+                    },
+                    listState = listState,
                     onEvent = onEvent,
-                    onReport = { reporting = payment },
-                    onShowAll = { asList = true },
+                    onOpen = { opened = it.toString() },
                 )
+
+                else -> (openedPayment ?: state.waiting.firstOrNull())?.let { payment ->
+                    OnePayment(
+                        payment = payment.copy(categoryId = categories[payment.id] ?: payment.categoryId),
+                        state = state,
+                        after = if (list) 0 else state.waitingCount - 1,
+                        onEvent = onEvent,
+                        onReport = { reporting = payment },
+                        onShowAll = { asList = true },
+                    )
+                }
             }
         }
+        ReportPayment(payment = reporting, dismiss = { reporting = null })
     }
-    ReportPayment(payment = reporting, dismiss = { reporting = null })
 }
 
 @Composable

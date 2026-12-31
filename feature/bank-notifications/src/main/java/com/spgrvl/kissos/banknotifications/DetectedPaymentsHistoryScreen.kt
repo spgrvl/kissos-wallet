@@ -2,9 +2,12 @@ package com.spgrvl.kissos.banknotifications
 
 import android.content.Context
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -39,6 +42,7 @@ import com.spgrvl.kissos.ui.kissosVersion
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuPage
 import com.spgrvl.kissos.wallet.ui.theme.components.PageText
 import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
+import kotlinx.collections.immutable.persistentListOf
 
 /** What Kissos and the user did with the latest payments, to undo it or report a mistake. */
 @Composable
@@ -57,41 +61,43 @@ private fun UI(
     val searching = state.query.isNotBlank()
     ClearSearchOnLeave(DetectedPaymentsHistoryScreen) { onEvent(DetectedPaymentsEvent.Search("")) }
 
-    MenuPage(title = stringResource(R.string.detected_payments_history)) {
-        if (state.loading) {
-            item { Loading() }
-            return@MenuPage
-        }
-        if (state.recent.isEmpty() && !searching) {
-            item { PageText(stringResource(R.string.detected_payments_history_empty)) }
-            return@MenuPage
-        }
-        item { PageText(stringResource(R.string.detected_payments_report_hint)) }
-        item(key = "search") {
-            Spacer(Modifier.height(16.dp))
-            SearchInput(
-                searchQueryTextFieldValue = search,
-                hint = stringResource(R.string.search_payments),
-                focus = false,
-                showClearIcon = search.text.isNotEmpty(),
-            ) {
-                search = it
-                onEvent(DetectedPaymentsEvent.Search(it.text))
+    Box(Modifier.fillMaxSize()) {
+        MenuPage(title = stringResource(R.string.detected_payments_history)) {
+            if (state.loading) {
+                item { Loading() }
+                return@MenuPage
+            }
+            if (state.recent.isEmpty() && !searching) {
+                item { PageText(stringResource(R.string.detected_payments_history_empty)) }
+                return@MenuPage
+            }
+            item { PageText(stringResource(R.string.detected_payments_report_hint)) }
+            item(key = "search") {
+                Spacer(Modifier.height(16.dp))
+                SearchInput(
+                    searchQueryTextFieldValue = search,
+                    hint = stringResource(R.string.search_payments),
+                    focus = false,
+                    showClearIcon = search.text.isNotEmpty(),
+                ) {
+                    search = it
+                    onEvent(DetectedPaymentsEvent.Search(it.text))
+                }
+            }
+            if (state.recent.isEmpty()) {
+                item { NothingFound() }
+            }
+            items(items = state.recent, key = { it.id }) { payment ->
+                HandledPayment(
+                    payment = payment,
+                    onClick = { reporting = payment },
+                    onUndo = { onEvent(DetectedPaymentsEvent.Undo(payment.id)) },
+                )
             }
         }
-        if (state.recent.isEmpty()) {
-            item { NothingFound() }
-        }
-        items(items = state.recent, key = { it.id }) { payment ->
-            HandledPayment(
-                payment = payment,
-                onClick = { reporting = payment },
-                onUndo = { onEvent(DetectedPaymentsEvent.Undo(payment.id)) },
-            )
-        }
-    }
 
-    ReportPayment(payment = reporting, dismiss = { reporting = null })
+        ReportPayment(payment = reporting, dismiss = { reporting = null })
+    }
 }
 
 @Composable
@@ -147,18 +153,21 @@ private fun report(context: Context, payment: DetectedPaymentUi) {
 
 /** Asks before opening an email to support about [payment], if there is one. */
 @Composable
-internal fun ReportPayment(payment: DetectedPaymentUi?, dismiss: () -> Unit) {
+internal fun BoxScope.ReportPayment(payment: DetectedPaymentUi?, dismiss: () -> Unit) {
     val context = LocalContext.current
-    if (payment != null) {
-        ReportDialog(
-            title = stringResource(R.string.detected_payment_report_title),
-            text = stringResource(R.string.detected_payment_report_confirm),
-            onDismiss = dismiss,
-        ) {
-            report(context, payment)
+    ReportSheet(
+        visible = payment != null,
+        title = stringResource(R.string.detected_payment_report_title),
+        texts = persistentListOf(
+            stringResource(R.string.detected_payment_report_confirm),
+            stringResource(R.string.detected_payment_report_photo),
+        ),
+        onDismiss = dismiss,
+        onSend = {
+            payment?.let { report(context, it) }
             dismiss()
-        }
-    }
+        },
+    )
 }
 
 @Preview

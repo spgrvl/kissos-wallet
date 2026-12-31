@@ -1,7 +1,9 @@
 package com.spgrvl.kissos.banknotifications
 
 import android.content.Context
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -47,46 +49,48 @@ private fun UI(
     var search by remember { mutableStateOf(selectEndTextFieldValue(state.query)) }
     ClearSearchOnLeave(UnrecognisedNotificationsScreen) { onEvent(UnrecognisedNotificationsEvent.Search("")) }
 
-    MenuPage(title = stringResource(R.string.bank_notifications_unrecognised)) {
-        item { PageText(stringResource(R.string.bank_notifications_unrecognised_tap)) }
-        if (state.loading) {
-            item { Loading() }
-            return@MenuPage
-        }
-        item(key = "search") {
-            Spacer(Modifier.height(16.dp))
-            SearchInput(
-                searchQueryTextFieldValue = search,
-                hint = stringResource(R.string.search_notifications),
-                focus = false,
-                showClearIcon = search.text.isNotEmpty(),
-            ) {
-                search = it
-                onEvent(UnrecognisedNotificationsEvent.Search(it.text))
+    Box(Modifier.fillMaxSize()) {
+        MenuPage(title = stringResource(R.string.bank_notifications_unrecognised)) {
+            item { PageText(stringResource(R.string.bank_notifications_unrecognised_tap)) }
+            if (state.loading) {
+                item { Loading() }
+                return@MenuPage
+            }
+            item(key = "search") {
+                Spacer(Modifier.height(16.dp))
+                SearchInput(
+                    searchQueryTextFieldValue = search,
+                    hint = stringResource(R.string.search_notifications),
+                    focus = false,
+                    showClearIcon = search.text.isNotEmpty(),
+                ) {
+                    search = it
+                    onEvent(UnrecognisedNotificationsEvent.Search(it.text))
+                }
+            }
+            if (state.notifications.isEmpty()) {
+                item { NothingFound() }
+            }
+            items(items = state.notifications, key = { it.id }) { notification ->
+                MenuRow(
+                    icon = R.drawable.ic_vue_main_notification,
+                    title = notification.app,
+                    description = "${notification.time}\n${notification.text}",
+                    onClick = { reporting = notification },
+                )
             }
         }
-        if (state.notifications.isEmpty()) {
-            item { NothingFound() }
-        }
-        items(items = state.notifications, key = { it.id }) { notification ->
-            MenuRow(
-                icon = R.drawable.ic_vue_main_notification,
-                title = notification.app,
-                description = "${notification.time}\n${notification.text}",
-                onClick = { reporting = notification },
-            )
-        }
-    }
 
-    reporting?.let { notification ->
-        ReportDialog(
+        ReportSheet(
+            visible = reporting != null,
             title = stringResource(R.string.bank_notifications_report_title),
-            text = stringResource(R.string.bank_notifications_report_confirm),
+            texts = persistentListOf(stringResource(R.string.bank_notifications_report_confirm)),
             onDismiss = { reporting = null },
-        ) {
-            report(context, notification)
-            reporting = null
-        }
+            onSend = {
+                reporting?.let { report(context, it) }
+                reporting = null
+            },
+        )
     }
 }
 

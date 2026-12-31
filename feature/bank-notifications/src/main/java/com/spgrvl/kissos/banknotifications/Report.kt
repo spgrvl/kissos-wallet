@@ -5,32 +5,38 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
 import androidx.annotation.StringRes
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.ui.SupportEmail
 import com.spgrvl.kissos.ui.emailSupport
+import com.spgrvl.kissos.wallet.ui.theme.modal.BottomSheet
+import com.spgrvl.kissos.wallet.ui.theme.modal.KeepButton
+import com.spgrvl.kissos.wallet.ui.theme.modal.PrimaryButton
+import com.spgrvl.kissos.wallet.ui.theme.modal.SheetText
+import com.spgrvl.kissos.wallet.ui.theme.modal.SheetTitle
+import kotlinx.collections.immutable.ImmutableList
 
-/** Says what a report sends, and to whom, before the email app opens. */
+/** Says what a report sends before the email app opens. */
 @Composable
-internal fun ReportDialog(title: String, text: String, onDismiss: () -> Unit, onSend: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = { Text(text = text, modifier = Modifier.verticalScroll(rememberScrollState())) },
-        confirmButton = {
-            TextButton(onClick = onSend) { Text(stringResource(R.string.open_email)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
-        },
-    )
+internal fun BoxScope.ReportSheet(
+    visible: Boolean,
+    title: String,
+    texts: ImmutableList<String>,
+    onDismiss: () -> Unit,
+    onSend: () -> Unit,
+) {
+    BottomSheet(visible = visible, onDismiss = onDismiss) {
+        SheetTitle(title)
+        texts.forEach { SheetText(it) }
+        PrimaryButton(
+            text = stringResource(R.string.open_email),
+            onClick = onSend,
+            icon = R.drawable.ic_vue_messages_letter,
+        )
+        KeepButton(text = stringResource(R.string.not_now), onClick = onDismiss)
+    }
 }
 
 /** Emails a report to support, or copies [copied] when there's no email app. */

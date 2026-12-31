@@ -72,7 +72,7 @@
     <string name="import_data">Import from a file</string>
     <string name="lock_app">Lock</string>
     <string name="widget_amounts_when_locked">Show amounts on widget</string>
-    <string name="widget_amounts_when_locked_description">The balance shows even while the app is locked, to anyone holding the phone</string>
+    <string name="widget_amounts_when_locked_description">Amounts show even while the app is locked, to anyone holding the phone</string>
     <string name="show_notifications">Evening reminder</string>
     <string name="hide_balance">Hide balance</string>
     <string name="hide_balance_description">Tap on the hidden balance to reveal it for 5s</string>
@@ -163,7 +163,6 @@
     <string name="confirm_skip_all_description">Payments whose day has come leave the list, without being added to your expenses.</string>
     <string name="experimental">Experimental</string>
     <string name="experimental_settings">Experimental Settings</string>
-    <string name="wallet_balance">Wallet balance</string>
     <string name="total_exclusive">Total (exclusive): %1$s</string>
     <string name="msg_select_account_to_transfer">Select the transfer destination</string>
     <string name="msg_source_account_destination_account_same_for_transfer">Select a different destination account for the transfer</string>
@@ -186,7 +185,6 @@
     <string name="whats_new_all_releases">See all releases</string>
     <string name="language">Language</string>
     <!-- Receipt scanning -->
-    <string name="widget_scan">Scan</string>
     <string name="scan_receipt">Scan receipt</string>
     <string name="scanner_unavailable">The scanner isn’t available. Check that Google Play services is up to date.</string>
     <string name="scanner_downloading">Downloading the receipt scanner…</string>
@@ -319,8 +317,8 @@
     <string name="bank_notifications_report_body">Please check the notification below before sending, and remove anything you\'d rather not share, e.g. a balance or a name.\n\nApp: %1$s (%2$s)\n\n%3$s\n\nKissos %4$s · Android %5$s</string>
     <string name="bank_notifications_report_no_email">No email app found. The notification was copied, so you can send it to %1$s.</string>
     <string name="bank_notifications_unrecognised_tap">Tap an entry to send it to us by email, so Kissos can learn to read it automatically.</string>
-    <string name="bank_notifications_report_title">Send by email?</string>
-    <string name="bank_notifications_report_confirm">Your email app will open with this notification, addressed to Kissos\'s support. Check it before sending and remove anything you\'d rather not share, e.g. a balance or a name.</string>
+    <string name="bank_notifications_report_title">Send it to us by email?</string>
+    <string name="bank_notifications_report_confirm">Your email will open with this notification. Before you send it, delete anything you don\'t want us to see, e.g. a balance or a name.</string>
     <string name="open_email">Open email</string>
     <string name="bank_notifications_setup_title">Add card payments automatically</string>
     <string name="bank_notifications_setup_description">Kissos can turn the payment notifications of %1$s into expenses. It reads only the bank apps you choose, and nothing leaves this phone.</string>
@@ -341,8 +339,8 @@
     <string name="detected_payment_matched">Same as the payment of %s</string>
     <string name="detected_payment_matched_earlier">Same as an earlier payment</string>
     <string name="detected_payments_report_hint">Is there something wrong with a payment? Tap it to report it.</string>
-    <string name="detected_payment_report_title">Report a problem</string>
-    <string name="detected_payment_report_confirm">Your email app will open with what Kissos read from this payment\'s notification: the app, amount, payee and time, addressed to Kissos\'s support. Kissos doesn\'t keep the notification itself, so it would help if you also sent us a screenshot of it, with anything private hidden.</string>
+    <string name="detected_payment_report_title">Send it to us by email?</string>
+    <string name="detected_payment_report_confirm">Your email will open with what Kissos read from the payment: app, amount, shop and time.</string>
     <string name="detected_payment_report_subject">Kissos: Problem with a detected payment</string>
     <string name="detected_payment_report_body">What\'s wrong? E.g. the amount or the payee, or it wasn\'t a payment:\n\n\n\nWhat Kissos read:\n%1$s\n\nKissos %2$s · Android %3$s</string>
     <string name="detected_payment_report_no_email">No email app found. The payment\'s details were copied, so you can send them to %1$s.</string>
@@ -1222,4 +1220,39 @@
     <string name="hour">Hour</string>
     <string name="minutes">Minutes</string>
     <string name="before_or_after_noon">Before or after noon</string>
+    <string name="widget_quick_add">Quick add</string>
+    <string name="widget_quick_add_small">Quick add, small</string>
+    <string name="widget_month">Your month</string>
+    <string name="widget_accounts">Your accounts</string>
+    <string name="widget_limit">Your limit</string>
+    <string name="widget_usual">Usual expenses</string>
+    <string name="widget_next_payments">Next payments</string>
+    <string name="widget_quick_add_about">An expense, receipt, income or transfer in one tap</string>
+    <string name="widget_receipt_about">Scan a receipt in one tap</string>
+    <string name="widget_expense_about">Add an expense in one tap</string>
+    <string name="widget_month_about">The month\'s income minus expenses, and buttons to add more</string>
+    <string name="widget_accounts_about">How much money you have, and in which account</string>
+    <string name="widget_limit_about">How much is left of your monthly limit</string>
+    <string name="widget_usual_about">A new expense with its category ready</string>
+    <string name="widget_next_payments_about">What you have to pay, and when</string>
+    <string name="widget_latest_about">The transactions you added last</string>
+    <string name="widget_open_first">Open it to get started</string>
+    <string name="widget_this_month">This month</string>
+    <string name="widget_in_this_month">This month</string>
+    <string name="widget_month_explained">%1$s, income minus expenses</string>
+    <string name="widget_in_accounts">In your accounts</string>
+    <string name="widget_left">You have left</string>
+    <string name="widget_over_limit">%1$s over the limit</string>
+    <string name="widget_over_limit_by">Over the limit by</string>
+    <string name="widget_of_limit">of %1$s</string>
+    <string name="widget_month_spent">%1$s you spent %2$s</string>
+    <string name="widget_no_limit">You have no limit yet</string>
+    <string name="widget_no_limit_hint">Tap here to set one</string>
+    <string name="widget_no_payments">You have nothing to pay</string>
+    <string name="widget_no_transactions">You haven\'t added anything yet</string>
+    <string name="detected_payment_report_photo">If you can, add a picture of the notification too. Hide anything personal first.</string>
+    <plurals name="widget_more_accounts">
+        <item quantity="one">and %1$d more account</item>
+        <item quantity="other">and %1$d more accounts</item>
+    </plurals>
 </resources>

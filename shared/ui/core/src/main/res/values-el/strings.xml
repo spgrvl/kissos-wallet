@@ -72,7 +72,7 @@
     <string name="import_data">Εισαγωγή από αρχείο</string>
     <string name="lock_app">Κλείδωμα</string>
     <string name="widget_amounts_when_locked">Εμφάνιση ποσών στο widget</string>
-    <string name="widget_amounts_when_locked_description">Το υπόλοιπο φαίνεται και με κλειδωμένη εφαρμογή, σε όποιον κρατά το κινητό</string>
+    <string name="widget_amounts_when_locked_description">Τα ποσά φαίνονται και με κλειδωμένη εφαρμογή, σε όποιον κρατά το κινητό</string>
     <string name="show_notifications">Υπενθύμιση κάθε βράδυ</string>
     <string name="hide_balance">Απόκρυψη υπολοίπου</string>
     <string name="hide_balance_description">Πάτησε το κρυμμένο υπόλοιπο για να εμφανιστεί για 5 δευτερόλεπτα</string>
@@ -163,7 +163,6 @@
     <string name="confirm_skip_all_description">Οι πληρωμές που έπρεπε να έχουν γίνει θα φύγουν από τη λίστα, χωρίς να γραφτούν στα έξοδά σου.</string>
     <string name="experimental">Πειραματικά</string>
     <string name="experimental_settings">Πειραματικές ρυθμίσεις</string>
-    <string name="wallet_balance">Υπόλοιπο πορτοφολιού</string>
     <string name="total_exclusive">Σύνολο (χωρίς εξαιρούμενους): %1$s</string>
     <string name="msg_select_account_to_transfer">Διάλεξε τον λογαριασμό προορισμού</string>
     <string name="msg_source_account_destination_account_same_for_transfer">Διάλεξε διαφορετικό λογαριασμό προορισμού για τη μεταφορά</string>
@@ -186,7 +185,6 @@
     <string name="whats_new_all_releases">Δες όλες τις εκδόσεις</string>
     <string name="language">Γλώσσα</string>
     <!-- Receipt scanning -->
-    <string name="widget_scan">Σάρωση</string>
     <string name="scan_receipt">Σάρωση απόδειξης</string>
     <string name="scanner_unavailable">Η σάρωση δεν είναι διαθέσιμη. Έλεγξε ότι οι Υπηρεσίες Google Play είναι ενημερωμένες.</string>
     <string name="scanner_downloading">Γίνεται λήψη του σαρωτή αποδείξεων…</string>
@@ -319,9 +317,9 @@
     <string name="bank_notifications_report_body">Έλεγξε την ειδοποίηση πριν τη στείλεις και σβήσε ό,τι δεν θέλεις να μοιραστείς, π.χ. ένα υπόλοιπο ή ένα όνομα.\n\nΕφαρμογή: %1$s (%2$s)\n\n%3$s\n\nKissos %4$s · Android %5$s</string>
     <string name="bank_notifications_report_no_email">Δεν βρέθηκε εφαρμογή email. Η ειδοποίηση αντιγράφηκε για να τη στείλεις στο %1$s.</string>
     <string name="bank_notifications_unrecognised_tap">Πάτησε μία εγγραφή για να μας τη στείλεις με email, ώστε το Kissos να μάθει να τη διαβάζει αυτόματα.</string>
-    <string name="bank_notifications_report_title">Αποστολή με email;</string>
-    <string name="bank_notifications_report_confirm">Θα ανοίξει η εφαρμογή email με αυτή την ειδοποίηση, προς την υποστήριξη του Kissos. Έλεγξέ τη πριν τη στείλεις και σβήσε ό,τι δεν θέλεις να μοιραστείς, π.χ. ένα υπόλοιπο ή ένα όνομα.</string>
-    <string name="open_email">Άνοιγμα email</string>
+    <string name="bank_notifications_report_title">Να μας τη στείλεις με email;</string>
+    <string name="bank_notifications_report_confirm">Θα ανοίξει το email σου με αυτή την ειδοποίηση. Πριν το στείλεις, σβήσε ό,τι δεν θέλεις να δούμε, π.χ. ένα υπόλοιπο ή ένα όνομα.</string>
+    <string name="open_email">Άνοιξε το email</string>
     <string name="bank_notifications_setup_title">Αυτόματη καταχώριση πληρωμών</string>
     <string name="bank_notifications_setup_description">Το Kissos μπορεί να κάνει έξοδα τις ειδοποιήσεις πληρωμών από: %1$s. Διαβάζει μόνο τις εφαρμογές τραπεζών που επιλέγεις και τίποτα δεν φεύγει από το κινητό.</string>
     <string name="bank_notifications_setup">Ρύθμιση</string>
@@ -341,8 +339,8 @@
     <string name="detected_payment_matched">Ίδια με την πληρωμή της %s</string>
     <string name="detected_payment_matched_earlier">Ίδια με παλαιότερη πληρωμή</string>
     <string name="detected_payments_report_hint">Υπάρχει κάποιο λάθος σε μια πληρωμή; Πάτησέ την για να μας το αναφέρεις.</string>
-    <string name="detected_payment_report_title">Αναφορά προβλήματος</string>
-    <string name="detected_payment_report_confirm">Θα ανοίξει η εφαρμογή email με ό,τι διάβασε το Kissos από την ειδοποίηση της πληρωμής: εφαρμογή, ποσό, δικαιούχο και ώρα, προς την υποστήριξη του Kissos. Το Kissos δεν κρατά την ίδια την ειδοποίηση, οπότε θα βοηθούσε αν μας στείλεις και ένα στιγμιότυπο οθόνης (screenshot) της, με κρυμμένα όσα είναι προσωπικά.</string>
+    <string name="detected_payment_report_title">Να μας το στείλεις με email;</string>
+    <string name="detected_payment_report_confirm">Θα ανοίξει το email σου με όσα διάβασε το Kissos από την πληρωμή: εφαρμογή, ποσό, κατάστημα και ώρα.</string>
     <string name="detected_payment_report_subject">Kissos: Πρόβλημα σε πληρωμή από ειδοποίηση</string>
     <string name="detected_payment_report_body">Τι είναι λάθος; Π.χ. το ποσό ή ο δικαιούχος, ή δεν ήταν πληρωμή:\n\n\n\nΤι διάβασε το Kissos:\n%1$s\n\nKissos %2$s · Android %3$s</string>
     <string name="detected_payment_report_no_email">Δεν βρέθηκε εφαρμογή email. Τα στοιχεία της πληρωμής αντιγράφηκαν για να τα στείλεις στο %1$s.</string>
@@ -1218,4 +1216,39 @@
     <string name="hour">Ώρα</string>
     <string name="minutes">Λεπτά</string>
     <string name="before_or_after_noon">Πριν ή μετά το μεσημέρι</string>
+    <string name="widget_quick_add">Γρήγορη προσθήκη</string>
+    <string name="widget_quick_add_small">Γρήγορη προσθήκη, μικρό</string>
+    <string name="widget_month">Ο μήνας σου</string>
+    <string name="widget_accounts">Οι λογαριασμοί σου</string>
+    <string name="widget_limit">Το όριό σου</string>
+    <string name="widget_usual">Συχνά έξοδα</string>
+    <string name="widget_next_payments">Επόμενες πληρωμές</string>
+    <string name="widget_quick_add_about">Έξοδο, απόδειξη, έσοδο ή μεταφορά με ένα πάτημα</string>
+    <string name="widget_receipt_about">Σάρωσε μια απόδειξη με ένα πάτημα</string>
+    <string name="widget_expense_about">Γράψε ένα έξοδο με ένα πάτημα</string>
+    <string name="widget_month_about">Τα έσοδα μείον τα έξοδα του μήνα, και κουμπιά για να προσθέτεις</string>
+    <string name="widget_accounts_about">Πόσα χρήματα έχεις και σε ποιον λογαριασμό</string>
+    <string name="widget_limit_about">Πόσα σου μένουν από το όριο του μήνα</string>
+    <string name="widget_usual_about">Νέο έξοδο με την κατηγορία έτοιμη</string>
+    <string name="widget_next_payments_about">Τι έχεις να πληρώσεις και πότε</string>
+    <string name="widget_latest_about">Οι τελευταίες κινήσεις που έγραψες</string>
+    <string name="widget_open_first">Άνοιξέ το για να ξεκινήσεις</string>
+    <string name="widget_this_month">Αυτός ο μήνας</string>
+    <string name="widget_in_this_month">Αυτόν τον μήνα</string>
+    <string name="widget_month_explained">%1$s, έσοδα μείον έξοδα</string>
+    <string name="widget_in_accounts">Στους λογαριασμούς σου</string>
+    <string name="widget_left">Σου μένουν</string>
+    <string name="widget_over_limit">Πέρασες το όριο κατά %1$s</string>
+    <string name="widget_over_limit_by">Πέρασες το όριο κατά</string>
+    <string name="widget_of_limit">από %1$s</string>
+    <string name="widget_month_spent">%1$s ξόδεψες %2$s</string>
+    <string name="widget_no_limit">Δεν έχεις βάλει όριο</string>
+    <string name="widget_no_limit_hint">Πάτα εδώ για να βάλεις ένα</string>
+    <string name="widget_no_payments">Δεν έχεις κάτι να πληρώσεις</string>
+    <string name="widget_no_transactions">Δεν έχεις γράψει κάτι ακόμα</string>
+    <string name="detected_payment_report_photo">Αν μπορείς, βάλε και μια φωτογραφία της ειδοποίησης. Κρύψε πρώτα ό,τι είναι προσωπικό.</string>
+    <plurals name="widget_more_accounts">
+        <item quantity="one">και άλλος %1$d λογαριασμός</item>
+        <item quantity="other">και άλλοι %1$d λογαριασμοί</item>
+    </plurals>
 </resources>
