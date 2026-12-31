@@ -8,9 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.core.graphics.ColorUtils
 import com.spgrvl.kissos.design.l0_system.UI
 
@@ -25,9 +23,6 @@ val Black = Color(0xFF111114)
 val Kissos = Color(0xFF6B4DFF)
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
-val Blue = Color(0xFF4CC3FF)
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
 val Green = Color(0xFF14CC9E)
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
@@ -36,31 +31,9 @@ val Orange = Color(0xFFF29F30)
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 val Red = Color(0xFFFF4060)
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-val Red3 = Color(0xFFFF4CA6)
-
-// Light
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-val KissosLight = Color(0xFFD5CCFF)
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-val GreenLight = Color(0xFFAAF2E0)
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-val OrangeLight = Color(0xFFFFDEB3)
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-val RedLight = Color(0xFFFFCCD5)
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-val Red3Light = Color(0xFFFFCCE6)
-
 // Dark
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 val KissosDark = Color(0xFF352680)
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-val Purple1Dark = Color(0xFF622680)
 
 val Purple = Color(0xFFA020F0)
 
@@ -68,50 +41,13 @@ val Purple = Color(0xFFA020F0)
 val GreenDark = Color(0xFF0A664F)
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
-val OrangeDark = Color(0xFF734B17)
-// --------------------------------------------------------------------------------------------------
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-val MediumBlack = Color(0xFF2B2C2D)
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
 val Gray = Color(0xFF939199)
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-val MediumWhite = Color(0xFFEFEEF0)
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 val Transparent = Color(0x00000000)
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 val GradientRed = Gradient(Red, Color(0xFFFF99AB))
-
-val GradientPurple = Gradient(Purple, Color(0xFFED3EF7))
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-val GradientGreen = Gradient(Green, Color(0xFF49F2C8))
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-val GradientOrangeRevert = Gradient(Color(0xFFF2CD9E), Orange)
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-fun Modifier.gradientCutBackgroundTop(
-    pure: Color,
-    density: Density,
-    endY: Dp = 32.dp
-): Modifier {
-    return background(
-        brush = Brush.verticalGradient(
-            colors = listOf(
-                Transparent,
-                pure,
-            ),
-            endY = with(density) {
-                endY.toPx()
-            }
-        )
-    ).padding(top = 16.dp)
-}
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 fun Modifier.gradientCutBackgroundBottom(
@@ -127,18 +63,6 @@ fun Modifier.gradientCutBackgroundBottom(
         )
     ).padding(bottom = paddingBottom)
 }
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-@Composable
-fun pureBlur() = UI.colors.pure.copy(alpha = 0.95f)
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-@Composable
-fun mediumBlur() = UI.colors.medium.copy(alpha = 0.95f)
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-@Composable
-fun gradientExpenses() = Gradient(UI.colors.pureInverse, UI.colors.gray)
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 data class Gradient(

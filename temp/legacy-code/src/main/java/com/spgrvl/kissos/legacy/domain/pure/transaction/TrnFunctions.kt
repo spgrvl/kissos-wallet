@@ -7,7 +7,6 @@ import com.spgrvl.kissos.base.time.convertToLocal
 import com.spgrvl.kissos.data.model.Expense
 import com.spgrvl.kissos.data.model.Income
 import com.spgrvl.kissos.data.model.Transaction
-import com.spgrvl.kissos.data.model.Transfer
 import com.spgrvl.kissos.data.temp.migration.getAccountId
 
 import com.spgrvl.kissos.frp.Pure
@@ -23,11 +22,6 @@ fun expenses(transactions: List<Transaction>): List<Transaction> {
 @Pure
 fun incomes(transactions: List<Transaction>): List<Transaction> {
     return transactions.filter { it is Income && !it.metadata.isStartingAmount }
-}
-
-@Pure
-fun transfers(transactions: List<Transaction>): List<Transaction> {
-    return transactions.filterIsInstance<Transfer>()
 }
 
 @Pure

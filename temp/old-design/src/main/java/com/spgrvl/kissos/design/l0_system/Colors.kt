@@ -19,9 +19,6 @@ val Black = Color(0xFF111114)
 val Kissos = Color(0xFF6B4DFF)
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
-val Purple = Color(0xFF6B4DFF)
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
 val Purple1 = Color(0xFFC34CFF)
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
@@ -187,12 +184,6 @@ val Gray = Color(0xFF939199)
 val MediumWhite = Color(0xFFEFEEF0)
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
-val Transparent = Color(0x00000000)
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-val GradientGreen = Gradient(Green, Color(0xFF49F2C8))
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Immutable
 data class Gradient(
     val startColor: Color,
@@ -218,11 +209,6 @@ data class Gradient(
 }
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
-fun findContrastTextColor(backgroundColor: Color): Color {
-    return if (isDarkColor(backgroundColor.toArgb())) White else Black
-}
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
 fun isDarkColor(color: Color): Boolean {
     return isDarkColor(color.toArgb())
 }
@@ -230,11 +216,6 @@ fun isDarkColor(color: Color): Boolean {
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 fun isDarkColor(@ColorInt color: Int): Boolean {
     return ColorUtils.calculateLuminance(color) <= 0.5
-}
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-fun Color.asBrush(): Brush {
-    return Brush.horizontalGradient(listOf(this, this))
 }
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")

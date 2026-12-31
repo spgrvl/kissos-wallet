@@ -161,22 +161,6 @@ fun IconChip(
     }
 }
 
-/** [MainButton] for the bottom of a sheet, beside its close button. */
-@Composable
-fun SheetMainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Button(
-        modifier = modifier.heightIn(min = 52.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = UI.colors.primaryFill,
-            contentColor = UI.colors.onPrimary,
-        ),
-        contentPadding = PaddingValues(horizontal = 28.dp, vertical = 10.dp),
-        onClick = onClick,
-    ) {
-        ButtonText(text, UI.colors.onPrimary)
-    }
-}
-
 /** In the middle of a page with nothing to show, or that says how something went. */
 @Suppress("LongParameterList")
 @Composable

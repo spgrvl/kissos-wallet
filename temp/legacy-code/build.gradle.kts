@@ -18,11 +18,9 @@ dependencies {
 
     implementation(libs.bundles.activity)
     implementation(libs.bundles.opencsv)
-    implementation(libs.bundles.ktor)
     implementation(libs.androidx.work)
     implementation(libs.datastore)
     implementation(libs.keval)
-    implementation(libs.androidx.recyclerview)
 
     testImplementation(projects.shared.ui.testing)
 }

@@ -4,18 +4,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
@@ -25,46 +21,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.spgrvl.kissos.design.KISSOS_COLOR_PICKER_COLORS_FREE
 import com.spgrvl.kissos.design.KISSOS_COLOR_PICKER_COLORS_PREMIUM
-import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.dynamicContrast
-import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.design.utils.densityScope
 import com.spgrvl.kissos.design.utils.thenIf
 import com.spgrvl.kissos.frp.test.TestingContext
 import com.spgrvl.kissos.legacy.frp.onScreenStart
-import com.spgrvl.kissos.ui.R
 import kotlinx.coroutines.launch
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 private data class KissosColor(
     val color: Color,
 )
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-@Suppress("ParameterNaming")
-@Composable
-fun ColumnScope.KissosColorPicker(
-    selectedColor: Color,
-    onColorSelected: (Color) -> Unit
-) {
-    Text(
-        modifier = Modifier.padding(horizontal = 32.dp),
-        text = stringResource(R.string.choose_color),
-        style = UI.typo.b2.style(
-            color = UI.colors.pureInverse,
-            fontWeight = FontWeight.ExtraBold
-        )
-    )
-
-    Spacer(Modifier.height(16.dp))
-
-    ColorRow(selectedColor = selectedColor, onColorSelected = onColorSelected)
-}
 
 private val EdgeSpace = 48.dp
 
