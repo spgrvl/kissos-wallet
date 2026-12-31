@@ -214,11 +214,13 @@ private fun CsvDialog(onEvent: (SettingsEvent) -> Unit, onDismiss: () -> Unit) {
         title = stringResource(R.string.csv_files),
         actions = persistentListOf(
             SettingsAction(
+                icon = R.drawable.ic_download,
                 title = stringResource(R.string.export_to_csv),
                 description = stringResource(R.string.export_to_csv_description),
                 onClick = { onEvent(SettingsEvent.ExportToCsv(rootScreen)) },
             ),
             SettingsAction(
+                icon = R.drawable.ic_upload_file,
                 title = stringResource(R.string.import_data),
                 description = stringResource(R.string.import_data_description),
                 onClick = { nav.navigateTo(ImportScreen(launchedFromOnboarding = false, restoreBackup = false)) },

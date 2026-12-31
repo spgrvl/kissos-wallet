@@ -8,15 +8,24 @@ import androidx.compose.ui.unit.Density
 import com.google.testing.junit.testparameterinjector.TestParameter
 import com.google.testing.junit.testparameterinjector.TestParameterInjector
 import com.spgrvl.kissos.base.legacy.Theme
+import com.spgrvl.kissos.data.model.Category
+import com.spgrvl.kissos.data.model.CategoryId
 import com.spgrvl.kissos.data.model.Tag
 import com.spgrvl.kissos.data.model.TagId
 import com.spgrvl.kissos.data.model.primitive.ColorInt
+import com.spgrvl.kissos.data.model.primitive.IconAsset
 import com.spgrvl.kissos.data.model.primitive.NotBlankTrimmedString
 import com.spgrvl.kissos.design.api.LocalTimeProvider
 import com.spgrvl.kissos.legacy.KissosWalletPreview
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.ui.testing.PaparazziScreenshotTest
 import com.spgrvl.kissos.ui.testing.PaparazziTheme
+import com.spgrvl.kissos.wallet.ui.theme.components.ChoiceAction
+import com.spgrvl.kissos.wallet.ui.theme.components.ChoiceLook
+import com.spgrvl.kissos.wallet.ui.theme.components.Choices
+import com.spgrvl.kissos.wallet.ui.theme.components.SheetContent
+import com.spgrvl.kissos.wallet.ui.theme.components.date.DaySheetUiTest
+import com.spgrvl.kissos.wallet.ui.theme.modal.edit.ChooseCategoryModal
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.junit.Test
@@ -88,6 +97,52 @@ class SmallPagesPaparazziTest(
             changes = TagChanges(uses = mapOf(), onAdd = {}, onRename = { _, _ -> }, onDelete = {}),
         )
     }
+
+    @Test
+    fun day(@TestParameter largestText: Boolean) = snapshot(largestText) {
+        DaySheetUiTest()
+    }
+
+    @Test
+    fun choices(@TestParameter largestText: Boolean) = snapshot(largestText) {
+        SheetContent {
+            SheetTitle("What did you pay with?")
+            Choices(
+                options = persistentListOf("Bank", "Cash", "Meal card"),
+                selected = "Cash",
+                name = { it },
+                look = { ChoiceLook(defaultIcon = R.drawable.ic_vue_money_wallet, value = "1,240.00 €") },
+                onPick = {},
+                more = { ChoiceAction(icon = R.drawable.ic_plus_line, text = "New account", onClick = {}) },
+            )
+        }
+    }
+
+    @Test
+    fun `which category`(@TestParameter largestText: Boolean) = snapshot(largestText) {
+        val categories = listOf(
+            category("Groceries", 0xFFA7F0DC, "groceries"),
+            category("Food & Drinks", 0xFF14CC9E, "restaurant"),
+            category("Bills & Fees", 0xFFFF5A76, null),
+            category("Investments", 0xFF352682, "leaf"),
+        )
+        ChooseCategoryModal(
+            visible = true,
+            initialCategory = categories.first(),
+            categories = categories,
+            showCategoryModal = {},
+            onCategoryChanged = {},
+            dismiss = {},
+        )
+    }
+
+    private fun category(name: String, color: Long, icon: String?): Category = Category(
+        id = CategoryId(UUID.nameUUIDFromBytes(name.toByteArray())),
+        name = NotBlankTrimmedString.unsafe(name),
+        color = ColorInt(color.toInt()),
+        icon = icon?.let(IconAsset::unsafe),
+        orderNum = 0.0,
+    )
 
     private fun tag(name: String): Tag = Tag(
         id = TagId(UUID.nameUUIDFromBytes(name.toByteArray())),

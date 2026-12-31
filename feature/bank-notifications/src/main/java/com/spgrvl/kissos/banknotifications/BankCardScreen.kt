@@ -28,16 +28,18 @@ import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.navigation.screenScopedViewModel
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.ui.theme.components.ChoiceDialog
+import com.spgrvl.kissos.wallet.ui.theme.components.ChoiceLook
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuPage
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuRow
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuSection
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuSwitchRow
 import com.spgrvl.kissos.wallet.ui.theme.components.PageText
+import com.spgrvl.kissos.wallet.ui.theme.components.rememberChoiceDetails
 import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
-private enum class CardDialog { ACCOUNT, EMAIL_APP }
+private enum class CardDialog { ACCOUNT, EMAIL_APP, NO_PAYMENTS }
 
 /** One of the user's cards: where its expenses go, whether they're added without asking, and what was kept. */
 @Composable
@@ -65,7 +67,7 @@ private fun UI(
         }
         if (card.supported) kept(card)
         item { Spacer(Modifier.height(24.dp)) }
-        if (card.supported) item { NoPaymentsHelp(card) }
+        if (card.supported) item { NoPaymentsRow(onClick = { dialog = CardDialog.NO_PAYMENTS }) }
         item {
             MenuRow(
                 icon = R.drawable.ic_vue_main_trash,
@@ -80,12 +82,14 @@ private fun UI(
         }
     }
 
+    val details = rememberChoiceDetails()
     when (dialog) {
         CardDialog.ACCOUNT -> ChoiceDialog(
             title = stringResource(R.string.where_expenses_go),
             options = (persistentListOf<AccountChoice?>(null) + state.accounts).toImmutableList(),
             selected = card?.account,
             name = { it?.name ?: stringResource(R.string.ask_me_each_time) },
+            look = { if (it == null) ChoiceLook(R.drawable.ic_vue_main_notification) else details.account(it.id) },
             onDismiss = { dialog = null },
             onPick = {
                 onEvent(BankNotificationsEvent.SetAccount(cardId, it?.id))
@@ -98,12 +102,15 @@ private fun UI(
             options = state.emailApps,
             selected = state.emailApps.find { it.packageName == card?.emailApp?.packageName },
             name = { it?.label.orEmpty() },
+            look = { ChoiceLook(R.drawable.ic_vue_messages_letter) },
             onDismiss = { dialog = null },
             onPick = {
                 it?.let { app -> onEvent(BankNotificationsEvent.SetEmailApp(cardId, app.packageName)) }
                 dialog = null
             },
         )
+
+        CardDialog.NO_PAYMENTS -> card?.let { NoPaymentsPage(card = it, onBack = { dialog = null }) }
 
         null -> Unit
     }

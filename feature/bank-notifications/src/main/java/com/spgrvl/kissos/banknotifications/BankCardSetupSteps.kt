@@ -329,7 +329,7 @@ private fun Listed(text: String, @DrawableRes icon: Int, color: Color) {
 }
 
 @Composable
-internal fun ColumnScope.ReadyStep(card: BankCardUi, onDone: () -> Unit) {
+internal fun ColumnScope.ReadyStep(card: BankCardUi, onDone: () -> Unit, onNoPayments: () -> Unit) {
     Step(
         title = stringResource(R.string.setup_ready),
         buttons = {
@@ -348,6 +348,6 @@ internal fun ColumnScope.ReadyStep(card: BankCardUi, onDone: () -> Unit) {
         card.emailApp?.let {
             PageText(stringResource(R.string.setup_ready_email, it.label), Modifier.padding(bottom = 16.dp))
         }
-        if (card.supported) NoPaymentsHelp(card)
+        if (card.supported) NoPaymentsRow(onClick = onNoPayments)
     }
 }

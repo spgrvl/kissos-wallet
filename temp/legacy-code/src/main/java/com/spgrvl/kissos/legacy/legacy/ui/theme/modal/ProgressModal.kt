@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -35,8 +34,6 @@ import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AboveSheets
 import java.util.UUID
 
-private val Scrim = Color(0x73111114)
-
 /** While Kissos does something that can't be interrupted; [description] says what. */
 @SuppressLint("ComposeModifierMissing")
 @Composable
@@ -48,7 +45,7 @@ fun BoxScope.ProgressModal(description: String, visible: Boolean) {
         modifier = Modifier
             .zIndex(AboveSheets)
             .fillMaxSize()
-            .background(Scrim)
+            .background(scrim())
             .consumeClicks(rememberInteractionSource()),
         contentAlignment = Alignment.Center,
     ) {

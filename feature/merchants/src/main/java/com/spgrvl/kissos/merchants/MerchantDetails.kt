@@ -25,6 +25,7 @@ import com.spgrvl.kissos.legacy.datamodel.Account
 import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.ui.theme.components.ActionButton
+import com.spgrvl.kissos.wallet.ui.theme.components.CategoryDialog
 import com.spgrvl.kissos.wallet.ui.theme.components.CategoryRow
 import com.spgrvl.kissos.wallet.ui.theme.components.ChoiceDialog
 import com.spgrvl.kissos.wallet.ui.theme.components.DetailRow
@@ -33,6 +34,7 @@ import com.spgrvl.kissos.wallet.ui.theme.components.MainButton
 import com.spgrvl.kissos.wallet.ui.theme.components.PageText
 import com.spgrvl.kissos.wallet.ui.theme.components.PageTitle
 import com.spgrvl.kissos.wallet.ui.theme.components.TextDialog
+import com.spgrvl.kissos.wallet.ui.theme.components.rememberChoiceDetails
 import kotlinx.collections.immutable.toImmutableList
 
 private const val DeleteAlpha = 0.12f
@@ -122,26 +124,26 @@ private fun Dialogs(
     onChange: (MerchantUi) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val details = rememberChoiceDetails()
     when (dialog) {
         MerchantDialog.Name -> TextDialog(
-            title = stringResource(R.string.shop_name),
+            title = stringResource(R.string.name_of_shop),
             text = merchant.displayName,
             onDismiss = onDismiss,
             onDone = { onChange(if (it.isBlank()) merchant else merchant.copy(displayName = it.trim())) },
         )
-        MerchantDialog.Category -> ChoiceDialog(
-            title = stringResource(R.string.category),
-            options = (listOf(null) + state.categories).toImmutableList(),
-            selected = state.categories.find { it.id == merchant.category },
-            name = { it?.name?.value ?: stringResource(R.string.unspecified) },
+        MerchantDialog.Category -> CategoryDialog(
+            categories = state.categories.map { it.id.value to it.name.value }.toImmutableList(),
+            selected = merchant.category?.value,
             onDismiss = onDismiss,
-            onPick = { onChange(merchant.copy(category = it?.id)) },
+            onPick = { id -> onChange(merchant.copy(category = state.categories.find { it.id.value == id }?.id)) },
         )
         MerchantDialog.Account -> ChoiceDialog(
-            title = stringResource(R.string.pick_an_account),
+            title = stringResource(R.string.pays_from_where),
             options = (listOf(null) + state.accounts).toImmutableList(),
             selected = state.accounts.find { it.id == merchant.account },
             name = { it?.name?.value ?: stringResource(R.string.merchant_no_account) },
+            look = { details.account(it?.id?.value) },
             onDismiss = onDismiss,
             onPick = { onChange(merchant.copy(account = it?.id)) },
         )

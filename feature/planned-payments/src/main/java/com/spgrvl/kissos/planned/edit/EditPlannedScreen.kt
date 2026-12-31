@@ -52,6 +52,7 @@ import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
 import com.spgrvl.kissos.wallet.ui.theme.components.MainButton
 import com.spgrvl.kissos.wallet.ui.theme.components.PageTitle
 import com.spgrvl.kissos.wallet.ui.theme.components.TextDialog
+import com.spgrvl.kissos.wallet.ui.theme.components.typeLook
 import com.spgrvl.kissos.wallet.ui.theme.components.typeName
 import com.spgrvl.kissos.wallet.ui.theme.modal.DeleteModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AccountModal
@@ -163,7 +164,7 @@ private fun rememberDayPicker(
 ): () -> Unit {
     val kissosContext = kissosWalletCtx()
     return {
-        kissosContext.datePicker(initialDate = state.nextPayment?.toLocalDate()) {
+        kissosContext.datePicker(initialDate = state.nextPayment?.toLocalDate(), upcoming = true) {
             onEvent(EditPlannedScreenEvent.OnNextPaymentChanged(it.atTime(Noon, 0)))
         }
     }
@@ -260,7 +261,13 @@ private fun TextDialogs(
 ) {
     when (dialog) {
         PlannedDialog.Name -> TextDialog(
-            title = stringResource(R.string.transaction_name),
+            title = stringResource(
+                if (state.transactionType == TransactionType.INCOME) {
+                    R.string.name_of_planned_income
+                } else {
+                    R.string.name_of_planned_expense
+                }
+            ),
             text = state.title.orEmpty(),
             onDismiss = onClose,
             onDone = {
@@ -270,7 +277,7 @@ private fun TextDialogs(
         )
 
         PlannedDialog.Note -> TextDialog(
-            title = stringResource(R.string.note),
+            title = stringResource(R.string.note_question),
             text = state.description.orEmpty(),
             singleLine = false,
             onDismiss = onClose,
@@ -303,9 +310,11 @@ private fun BoxWithConstraintsScope.ChoiceDialogs(
         )
         onClose()
     }
+    val isIncome = state.transactionType == TransactionType.INCOME
     when (dialog) {
         PlannedDialog.Repeat -> RepeatDialog(
             selected = state.repeat,
+            isIncome = isIncome,
             onDismiss = onClose,
             onOther = { onOpen(PlannedDialog.OtherRepeat) },
             onPick = onRepeat,
@@ -313,11 +322,13 @@ private fun BoxWithConstraintsScope.ChoiceDialogs(
 
         PlannedDialog.OtherRepeat -> OtherRepeatDialog(
             selected = state.repeat,
+            isIncome = isIncome,
             onDismiss = onClose,
             onPick = onRepeat,
         )
 
         PlannedDialog.Account -> AccountDialog(
+            title = stringResource(if (isIncome) R.string.receives_where else R.string.pays_from_where),
             accounts = state.accounts,
             selected = state.account,
             onDismiss = onClose,
@@ -332,10 +343,11 @@ private fun BoxWithConstraintsScope.ChoiceDialogs(
         )
 
         PlannedDialog.Type -> ChoiceDialog(
-            title = stringResource(R.string.transaction_kind),
+            title = stringResource(R.string.what_is_it),
             options = persistentListOf(TransactionType.EXPENSE, TransactionType.INCOME),
             selected = state.transactionType,
             name = { typeName(it) },
+            look = { typeLook(it) },
             onDismiss = onClose,
             onPick = {
                 onEvent(EditPlannedScreenEvent.OnSetTransactionType(it))

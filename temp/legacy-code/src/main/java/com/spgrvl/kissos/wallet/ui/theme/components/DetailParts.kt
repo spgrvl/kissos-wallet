@@ -14,18 +14,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,14 +52,16 @@ import com.spgrvl.kissos.base.model.TransactionType
 import com.spgrvl.kissos.data.model.Category
 import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
-import com.spgrvl.kissos.legacy.datamodel.Account
 import com.spgrvl.kissos.ui.CurrencyDisplay
 import com.spgrvl.kissos.ui.R
-import kotlinx.collections.immutable.ImmutableList
+import com.spgrvl.kissos.wallet.ui.theme.modal.PrimaryButton
+import com.spgrvl.kissos.wallet.ui.theme.modal.SheetTitle
+import kotlinx.collections.immutable.toImmutableList
 
 /** From this text size, buttons and amounts go under each other. */
 const val LargeText = 1.3f
 private const val SuggestionsShown = 4
+private const val NoteLines = 3
 
 /** The amount a page is about; a tap changes it. */
 @Composable
@@ -242,7 +240,7 @@ fun ActionButton(
     }
 }
 
-/** Types a name or a note, or a number. */
+/** Types a name or a note, or a number. [suggestions] are ones typed before. */
 @Suppress("LongParameterList")
 @Composable
 fun TextDialog(
@@ -250,6 +248,7 @@ fun TextDialog(
     text: String,
     onDismiss: () -> Unit,
     onDone: (String) -> Unit,
+    modifier: Modifier = Modifier,
     singleLine: Boolean = true,
     isNumber: Boolean = false,
     suggestions: Set<String> = emptySet(),
@@ -258,67 +257,42 @@ fun TextDialog(
     var value by remember { mutableStateOf(TextFieldValue(text, TextRange(text.length))) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                OutlinedTextField(
-                    modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("details_text"),
-                    value = value,
-                    singleLine = singleLine,
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Sentences,
-                        keyboardType = if (isNumber) KeyboardType.Number else KeyboardType.Text,
-                        imeAction = if (singleLine) ImeAction.Done else ImeAction.Default,
-                    ),
-                    keyboardActions = KeyboardActions(onDone = { onDone(value.text) }),
-                    onValueChange = {
-                        val typed = it.text != value.text
-                        value = it
-                        if (typed) onType(it.text)
-                    },
-                )
-                suggestions.filter { it != value.text }.take(SuggestionsShown).forEach { suggestion ->
-                    Text(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(role = Role.Button) { onDone(suggestion) }
-                            .padding(vertical = 14.dp),
-                        text = suggestion,
+    SheetWindow(onDismiss = onDismiss, modifier = modifier) {
+        SheetTitle(title)
+        OutlinedTextField(
+            modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("details_text"),
+            value = value,
+            singleLine = singleLine,
+            minLines = if (singleLine) 1 else NoteLines,
+            shape = RoundedCornerShape(18.dp),
+            textStyle = UI.typo.nB1.style(fontWeight = FontWeight.Normal),
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Sentences,
+                keyboardType = if (isNumber) KeyboardType.Number else KeyboardType.Text,
+                imeAction = if (singleLine) ImeAction.Done else ImeAction.Default,
+            ),
+            keyboardActions = KeyboardActions(onDone = { onDone(value.text) }),
+            onValueChange = {
+                val typed = it.text != value.text
+                value = it
+                if (typed) onType(it.text)
+            },
+        )
+        val shown = suggestions.filter { it != value.text }.take(SuggestionsShown)
+        if (shown.isNotEmpty()) {
+            Choices(
+                options = shown.toImmutableList(),
+                selected = null,
+                name = { it.orEmpty() },
+                look = {
+                    ChoiceLook(
+                        defaultIcon = R.drawable.ic_vue_main_clock,
+                        detail = stringResource(R.string.typed_before),
                     )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onDone(value.text) }) { Text(stringResource(R.string.done)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
-        },
-    )
-}
-
-/** Picks one of the [accounts], or adds one. */
-@Composable
-fun AccountDialog(
-    accounts: ImmutableList<Account>,
-    selected: Account?,
-    onDismiss: () -> Unit,
-    onAdd: () -> Unit,
-    onPick: (Account) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    ChoiceDialog(
-        modifier = modifier,
-        title = stringResource(R.string.pick_an_account),
-        options = accounts,
-        selected = accounts.find { it.id == selected?.id },
-        name = { it?.name.orEmpty() },
-        onDismiss = onDismiss,
-        more = {
-            TextButton(onClick = onAdd) { Text(stringResource(R.string.add_account)) }
-        },
-        onPick = { account -> account?.let(onPick) },
-    )
+                },
+                onPick = { suggestion -> suggestion?.let(onDone) },
+            )
+        }
+        PrimaryButton(text = stringResource(R.string.ok), onClick = { onDone(value.text) })
+    }
 }

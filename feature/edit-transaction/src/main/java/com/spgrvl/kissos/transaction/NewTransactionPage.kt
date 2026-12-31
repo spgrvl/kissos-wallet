@@ -55,7 +55,7 @@ import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.ui.CurrencyDisplay
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.domain.data.CustomExchangeRateState
-import com.spgrvl.kissos.wallet.ui.theme.components.ChoiceDialog
+import com.spgrvl.kissos.wallet.ui.theme.components.AccountDialog
 import com.spgrvl.kissos.wallet.ui.theme.components.IconChip
 import com.spgrvl.kissos.wallet.ui.theme.components.ItemIconSDefaultIcon
 import com.spgrvl.kissos.wallet.ui.theme.components.KeypadIconKey
@@ -65,6 +65,7 @@ import com.spgrvl.kissos.wallet.ui.theme.components.MainButton
 import com.spgrvl.kissos.wallet.ui.theme.components.PageTitle
 import com.spgrvl.kissos.wallet.ui.theme.components.QuietButton
 import com.spgrvl.kissos.wallet.ui.theme.components.dayText
+import com.spgrvl.kissos.wallet.ui.theme.components.whichAccount
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.CalculatorModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.CategoryModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.CategoryModalData
@@ -293,15 +294,14 @@ private fun AccountAndDate(
         )
     }
     if (choosingAccount) {
-        ChoiceDialog(
-            title = stringResource(R.string.account),
-            options = state.accounts,
-            selected = state.accounts.find { it.id == state.account?.id },
-            name = { it?.name.orEmpty() },
+        AccountDialog(
+            title = whichAccount(state.transactionType),
+            accounts = state.accounts,
+            selected = state.account,
             onDismiss = { choosingAccount = false },
-            onPick = { account ->
+            onPick = {
                 choosingAccount = false
-                account?.let { onEvent(EditTransactionViewEvent.OnAccountChanged(it)) }
+                onEvent(EditTransactionViewEvent.OnAccountChanged(it))
             },
         )
     }

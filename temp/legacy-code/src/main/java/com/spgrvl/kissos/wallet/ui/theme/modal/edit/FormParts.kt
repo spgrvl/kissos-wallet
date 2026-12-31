@@ -36,6 +36,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
@@ -106,10 +107,11 @@ fun <T> TileGrid(
     columns: Int,
     tiles: List<T>,
     modifier: Modifier = Modifier,
+    sides: Dp = 20.dp,
     tile: @Composable (T, Modifier) -> Unit,
 ) {
     Column(
-        modifier = modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+        modifier = modifier.padding(horizontal = sides, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val inRow = if (LocalDensity.current.fontScale >= LargeText) 2 else columns

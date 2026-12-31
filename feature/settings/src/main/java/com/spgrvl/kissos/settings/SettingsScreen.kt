@@ -3,9 +3,6 @@ package com.spgrvl.kissos.settings
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,9 +30,14 @@ import com.spgrvl.kissos.ui.kissosVersion
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuPage
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuRow
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuSwitchRow
+import com.spgrvl.kissos.wallet.ui.theme.components.SheetWindow
 import com.spgrvl.kissos.wallet.ui.theme.modal.CurrencyPage
+import com.spgrvl.kissos.wallet.ui.theme.modal.KeepButton
 import com.spgrvl.kissos.wallet.ui.theme.modal.NamePage
+import com.spgrvl.kissos.wallet.ui.theme.modal.PrimaryButton
 import com.spgrvl.kissos.wallet.ui.theme.modal.ProgressModal
+import com.spgrvl.kissos.wallet.ui.theme.modal.SheetText
+import com.spgrvl.kissos.wallet.ui.theme.modal.SheetTitle
 import kotlinx.collections.immutable.persistentListOf
 import java.time.Instant
 import java.time.ZoneId
@@ -194,11 +196,13 @@ private fun Dialogs(
             title = stringResource(R.string.settings_backup),
             actions = persistentListOf(
                 SettingsAction(
+                    icon = R.drawable.ic_download,
                     title = stringResource(R.string.backup_save),
                     description = stringResource(R.string.backup_save_description),
                     onClick = { onEvent(SettingsEvent.BackupData) },
                 ),
                 SettingsAction(
+                    icon = R.drawable.ic_upload_file,
                     title = stringResource(R.string.backup_restore),
                     description = stringResource(R.string.backup_restore_description),
                     onClick = {
@@ -228,30 +232,26 @@ private fun Dialogs(
 internal fun BackupDone(result: BackupResult, onDismiss: () -> Unit) {
     val rootScreen = rootScreen()
     val saved = result as? BackupResult.Saved
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(if (saved != null) R.string.backup_saved else R.string.backup_failed)) },
-        text = {
-            Text(
-                stringResource(
-                    if (saved != null) R.string.backup_saved_description else R.string.backup_failed_description
-                )
+    SheetWindow(onDismiss = onDismiss) {
+        SheetTitle(stringResource(if (saved != null) R.string.backup_saved else R.string.backup_failed))
+        SheetText(
+            stringResource(
+                if (saved != null) R.string.backup_saved_description else R.string.backup_failed_description
             )
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.done)) }
-        },
-        dismissButton = saved?.let {
-            {
-                TextButton(
-                    onClick = {
-                        onDismiss()
-                        rootScreen.shareZipFile(it.file)
-                    }
-                ) { Text(stringResource(R.string.backup_send)) }
-            }
-        },
-    )
+        )
+        if (saved == null) {
+            PrimaryButton(text = stringResource(R.string.ok), onClick = onDismiss)
+        } else {
+            PrimaryButton(
+                text = stringResource(R.string.backup_send),
+                onClick = {
+                    onDismiss()
+                    rootScreen.shareZipFile(saved.file)
+                },
+            )
+            KeepButton(text = stringResource(R.string.ok), onClick = onDismiss)
+        }
+    }
 }
 
 /** What the row says about reading bank notifications; blank, not missing, until it's known, so nothing moves. */

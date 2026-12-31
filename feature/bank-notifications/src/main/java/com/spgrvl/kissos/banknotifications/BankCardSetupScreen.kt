@@ -1,6 +1,7 @@
 package com.spgrvl.kissos.banknotifications
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.BackHandler
@@ -47,6 +48,7 @@ private fun UI(
     val nav = navigation()
     val context = LocalContext.current
     var step by rememberSaveable { mutableStateOf(SetupStep.PROMISE) }
+    var helping by rememberSaveable { mutableStateOf(false) }
     var emailApp by rememberSaveable { mutableStateOf<String?>(null) }
     val card = state.card(cardId) ?: state.unsupported(cardId)
     val openAccess = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -54,9 +56,7 @@ private fun UI(
         openAccessSettings(context)
     }
     val askForNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
-    val notificationsAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
-        PackageManager.PERMISSION_GRANTED
+    val notificationsAllowed = notificationsAllowed(context)
 
     fun setUp(account: UUID?) {
         onEvent(BankNotificationsEvent.SetUpCard(cardId, emailApp, account))
@@ -78,7 +78,8 @@ private fun UI(
     LaunchedEffect(step, state.accessGranted) {
         if (step == SetupStep.ACCESS && state.accessGranted) step = SetupStep.READY
     }
-    BackHandler { back() }
+    // The help page closes itself
+    BackHandler(enabled = !helping, onBack = ::back)
 
     SetupPage(
         step = step,
@@ -103,9 +104,16 @@ private fun UI(
                     openAccess.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
             },
+            onNoPayments = { helping = true },
         ),
     )
+    card?.takeIf { helping }?.let { NoPaymentsPage(card = it, onBack = { helping = false }) }
 }
+
+private fun notificationsAllowed(context: Context): Boolean =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+        PackageManager.PERMISSION_GRANTED
 
 private class SetupActions(
     val onBack: () -> Unit,
@@ -114,6 +122,7 @@ private class SetupActions(
     val onEmailApp: (String) -> Unit,
     val onAccount: (UUID?) -> Unit,
     val onOpenAccess: () -> Unit,
+    val onNoPayments: () -> Unit,
 )
 
 @Composable
@@ -129,7 +138,7 @@ private fun SetupPage(step: SetupStep, card: BankCardUi?, state: BankNotificatio
             SetupStep.EMAIL_APP -> EmailAppStep(card, state.emailApps, onContinue = actions.onEmailApp)
             SetupStep.ACCOUNT -> AccountStep(card, state.accounts, onContinue = actions.onAccount)
             SetupStep.ACCESS -> AccessStep(state, onOpen = actions.onOpenAccess)
-            SetupStep.READY -> ReadyStep(card, onDone = actions.onLeave)
+            SetupStep.READY -> ReadyStep(card, onDone = actions.onLeave, onNoPayments = actions.onNoPayments)
         }
     }
 }
@@ -167,7 +176,7 @@ internal fun BankCardSetupUiTest(dark: Boolean, step: SetupStep) {
             step = step,
             card = previewState.card("up"),
             state = previewState,
-            actions = SetupActions({}, {}, {}, {}, {}, {}),
+            actions = SetupActions({}, {}, {}, {}, {}, {}, {}),
         )
     }
 }

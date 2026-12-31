@@ -34,14 +34,15 @@ import androidx.compose.ui.unit.dp
 import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.ui.R
+import com.spgrvl.kissos.wallet.ui.theme.components.CategoryDialog
 import com.spgrvl.kissos.wallet.ui.theme.components.ChoiceDialog
 import com.spgrvl.kissos.wallet.ui.theme.components.MainButton
 import com.spgrvl.kissos.wallet.ui.theme.components.PageText
 import com.spgrvl.kissos.wallet.ui.theme.components.PageTitle
 import com.spgrvl.kissos.wallet.ui.theme.components.QuietButton
 import com.spgrvl.kissos.wallet.ui.theme.components.SecondButton
+import com.spgrvl.kissos.wallet.ui.theme.components.rememberChoiceDetails
 import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
 private enum class Picking { ACCOUNT, CATEGORY }
@@ -134,12 +135,14 @@ internal fun OnePayment(
         QuietButton(stringResource(R.string.something_is_wrong), onReport)
     }
 
+    val details = rememberChoiceDetails()
     when (picking) {
         Picking.ACCOUNT -> ChoiceDialog(
             title = stringResource(R.string.which_card),
             options = state.accounts,
             selected = account,
             name = { it?.name.orEmpty() },
+            look = { details.account(it?.id) },
             onDismiss = { picking = null },
             onPick = {
                 accountId = it?.id
@@ -147,14 +150,12 @@ internal fun OnePayment(
             },
         )
 
-        Picking.CATEGORY -> ChoiceDialog(
-            title = stringResource(R.string.category),
-            options = (persistentListOf<CategoryChoice?>(null) + state.categories).toImmutableList(),
-            selected = category,
-            name = { it?.name ?: stringResource(R.string.without_category) },
+        Picking.CATEGORY -> CategoryDialog(
+            categories = state.categories.map { it.id to it.name }.toImmutableList(),
+            selected = categoryId,
             onDismiss = { picking = null },
             onPick = {
-                categoryId = it?.id
+                categoryId = it
                 picking = null
             },
         )

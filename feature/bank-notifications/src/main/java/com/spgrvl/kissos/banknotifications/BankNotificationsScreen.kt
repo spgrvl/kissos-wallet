@@ -3,9 +3,6 @@ package com.spgrvl.kissos.banknotifications
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +31,10 @@ import com.spgrvl.kissos.wallet.ui.theme.components.MenuRow
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuSection
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuSwitchRow
 import com.spgrvl.kissos.wallet.ui.theme.components.PageText
+import com.spgrvl.kissos.wallet.ui.theme.components.SheetWindow
+import com.spgrvl.kissos.wallet.ui.theme.modal.PrimaryButton
+import com.spgrvl.kissos.wallet.ui.theme.modal.SheetText
+import com.spgrvl.kissos.wallet.ui.theme.modal.SheetTitle
 
 /** The user's cards whose payments Kissos finds, and the ones it can. */
 @Composable
@@ -88,14 +89,11 @@ private fun UI(
     }
 
     notInstalled?.let { card ->
-        AlertDialog(
-            onDismissRequest = { notInstalled = null },
-            title = { Text(card.name) },
-            text = { Text(stringResource(R.string.bank_app_not_installed, card.name)) },
-            confirmButton = {
-                TextButton(onClick = { notInstalled = null }) { Text(stringResource(android.R.string.ok)) }
-            },
-        )
+        SheetWindow(onDismiss = { notInstalled = null }) {
+            SheetTitle(stringResource(R.string.bank_app_not_found, card.name))
+            SheetText(stringResource(R.string.bank_app_not_installed))
+            PrimaryButton(text = stringResource(R.string.ok), onClick = { notInstalled = null })
+        }
     }
 }
 

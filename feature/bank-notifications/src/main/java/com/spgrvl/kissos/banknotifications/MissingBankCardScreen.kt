@@ -24,6 +24,7 @@ import com.spgrvl.kissos.navigation.screenScopedViewModel
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.ui.SupportEmail
 import com.spgrvl.kissos.wallet.ui.theme.components.ChoiceDialog
+import com.spgrvl.kissos.wallet.ui.theme.components.ChoiceLook
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuPage
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuRow
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuSection
@@ -101,6 +102,7 @@ private fun UI(
             options = state.unsupportedApps ?: persistentListOf(),
             selected = null,
             name = { it?.label.orEmpty() },
+            look = { ChoiceLook(R.drawable.ic_vue_building_bank) },
             onDismiss = { picking = false },
             onPick = { app ->
                 picking = false

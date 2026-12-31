@@ -42,7 +42,7 @@ import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.legacy.ui.SearchInput
 import com.spgrvl.kissos.legacy.utils.selectEndTextFieldValue
 import com.spgrvl.kissos.ui.R
-import com.spgrvl.kissos.wallet.ui.theme.components.ChoiceDialog
+import com.spgrvl.kissos.wallet.ui.theme.components.CategoryDialog
 import com.spgrvl.kissos.wallet.ui.theme.components.MainButton
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuRow
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuSection
@@ -120,17 +120,16 @@ internal fun ColumnScope.PaymentList(
         }
     }
     ready.find { it.id == picking }?.let { payment ->
-        ChoiceDialog(
-            title = stringResource(R.string.category),
-            options = state.categories,
-            selected = state.categories.find { it.id == payment.categoryId },
-            name = { it?.name.orEmpty() },
+        CategoryDialog(
+            categories = state.categories.map { it.id to it.name }.toImmutableList(),
+            selected = payment.categoryId,
+            canBeNone = false,
             onDismiss = { picking = null },
             onPick = { category ->
                 picking = null
                 // The same shop's other payments most likely go in the same one
                 val sameShop = ready.filter { it.categoryId == null && it.payee != null && it.payee == payment.payee }
-                category?.let { onCategory((sameShop + payment).map { it.id }.distinct(), it.id) }
+                category?.let { onCategory((sameShop + payment).map { it.id }.distinct(), it) }
             },
         )
     }

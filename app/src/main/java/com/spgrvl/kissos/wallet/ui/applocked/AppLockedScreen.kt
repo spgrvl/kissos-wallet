@@ -2,17 +2,19 @@ package com.spgrvl.kissos.wallet.ui.applocked
 
 import android.annotation.SuppressLint
 import android.content.Context
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20,11 +22,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -34,8 +36,8 @@ import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.legacy.KissosWalletPreview
 import com.spgrvl.kissos.legacy.utils.hasLockScreen
 import com.spgrvl.kissos.ui.R
-import com.spgrvl.kissos.wallet.ui.theme.Gray
-import com.spgrvl.kissos.wallet.ui.theme.components.KissosButton
+import com.spgrvl.kissos.wallet.ui.theme.components.MainButton
+import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
 
 @SuppressLint("ComposeModifierMissing")
 @Composable
@@ -44,83 +46,63 @@ fun BoxWithConstraintsScope.AppLockedScreen(
     onShowOSBiometricsModal: () -> Unit,
     onContinueWithoutAuthentication: () -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .systemBarsPadding(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Spacer(Modifier.height(32.dp))
-
-        Text(
-            modifier = Modifier
-                .background(UI.colors.medium, UI.shapes.rFull)
-                .padding(vertical = 12.dp)
-                .padding(horizontal = 32.dp),
-            text = stringResource(R.string.app_locked),
-            style = UI.typo.b2.style(
-                fontWeight = FontWeight.ExtraBold,
-            )
+    val latestOnContinueWithoutAuthentication by rememberUpdatedState(onContinueWithoutAuthentication)
+    val latestOnShowOSBiometricsModal by rememberUpdatedState(onShowOSBiometricsModal)
+    val context = LocalContext.current
+    val unlock = {
+        osAuthentication(
+            context = context,
+            onShowOSBiometricsModal = latestOnShowOSBiometricsModal,
+            onContinueWithoutAuthentication = latestOnContinueWithoutAuthentication
         )
-
-        Spacer(Modifier.weight(1f))
-
-        Image(
-            modifier = Modifier
-                .size(width = 96.dp, height = 138.dp),
-            painter = painterResource(id = R.drawable.ic_fingerprint),
-            colorFilter = ColorFilter.tint(UI.colors.medium),
-            contentScale = ContentScale.FillBounds,
-            contentDescription = "unlock icon"
-        )
-
-        Spacer(Modifier.weight(1f))
-
-        Text(
-            text = stringResource(R.string.authenticate_text),
-            style = UI.typo.b2.style(
-                fontWeight = FontWeight.SemiBold,
-                color = Gray
-            )
-        )
-
-        Spacer(Modifier.height(24.dp))
-
-        val latestOnContinueWithoutAuthentication by rememberUpdatedState(
-            newValue = onContinueWithoutAuthentication
-        )
-        val latestOnShowOSBiometricsModal by rememberUpdatedState(onShowOSBiometricsModal)
-
-        val context = LocalContext.current
-        KissosButton(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            text = stringResource(R.string.unlock),
-            textStyle = UI.typo.b2.style(
-                color = UI.colors.onPrimary,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center
-            ),
-            wrapContentMode = false
-        ) {
-            osAuthentication(
-                context = context,
-                onShowOSBiometricsModal = latestOnShowOSBiometricsModal,
-                onContinueWithoutAuthentication = latestOnContinueWithoutAuthentication
-            )
-        }
-        Spacer(Modifier.height(24.dp))
-
-        // To automatically launch the biometric screen on load of this composable
-        LaunchedEffect(true) {
-            osAuthentication(
-                context = context,
-                onShowOSBiometricsModal = latestOnShowOSBiometricsModal,
-                onContinueWithoutAuthentication = latestOnContinueWithoutAuthentication
-            )
-        }
     }
+    // The phone's own window opens by itself
+    LaunchedEffect(Unit) { unlock() }
+
+    Column(
+        modifier = Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Column(
+            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
+        ) {
+            Box(
+                modifier = Modifier.size(104.dp).background(UI.colors.primaryTint, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    modifier = Modifier.size(48.dp),
+                    painter = painterResource(R.drawable.ic_vue_security_lock),
+                    contentDescription = null,
+                    tint = UI.colors.primary,
+                )
+            }
+            Text(
+                modifier = Modifier.padding(top = 8.dp).semantics { heading() },
+                text = stringResource(R.string.kissos_is_locked),
+                style = UI.typo.h2.style(fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
+            )
+            QuietText(stringResource(R.string.locked_why))
+        }
+        MainButton(text = stringResource(R.string.unlock), onClick = unlock)
+        QuietText(stringResource(R.string.unlock_how), Modifier.padding(top = 10.dp, bottom = 20.dp))
+    }
+}
+
+@Composable
+@Suppress("FunctionNaming")
+private fun QuietText(text: String, modifier: Modifier = Modifier) {
+    Text(
+        modifier = modifier,
+        text = text,
+        style = UI.typo.nB2.style(
+            color = secondaryTextColor,
+            fontWeight = FontWeight.Normal,
+            textAlign = TextAlign.Center,
+        )
+    )
 }
 
 private fun osAuthentication(

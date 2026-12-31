@@ -107,6 +107,7 @@ class KissosWalletCtx @Inject constructor() : KissosContext() {
         minDate: LocalDate?,
         maxDate: LocalDate?,
         initialDate: LocalDate?,
+        upcoming: Boolean,
         onDatePicked: (LocalDate) -> Unit
     ) -> Unit
     lateinit var onShowTimePicker: (
@@ -119,9 +120,10 @@ class KissosWalletCtx @Inject constructor() : KissosContext() {
         minDate: LocalDate? = null,
         maxDate: LocalDate? = null,
         initialDate: LocalDate?,
+        upcoming: Boolean = false,
         onDatePicked: (LocalDate) -> Unit
     ) {
-        onShowDatePicker(minDate, maxDate, initialDate, onDatePicked)
+        onShowDatePicker(minDate, maxDate, initialDate, upcoming, onDatePicked)
     }
 
     @Deprecated("Legacy code. Don't use it, please.")

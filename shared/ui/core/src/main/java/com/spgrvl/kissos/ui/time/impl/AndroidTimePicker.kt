@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -12,7 +11,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDefaults
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -24,67 +22,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.spgrvl.kissos.base.time.TimeConverter
 import com.spgrvl.kissos.base.time.TimeProvider
 import com.spgrvl.kissos.ui.R
-import java.time.Instant
-import java.time.LocalDate
 import java.time.LocalTime
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Stable
 @Singleton
-class AndroidDateTimePicker @Inject constructor(
+class AndroidTimePicker @Inject constructor(
     private val timeProvider: TimeProvider,
-    private val timeConverter: TimeConverter,
-) : DateTimePicker {
-    private var datePickerViewState by mutableStateOf<DatePickerViewState?>(null)
+) {
     private var timePickerViewState by mutableStateOf<TimePickerViewState?>(null)
 
     @Composable
-    override fun Content() {
-        datePickerViewState?.let { DatePicker(it) }
+    fun Content() {
         timePickerViewState?.let { TimePicker(it) }
-    }
-
-    @OptIn(ExperimentalMaterial3Api::class)
-    @Composable
-    fun DatePicker(
-        viewState: DatePickerViewState,
-        modifier: Modifier = Modifier
-    ) {
-        val pickerState = rememberDatePickerState(
-            initialSelectedDateMillis = viewState.initialDate?.toEpochMilli(),
-        )
-        DatePickerDialog(
-            modifier = modifier,
-            onDismissRequest = { datePickerViewState = null },
-            confirmButton = {
-                ConfirmButton(onClick = {
-                    datePickerViewState = null
-                    pickerState.selectedDateMillis?.let(Instant::ofEpochMilli)
-                        ?.let {
-                            with(timeConverter) { it.toLocalDate() }
-                    }?.let(viewState.onDatePicked)
-                })
-            },
-            colors = DatePickerDefaults.colors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-            )
-        ) {
-            DatePicker(
-                state = pickerState,
-                colors = DatePickerDefaults.colors(
-                    titleContentColor = MaterialTheme.colorScheme.onBackground,
-                    selectedDayContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                    selectedDayContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    todayContentColor = MaterialTheme.colorScheme.onBackground,
-                    todayDateBorderColor = MaterialTheme.colorScheme.onBackground,
-                    dayContentColor = MaterialTheme.colorScheme.onBackground
-                )
-            )
-        }
     }
 
     @OptIn(ExperimentalMaterial3Api::class)
@@ -147,25 +100,12 @@ class AndroidDateTimePicker @Inject constructor(
         }
     }
 
-    override fun pickDate(initialDate: Instant?, onDatePick: (LocalDate) -> Unit) {
-        datePickerViewState = DatePickerViewState(
-            initialDate = initialDate,
-            onDatePicked = onDatePick
-        )
-    }
-
-    override fun pickTime(initialTime: LocalTime?, onTimePick: (LocalTime) -> Unit) {
+    fun pickTime(initialTime: LocalTime?, onTimePick: (LocalTime) -> Unit) {
         timePickerViewState = TimePickerViewState(
             initialTime = initialTime,
             onTimePicked = onTimePick
         )
     }
-
-    @Immutable
-    data class DatePickerViewState(
-        val initialDate: Instant?,
-        val onDatePicked: (LocalDate) -> Unit
-    )
 
     @Immutable
     data class TimePickerViewState(

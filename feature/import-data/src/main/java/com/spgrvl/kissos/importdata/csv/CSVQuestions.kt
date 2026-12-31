@@ -44,6 +44,8 @@ import com.spgrvl.kissos.wallet.ui.theme.components.MainButton
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuSection
 import com.spgrvl.kissos.wallet.ui.theme.components.PageText
 import com.spgrvl.kissos.wallet.ui.theme.components.PageTitle
+import com.spgrvl.kissos.wallet.ui.theme.components.rememberChoiceDetails
+import com.spgrvl.kissos.wallet.ui.theme.components.typeLook
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import java.time.format.DateTimeFormatter
@@ -187,6 +189,7 @@ internal fun TypePage(state: CSVState, onEvent: (CSVEvent) -> Unit) {
             options = persistentListOf(TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.TRANSFER),
             selected = state.types.find { it.first == word }?.second,
             name = { type -> type?.let { stringResource(nameOf(it)) }.orEmpty() },
+            look = { type -> type?.let { typeLook(it) } },
             onDismiss = { picking = null },
             onPick = { type ->
                 if (type != null) {
@@ -263,11 +266,13 @@ internal fun AccountPage(state: CSVState, onEvent: (CSVEvent) -> Unit) {
         }
     }
     if (picking) {
+        val details = rememberChoiceDetails()
         ChoiceDialog(
-            title = stringResource(R.string.pick_an_account),
+            title = stringResource(R.string.which_account),
             options = state.accounts.toImmutableList(),
             selected = state.accounts.find { it.id.value == fields.singleAccount },
             name = { it?.name?.value.orEmpty() },
+            look = { details.account(it?.id?.value) },
             onDismiss = { picking = false },
             onPick = {
                 onEvent(CSVEvent.SetFields(fields.copy(singleAccount = it?.id?.value)))

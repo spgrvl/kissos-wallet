@@ -20,23 +20,18 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.timepicker.MaterialTimePicker
 import com.google.android.material.timepicker.TimeFormat
 import com.google.android.play.core.review.ReviewManagerFactory
 import com.spgrvl.kissos.KissosNavGraph
-import com.spgrvl.kissos.base.legacy.Theme
 import com.spgrvl.kissos.base.time.TimeConverter
 import com.spgrvl.kissos.base.time.TimeProvider
 import com.spgrvl.kissos.design.api.KissosUI
-import com.spgrvl.kissos.design.system.KissosMaterial3Theme
-import com.spgrvl.kissos.design.system.colors.rememberAccent
 import com.spgrvl.kissos.domain.RootScreen
 import com.spgrvl.kissos.home.customerjourney.CustomerJourneyCardsProvider
 import com.spgrvl.kissos.legacy.KissosWalletCtx
@@ -53,7 +48,6 @@ import com.spgrvl.kissos.widget.balance.WalletBalanceWidgetReceiver
 import com.spgrvl.kissos.widget.transaction.AddTransactionWidget
 import com.spgrvl.kissos.widget.transaction.AddTransactionWidgetCompact
 import dagger.hilt.android.AndroidEntryPoint
-import java.time.LocalDate
 import java.time.LocalTime
 import javax.inject.Inject
 
@@ -96,7 +90,6 @@ class RootActivity : AppCompatActivity(), RootScreen {
         setupApp()
         setContent {
             val viewModel: RootViewModel = viewModel()
-            val isSystemInDarkTheme = isSystemInDarkTheme()
 
             LaunchedEffect(Unit) {
                 viewModel.start(intent, recreated = savedInstanceState != null)
@@ -141,11 +134,12 @@ class RootActivity : AppCompatActivity(), RootScreen {
                 }
             }
 
-            val dark = kissosContext.theme.isDark(isSystemInDarkTheme)
-            KissosMaterial3Theme(
-                dark = dark,
-                isTrueBlack = kissosContext.theme == Theme.AMOLED_DARK,
-                accent = rememberAccent(kissosContext.appColor, kissosContext.phoneColors, dark),
+            KissosUI(
+                design = appDesign(kissosContext),
+                includeSurface = false,
+                timeConverter = timeConverter,
+                timeProvider = timeProvider,
+                timeFormatter = timeFormatter,
             ) {
                 dateTimePicker.Content()
             }
@@ -184,47 +178,15 @@ class RootActivity : AppCompatActivity(), RootScreen {
         )
     }
 
-    private companion object {
-        private const val MILLISECONDS_IN_DAY = 24 * 60 * 60 * 1000
-    }
-
     private fun setupDatePicker() {
-        kissosContext.onShowDatePicker = { minDate,
-                                        maxDate,
-                                        initialDate,
-                                        onDatePicked ->
-            val datePicker =
-                MaterialDatePicker.Builder.datePicker()
-                    .setSelection(
-                        if (initialDate != null) {
-                            initialDate.toEpochDay() * MILLISECONDS_IN_DAY
-                        } else {
-                            MaterialDatePicker.todayInUtcMilliseconds()
-                        }
-                    )
-                    .build()
-            datePicker.show(supportFragmentManager, "datePicker")
-            datePicker.addOnPositiveButtonClickListener {
-                onDatePicked(LocalDate.ofEpochDay(it / MILLISECONDS_IN_DAY))
-            }
-
-            if (minDate != null) {
-                datePicker.addOnCancelListener {
-                    onDatePicked(minDate)
-                }
-            }
-
-            if (maxDate != null) {
-                datePicker.addOnCancelListener {
-                    onDatePicked(maxDate)
-                }
-            }
-
-            if (initialDate != null) {
-                datePicker.addOnCancelListener {
-                    onDatePicked(initialDate)
-                }
-            }
+        kissosContext.onShowDatePicker = { minDate, maxDate, initialDate, upcoming, onDatePicked ->
+            dateTimePicker.pickDay(
+                initialDay = initialDate,
+                min = minDate,
+                max = maxDate,
+                upcoming = upcoming,
+                onDayPick = onDatePicked,
+            )
         }
     }
 

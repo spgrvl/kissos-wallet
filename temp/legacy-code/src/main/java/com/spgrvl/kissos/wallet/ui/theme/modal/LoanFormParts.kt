@@ -210,6 +210,7 @@ internal fun BoxWithConstraintsScope.LoanSheets(
     }
     if (sheet == LoanSheet.Account) {
         AccountDialog(
+            title = stringResource(R.string.which_account),
             accounts = accounts.toImmutableList(),
             selected = form.account,
             onDismiss = { onOpen(null) },
@@ -222,7 +223,7 @@ internal fun BoxWithConstraintsScope.LoanSheets(
     }
     if (sheet == LoanSheet.Note) {
         TextDialog(
-            title = stringResource(R.string.note),
+            title = stringResource(R.string.note_question),
             text = form.note,
             singleLine = false,
             onDismiss = { onOpen(null) },

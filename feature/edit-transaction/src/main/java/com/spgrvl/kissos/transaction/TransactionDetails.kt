@@ -60,7 +60,9 @@ import com.spgrvl.kissos.wallet.ui.theme.components.QuietButton
 import com.spgrvl.kissos.wallet.ui.theme.components.SecondButton
 import com.spgrvl.kissos.wallet.ui.theme.components.TextDialog
 import com.spgrvl.kissos.wallet.ui.theme.components.dayText
+import com.spgrvl.kissos.wallet.ui.theme.components.typeLook
 import com.spgrvl.kissos.wallet.ui.theme.components.typeName
+import com.spgrvl.kissos.wallet.ui.theme.components.whichAccount
 import com.spgrvl.kissos.wallet.ui.theme.modal.DeleteModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.FormMissingRate
 import com.spgrvl.kissos.wallet.ui.theme.modal.ProgressModal
@@ -342,7 +344,10 @@ private fun Dates(state: EditTransactionViewState, onEvent: (EditTransactionView
                 label = stringResource(if (isIncome) R.string.expected_on else R.string.pay_by),
                 value = dayText(state.dueDate),
                 onClick = {
-                    kissosContext.datePicker(initialDate = with(timeConverter) { state.dueDate.toLocalDate() }) {
+                    kissosContext.datePicker(
+                        initialDate = with(timeConverter) { state.dueDate.toLocalDate() },
+                        upcoming = true,
+                    ) {
                         onEvent(EditTransactionViewEvent.OnDueDateChanged(it.atTime(Noon, 0)))
                     }
                 },
@@ -476,7 +481,13 @@ private fun TextDialogs(
         DetailsDialog.Name -> {
             val before = remember { state.title }
             TextDialog(
-                title = stringResource(R.string.transaction_name),
+                title = stringResource(
+                    when (state.transactionType) {
+                        TransactionType.EXPENSE -> R.string.name_of_expense
+                        TransactionType.INCOME -> R.string.name_of_income
+                        TransactionType.TRANSFER -> R.string.name_of_transfer
+                    }
+                ),
                 text = before.orEmpty(),
                 suggestions = state.titleSuggestions,
                 // The suggestions follow what's typed
@@ -493,7 +504,7 @@ private fun TextDialogs(
         }
 
         DetailsDialog.Note -> TextDialog(
-            title = stringResource(R.string.note),
+            title = stringResource(R.string.note_question),
             text = state.description.orEmpty(),
             singleLine = false,
             onDismiss = onClose,
@@ -504,10 +515,11 @@ private fun TextDialogs(
         )
 
         DetailsDialog.Type -> ChoiceDialog(
-            title = stringResource(R.string.transaction_kind),
+            title = stringResource(R.string.what_is_it),
             options = persistentListOf(TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.TRANSFER),
             selected = state.transactionType,
             name = { typeName(it) },
+            look = { typeLook(it) },
             onDismiss = onClose,
             onPick = {
                 onEvent(EditTransactionViewEvent.OnSetTransactionType(it))
@@ -532,6 +544,7 @@ private fun BoxWithConstraintsScope.AccountDialogs(
     if (dialog == DetailsDialog.Account || dialog == DetailsDialog.ToAccount) {
         val isTo = dialog == DetailsDialog.ToAccount
         AccountDialog(
+            title = whichAccount(state.transactionType, isTo = isTo),
             accounts = state.accounts,
             selected = if (isTo) state.toAccount else state.account,
             onDismiss = onClose,

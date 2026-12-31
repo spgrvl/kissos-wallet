@@ -1,27 +1,20 @@
 package com.spgrvl.kissos.settings
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import com.spgrvl.kissos.design.l0_system.UI
-import com.spgrvl.kissos.ui.R
+import com.spgrvl.kissos.wallet.ui.theme.components.ChoiceAction
+import com.spgrvl.kissos.wallet.ui.theme.components.SheetWindow
+import com.spgrvl.kissos.wallet.ui.theme.modal.SheetTitle
 import kotlinx.collections.immutable.ImmutableList
 
 /** One thing to do in an [ActionsDialog], and what it's for. */
-internal class SettingsAction(val title: String, val description: String, val onClick: () -> Unit)
+internal class SettingsAction(
+    @DrawableRes val icon: Int,
+    val title: String,
+    val description: String,
+    val onClick: () -> Unit,
+)
 
 /** Asks which of a few things to do; picking one closes it. */
 @Composable
@@ -30,33 +23,21 @@ internal fun ActionsDialog(
     actions: ImmutableList<SettingsAction>,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                actions.forEach { action ->
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(UI.shapes.r4)
-                            .background(UI.colors.medium)
-                            .clickable(role = Role.Button) {
-                                onDismiss()
-                                action.onClick()
-                            }
-                            .padding(horizontal = 16.dp, vertical = 12.dp)
-                    ) {
-                        Text(text = action.title, fontWeight = FontWeight.Bold, color = UI.colors.pureInverse)
-                        Text(text = action.description)
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(android.R.string.cancel))
+    SheetWindow(onDismiss = onDismiss) {
+        SheetTitle(title)
+        Column {
+            actions.forEachIndexed { index, action ->
+                ChoiceAction(
+                    icon = action.icon,
+                    text = action.title,
+                    detail = action.description,
+                    onClick = {
+                        onDismiss()
+                        action.onClick()
+                    },
+                    isLast = index == actions.lastIndex,
+                )
             }
         }
-    )
+    }
 }

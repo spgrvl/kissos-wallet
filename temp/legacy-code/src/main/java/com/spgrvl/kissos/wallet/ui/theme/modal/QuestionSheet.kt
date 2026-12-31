@@ -53,7 +53,12 @@ import java.util.UUID
 
 /** Darker than the theme's red, so that white text on it is easy to read. */
 private val DeleteColor = Color(0xFFB3263B)
-private val Scrim = Color(0x73111114)
+private val LightScrim = Color(0x73111114)
+private const val DarkScrimAlpha = 0.85f
+
+/** What dims the page behind a window. A dark page turns grey, or else the window's edges can't be seen. */
+@Composable
+fun scrim(): Color = if (UI.colors.isLight) LightScrim else UI.colors.medium.copy(alpha = DarkScrimAlpha)
 
 /** Over the bottom of the page. A tap outside it, or the phone's back button, closes it. */
 @Composable
@@ -73,7 +78,7 @@ fun BoxScope.BottomSheet(
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Scrim)
+                .background(scrim())
                 .testTag("modal_outside_blur")
                 .clickable(
                     interactionSource = rememberInteractionSource(),
@@ -118,6 +123,26 @@ fun SheetText(text: String, modifier: Modifier = Modifier) {
         modifier = modifier.padding(start = 4.dp, end = 4.dp, bottom = 8.dp),
         text = text,
         style = UI.typo.nB2.style(color = secondaryTextColor, fontWeight = FontWeight.Normal)
+    )
+}
+
+/** What a sheet is for. */
+@Composable
+fun PrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    @DrawableRes icon: Int? = null,
+) {
+    SheetButton(
+        text = text,
+        onClick = onClick,
+        background = UI.colors.primaryFill,
+        color = UI.colors.onPrimary,
+        modifier = modifier,
+        icon = icon,
+        enabled = enabled,
     )
 }
 

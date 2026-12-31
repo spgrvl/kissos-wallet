@@ -44,8 +44,9 @@ import com.spgrvl.kissos.ui.SupportEmail
 import com.spgrvl.kissos.ui.androidVersion
 import com.spgrvl.kissos.ui.emailSupport
 import com.spgrvl.kissos.ui.kissosVersion
+import com.spgrvl.kissos.wallet.ui.theme.components.AccountDialog
+import com.spgrvl.kissos.wallet.ui.theme.components.CategoryDialog
 import com.spgrvl.kissos.wallet.ui.theme.components.CategoryRow
-import com.spgrvl.kissos.wallet.ui.theme.components.ChoiceDialog
 import com.spgrvl.kissos.wallet.ui.theme.components.DetailRow
 import com.spgrvl.kissos.wallet.ui.theme.components.LargeText
 import com.spgrvl.kissos.wallet.ui.theme.components.MainButton
@@ -54,6 +55,7 @@ import com.spgrvl.kissos.wallet.ui.theme.components.PageTitle
 import com.spgrvl.kissos.wallet.ui.theme.components.SecondButton
 import com.spgrvl.kissos.wallet.ui.theme.components.TextDialog
 import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
+import com.spgrvl.kissos.wallet.ui.theme.modal.scrim
 import kotlinx.collections.immutable.toImmutableList
 import java.util.UUID
 
@@ -90,6 +92,7 @@ internal fun ReceiptDialogs(
     ModalBottomSheet(
         onDismissRequest = dismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        scrimColor = scrim(),
         containerColor = UI.colors.pure,
         contentColor = UI.colors.pureInverse,
     ) {
@@ -300,7 +303,7 @@ private fun RememberShop(
     }
     when (changing) {
         ShopDetail.Name -> TextDialog(
-            title = stringResource(R.string.shop_name),
+            title = stringResource(R.string.name_of_shop),
             text = name,
             onDismiss = close,
             onDone = {
@@ -309,23 +312,20 @@ private fun RememberShop(
             },
         )
 
-        ShopDetail.Category -> ChoiceDialog(
-            title = stringResource(R.string.category),
-            options = remember(state.categories) { (listOf(null) + state.categories).toImmutableList() },
-            selected = state.categories.find { it.id == category?.id },
-            name = { it?.name?.value ?: stringResource(R.string.unspecified) },
+        ShopDetail.Category -> CategoryDialog(
+            categories = state.categories.map { it.id.value to it.name.value }.toImmutableList(),
+            selected = category?.id?.value,
             onDismiss = close,
-            onPick = {
-                category = it
+            onPick = { id ->
+                category = state.categories.find { it.id.value == id }
                 close()
             },
         )
 
-        ShopDetail.Account -> ChoiceDialog(
-            title = stringResource(R.string.pick_an_account),
-            options = state.accounts,
-            selected = state.accounts.find { it.id == account?.id },
-            name = { it?.name.orEmpty() },
+        ShopDetail.Account -> AccountDialog(
+            title = stringResource(R.string.pays_from_where),
+            accounts = state.accounts,
+            selected = account,
             onDismiss = close,
             onPick = {
                 account = it
