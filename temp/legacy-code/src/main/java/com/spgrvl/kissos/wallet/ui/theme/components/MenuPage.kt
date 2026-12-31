@@ -1,5 +1,6 @@
 package com.spgrvl.kissos.wallet.ui.theme.components
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -28,27 +29,19 @@ fun MenuPage(
     content: LazyListScope.() -> Unit,
 ) {
     val nav = navigation()
-    LazyColumn(
+    Column(
         modifier = modifier
             .fillMaxSize()
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
-        stickyHeader {
-            KissosToolbar(onBack = { nav.onBackPressed() })
-        }
-        item {
-            Text(
-                modifier = Modifier
-                    .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 12.dp)
-                    .semantics { heading() },
-                text = title,
-                style = UI.typo.h2.style(fontWeight = FontWeight.Black)
-            )
-        }
-        content()
-        item {
-            Spacer(Modifier.height(48.dp))
+        KissosToolbar(onBack = { nav.onBackPressed() }, paddingBottom = 8.dp)
+        LazyColumn(Modifier.weight(1f)) {
+            item { PageTitle(title) }
+            content()
+            item {
+                Spacer(Modifier.height(48.dp))
+            }
         }
     }
 }
