@@ -28,6 +28,7 @@ import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.navigation.screenScopedViewModel
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
+import com.spgrvl.kissos.wallet.ui.theme.components.Loading
 import com.spgrvl.kissos.wallet.ui.theme.components.PageText
 import com.spgrvl.kissos.wallet.ui.theme.components.PageTitle
 import com.spgrvl.kissos.wallet.ui.theme.components.QuietButton

@@ -27,6 +27,7 @@ import com.spgrvl.kissos.navigation.BankCardSetupScreen
 import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.navigation.screenScopedViewModel
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
+import com.spgrvl.kissos.wallet.ui.theme.components.Loading
 import java.util.UUID
 
 enum class SetupStep { PROMISE, EMAIL_APP, ACCOUNT, ACCESS, READY }

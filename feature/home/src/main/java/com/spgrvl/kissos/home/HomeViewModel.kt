@@ -84,6 +84,7 @@ class HomeViewModel @Inject constructor(
     private val features: Features,
     private val sharedPrefs: SharedPrefs,
 ) : ComposeViewModel<HomeState, HomeEvent>() {
+    private var loading by mutableStateOf(true)
     private var name by mutableStateOf("")
     private var period by mutableStateOf(kissosContext.selectedPeriod)
     private var baseData by mutableStateOf(
@@ -112,6 +113,7 @@ class HomeViewModel @Inject constructor(
         }
 
         return HomeState(
+            loading = loading,
             name = getName(),
             period = getPeriod(),
             baseData = getBaseData(),
@@ -311,6 +313,7 @@ class HomeViewModel @Inject constructor(
         overdue = with(transactionMapper) {
             result.overdueTrns.map { it.toEntity().toLegacyDomain() }.toImmutableList()
         }
+        loading = false
     }
 
     private suspend fun loadCustomerJourney(unit: Unit) {

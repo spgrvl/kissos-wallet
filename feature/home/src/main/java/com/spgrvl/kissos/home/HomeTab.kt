@@ -51,6 +51,7 @@ import com.spgrvl.kissos.ui.rememberScrollPositionListState
 import com.spgrvl.kissos.wallet.domain.data.TransactionHistoryDateDivider
 import com.spgrvl.kissos.wallet.domain.pure.data.IncomeExpensePair
 import com.spgrvl.kissos.wallet.ui.theme.components.BigMessage
+import com.spgrvl.kissos.wallet.ui.theme.components.Loading
 import com.spgrvl.kissos.wallet.ui.theme.components.byDay
 import com.spgrvl.kissos.wallet.ui.theme.components.transactionDays
 import com.spgrvl.kissos.wallet.ui.theme.components.waitingTransactions
@@ -109,6 +110,17 @@ fun BoxWithConstraintsScope.HomeUi(
                 }
             )
     ) {
+        if (uiState.loading) {
+            HomeTopRow(
+                name = uiState.name,
+                period = uiState.period,
+                onShowMonthModal = {},
+                onSelectNextMonth = {},
+                onSelectPreviousMonth = {},
+            )
+            Loading()
+            return@Column
+        }
         val listState = rememberScrollPositionListState(
             key = "home_lazy_column",
             initialFirstVisibleItemIndex = kissosContext.transactionsListState
@@ -325,6 +337,7 @@ private fun BoxWithConstraintsScope.PreviewHomeTab(isDark: Boolean = false) {
     KissosPreview(isDark) {
         HomeUi(
             uiState = HomeState(
+                loading = false,
                 name = "Eleni",
                 baseData = AppBaseData(
                     baseCurrency = "EUR",

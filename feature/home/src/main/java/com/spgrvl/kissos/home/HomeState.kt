@@ -12,6 +12,8 @@ import java.math.BigDecimal
 
 @Immutable
 data class HomeState(
+    /** Nothing has been read yet, so there are no amounts to show. */
+    val loading: Boolean,
     val name: String,
 
     val period: TimePeriod,
