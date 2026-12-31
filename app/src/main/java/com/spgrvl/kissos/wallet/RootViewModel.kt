@@ -18,11 +18,14 @@ import com.spgrvl.kissos.frp.test.TestIdlingResource
 import com.spgrvl.kissos.legacy.KissosWalletCtx
 import com.spgrvl.kissos.legacy.utils.ioThread
 import com.spgrvl.kissos.legacy.utils.readOnly
+import com.spgrvl.kissos.navigation.BudgetScreen
 import com.spgrvl.kissos.navigation.DisclaimerScreen
 import com.spgrvl.kissos.navigation.EditTransactionScreen
 import com.spgrvl.kissos.navigation.MainScreen
 import com.spgrvl.kissos.navigation.Navigation
 import com.spgrvl.kissos.navigation.OnboardingScreen
+import com.spgrvl.kissos.navigation.PlannedPaymentsScreen
+import com.spgrvl.kissos.navigation.Screen
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.PlannedPaymentsGenerator
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.notification.TransactionReminderLogic
@@ -57,6 +60,9 @@ class RootViewModel @Inject constructor(
     companion object {
         const val EXTRA_ADD_TRANSACTION_TYPE = "add_transaction_type_extra"
         const val ACTION_SCAN_RECEIPT = "com.spgrvl.kissos.wallet.ACTION_SCAN_RECEIPT"
+        const val ACTION_LIMITS = "com.spgrvl.kissos.wallet.ACTION_LIMITS"
+        const val ACTION_PLANNED_PAYMENTS = "com.spgrvl.kissos.wallet.ACTION_PLANNED_PAYMENTS"
+        const val EXTRA_CATEGORY_ID = "categoryId"
 
         const val USER_INACTIVITY_TIME_LIMIT = 60 // Time in seconds
     }
@@ -140,8 +146,16 @@ class RootViewModel @Inject constructor(
             scannedReceiptScreen(intent)
                 ?: scanReceiptScreen(intent)
                 ?: detectedPaymentScreen(intent)
+                ?: widgetPage(intent)
                 ?: addTransactionScreen(intent)
             )?.let(nav::navigateTo)
+    }
+
+    /** What a widget's numbers are about. */
+    private fun widgetPage(intent: Intent): Screen? = when (intent.action) {
+        ACTION_LIMITS -> BudgetScreen
+        ACTION_PLANNED_PAYMENTS -> PlannedPaymentsScreen
+        else -> null
     }
 
     /** The widgets' scan button: a new expense with the receipt scanner open. */
@@ -191,7 +205,9 @@ class RootViewModel @Inject constructor(
         return addTrnType?.let {
             EditTransactionScreen(
                 initialTransactionId = null,
-                type = it
+                type = it,
+                categoryId = intent.getStringExtra(EXTRA_CATEGORY_ID)
+                    ?.let { id -> runCatching { UUID.fromString(id) }.getOrNull() },
             )
         }
     }

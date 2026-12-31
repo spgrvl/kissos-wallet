@@ -5,6 +5,7 @@ import android.content.Intent
 import com.spgrvl.kissos.base.model.TransactionType
 import com.spgrvl.kissos.domain.AppStarter
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.util.UUID
 import javax.inject.Inject
 
 class KissosAppStarter @Inject constructor(
@@ -32,11 +33,20 @@ class KissosAppStarter @Inject constructor(
         }
     }
 
-    override fun scanReceiptStartIntent(): Intent {
-        return getRootIntent().apply {
-            action = RootViewModel.ACTION_SCAN_RECEIPT
-            applyWidgetStartFlags()
-        }
+    override fun addExpenseStartIntent(categoryId: UUID): Intent =
+        addTransactionStartIntent(TransactionType.EXPENSE)
+            .setAction("$ACTION_ADD_TRANSACTION_PREFIX$categoryId")
+            .putExtra(RootViewModel.EXTRA_CATEGORY_ID, categoryId.toString())
+
+    override fun scanReceiptStartIntent(): Intent = pageStartIntent(RootViewModel.ACTION_SCAN_RECEIPT)
+
+    override fun limitsStartIntent(): Intent = pageStartIntent(RootViewModel.ACTION_LIMITS)
+
+    override fun plannedPaymentsStartIntent(): Intent = pageStartIntent(RootViewModel.ACTION_PLANNED_PAYMENTS)
+
+    private fun pageStartIntent(page: String): Intent = getRootIntent().apply {
+        action = page
+        applyWidgetStartFlags()
     }
 
     private fun Intent.applyWidgetStartFlags() {

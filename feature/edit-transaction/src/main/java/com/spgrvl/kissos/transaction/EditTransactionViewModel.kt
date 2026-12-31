@@ -14,7 +14,6 @@ import androidx.lifecycle.viewModelScope
 import com.spgrvl.kissos.base.Toaster
 import com.spgrvl.kissos.base.legacy.SharedPrefs
 import com.spgrvl.kissos.base.legacy.Transaction
-import com.spgrvl.kissos.base.legacy.refreshWidget
 import com.spgrvl.kissos.base.model.TransactionType
 import com.spgrvl.kissos.base.time.TimeConverter
 import com.spgrvl.kissos.base.time.TimeProvider
@@ -85,7 +84,6 @@ import com.spgrvl.kissos.wallet.domain.deprecated.logic.currency.ExchangeRatesLo
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.loantrasactions.LoanTransactionsLogic
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.model.CreateCategoryData
-import com.spgrvl.kissos.widget.balance.WalletBalanceWidgetReceiver
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.collections.immutable.ImmutableList
@@ -827,8 +825,6 @@ class EditTransactionViewModel @Inject constructor(
                 tagRepository.findByIds(transactionAssociatedTags).forEach {
                     associateTagToTransaction(it, id)
                 }
-
-                refreshWidget(WalletBalanceWidgetReceiver::class.java)
             }
 
             closeScreen()
@@ -960,8 +956,6 @@ class EditTransactionViewModel @Inject constructor(
                 }
                 saveDetectedPayment()
                 waitingPayments.refresh()
-
-                refreshWidget(WalletBalanceWidgetReceiver::class.java)
             }
 
             if (closeScreen) {

@@ -14,7 +14,7 @@ import androidx.lifecycle.viewModelScope
 import com.spgrvl.kissos.base.legacy.AppColor
 import com.spgrvl.kissos.base.legacy.SharedPrefs
 import com.spgrvl.kissos.base.legacy.Theme
-import com.spgrvl.kissos.base.legacy.refreshWidget
+import com.spgrvl.kissos.base.legacy.appContext
 import com.spgrvl.kissos.data.backup.BackupDataUseCase
 import com.spgrvl.kissos.data.db.dao.read.SettingsDao
 import com.spgrvl.kissos.data.db.dao.write.WriteSettingsDao
@@ -35,7 +35,7 @@ import com.spgrvl.kissos.ui.ComposeViewModel
 import com.spgrvl.kissos.wallet.domain.action.global.StartDayOfMonthAct
 import com.spgrvl.kissos.wallet.domain.action.global.UpdateStartDayOfMonthAct
 import com.spgrvl.kissos.wallet.domain.action.settings.SettingsAct
-import com.spgrvl.kissos.widget.balance.WalletBalanceWidgetReceiver
+import com.spgrvl.kissos.widget.balance.MoneyWidgets
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -375,7 +375,7 @@ class SettingsViewModel @Inject constructor(
 
         viewModelScope.launch {
             sharedPrefs.putBoolean(SharedPrefs.APP_LOCK_ENABLED, lock)
-            refreshWidget(WalletBalanceWidgetReceiver::class.java)
+            MoneyWidgets.refresh(appContext)
         }
     }
 
@@ -384,7 +384,7 @@ class SettingsViewModel @Inject constructor(
 
         viewModelScope.launch {
             sharedPrefs.putBoolean(SharedPrefs.WIDGET_AMOUNTS_WHEN_LOCKED, show)
-            refreshWidget(WalletBalanceWidgetReceiver::class.java)
+            MoneyWidgets.refresh(appContext)
         }
     }
 

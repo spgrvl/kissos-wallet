@@ -42,9 +42,9 @@ import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.ui.time.TimeFormatter
 import com.spgrvl.kissos.ui.time.impl.DateTimePicker
 import com.spgrvl.kissos.wallet.ui.applocked.AppLockedScreen
-import com.spgrvl.kissos.widget.balance.WalletBalanceWidgetReceiver
-import com.spgrvl.kissos.widget.transaction.AddTransactionWidget
-import com.spgrvl.kissos.widget.transaction.AddTransactionWidgetCompact
+import com.spgrvl.kissos.widget.balance.MoneyWidgets
+import com.spgrvl.kissos.widget.transaction.AddWidgets
+import com.spgrvl.kissos.widgets.WidgetBase
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -147,9 +147,9 @@ class RootActivity : AppCompatActivity(), RootScreen {
         setupActivityForResultLaunchers()
         setupBackNavigation()
         setupDatePicker()
-        AddTransactionWidget.updateBroadcast(this)
-        AddTransactionWidgetCompact.updateBroadcast(this)
-        WalletBalanceWidgetReceiver.updateBroadcast(this)
+        // Their texts are in the app's language, which may have changed
+        AddWidgets.forEach { WidgetBase.updateBroadcast(this, it) }
+        MoneyWidgets.refresh(this)
     }
 
     // Since targetSdk 36 the system no longer calls Activity.onBackPressed(),
