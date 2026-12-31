@@ -6,7 +6,6 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.viewModelScope
 import com.spgrvl.kissos.base.legacy.SharedPrefs
-import com.spgrvl.kissos.base.legacy.Theme
 import com.spgrvl.kissos.data.db.dao.read.AccountDao
 import com.spgrvl.kissos.data.db.dao.read.SettingsDao
 import com.spgrvl.kissos.data.db.dao.write.WriteSettingsDao
@@ -99,19 +98,8 @@ class OnboardingViewModel @Inject constructor(
             return
         }
 
-        val defaultCurrency = KissosCurrency.getDefault()
-        currency.value = defaultCurrency
-        ioThread {
-            settingsWriter.save(
-                Settings(
-                    // Follows the phone's dark mode until the user picks a theme
-                    theme = Theme.AUTO,
-                    name = "",
-                    baseCurrency = defaultCurrency.code,
-                    bufferAmount = 1000.0.toBigDecimal()
-                ).toEntity()
-            )
-        }
+        currency.value = KissosCurrency.getDefault()
+        ioThread { settingsWriter.save(Settings.initial().toEntity()) }
     }
 
     override fun onEvent(event: OnboardingEvent) {
