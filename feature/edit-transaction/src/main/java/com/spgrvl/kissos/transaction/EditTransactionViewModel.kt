@@ -1231,8 +1231,21 @@ class EditTransactionViewModel @Inject constructor(
             showReceiptSteps()
             receiptDialog = alreadyScanned(existing.transactionId)
         } else {
+            useEuroAccount()
             applyScannedReceipt(code)
         }
+    }
+
+    /** Receipts are in euros: if the last expense was in another currency, the last account with euros is used. */
+    private suspend fun useEuroAccount() {
+        if (editMode || detectedPayment != null || EditedField.ACCOUNT in editedFields) return
+        fun Account.isInEuros() = (currency ?: baseUserCurrency) == EUR
+        if (account?.isInEuros() == true) return
+        accounts.filter { it.isInEuros() }
+            .maxByOrNull { euros ->
+                transactionRepo.findAllExpenseByAccount(AccountId(euros.id)).maxOfOrNull { it.time } ?: Instant.EPOCH
+            }
+            ?.let { setAccountFromReceipt(it) }
     }
 
     private fun Receipt.isOfAnotherTransaction(): Boolean = transactionId.value != loadedTransaction().id
