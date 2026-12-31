@@ -660,7 +660,6 @@
     <string name="which_order">Με ποια σειρά;</string>
     <string name="sort_spent_most">Όπου ξοδεύεις περισσότερα</string>
     <string name="sort_own_order">Δική σου σειρά</string>
-    <string name="order">Σειρά</string>
     <string name="spent_total">Ξόδεψες %1$s</string>
     <string name="received_total">Έλαβες %1$s</string>
     <string name="categories_unused">Χωρίς κινήσεις σε αυτό το διάστημα</string>
