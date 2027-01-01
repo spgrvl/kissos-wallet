@@ -69,19 +69,20 @@ interface BankNotificationDao {
     ): List<DetectedPaymentEntity>
 
     /**
-     * The earliest payment from [sourcePackage] of this amount between [from] and [to] that no account debit of the
-     * same app is matched to yet, whatever the user did with it.
+     * The earliest payment from [paymentPackages] of this amount between [from] and [to] that no account debit of
+     * [debitPackage] is matched to yet, whatever the user did with it.
      */
     @Query(
-        "SELECT * FROM detected_payments WHERE sourcePackage = :sourcePackage AND kind = 'PAYMENT' " +
+        "SELECT * FROM detected_payments WHERE sourcePackage IN (:paymentPackages) AND kind = 'PAYMENT' " +
             "AND direction = :direction AND currency = :currency AND ABS(amount - :amount) < 0.005 " +
             "AND postedAt BETWEEN :from AND :to " +
             "AND id NOT IN (SELECT matchedPaymentId FROM detected_payments " +
-            "WHERE matchedPaymentId IS NOT NULL AND sourcePackage = :sourcePackage) " +
+            "WHERE matchedPaymentId IS NOT NULL AND sourcePackage = :debitPackage) " +
             "ORDER BY postedAt ASC LIMIT 1"
     )
     suspend fun findUnmatchedPayment(
-        sourcePackage: String,
+        paymentPackages: List<String>,
+        debitPackage: String,
         direction: String,
         currency: String,
         amount: Double,
@@ -151,6 +152,9 @@ interface BankNotificationDao {
 
     @Query("DELETE FROM unparsed_notifications WHERE postedAt < :before")
     suspend fun deleteUnparsedBefore(before: Instant)
+
+    @Query("DELETE FROM unparsed_notifications WHERE id = :id")
+    suspend fun deleteUnparsed(id: UUID)
 
     @Query("DELETE FROM unparsed_notifications")
     suspend fun deleteAllUnparsed()

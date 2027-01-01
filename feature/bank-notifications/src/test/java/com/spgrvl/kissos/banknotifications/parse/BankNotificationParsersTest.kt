@@ -243,6 +243,58 @@ class BankNotificationParsersTest {
     }
 
     @Test
+    fun `reads National Bank charges without a name or the account`() {
+        val charge = DetectedPayment(
+            amount = "4.20".toBigDecimal(),
+            currency = "EUR",
+            direction = PaymentDirection.OUT,
+            payee = null,
+            categoryHint = null,
+            kind = PaymentKind.ACCOUNT_DEBIT,
+        )
+        BankNotificationParsers.parse(
+            SupportedBankApps.NBG,
+            NotificationText("⬅️Ο λογαριασμός σας χρεώθηκε", "Χρεωθήκατε €4,20 στο λογαριασμό *1234", null),
+        ) shouldBe charge
+        BankNotificationParsers.parse(
+            SupportedBankApps.NEXT,
+            NotificationText("✔ Μόλις χρεώθηκες €4,20!", "Έγινε χρέωση €4,20 στον λογαριασμό σου *1234.", null),
+        ) shouldBe charge
+    }
+
+    @Test
+    fun `National Bank interest is announced by both its apps, and by no other`() {
+        val nbg = NotificationText("Μόλις πιστώθηκαν οι τόκοι σας!", "Δείτε το νέο υπόλοιπο του λογαριασμού σας", null)
+        val next = NotificationText("💰Ka-ching! Μόλις μπήκαν οι τόκοι σου", "Ρίξε μια ματιά", null)
+
+        InterestNotification.matches(SupportedBankApps.NBG, nbg) shouldBe true
+        InterestNotification.matches(SupportedBankApps.NEXT, next) shouldBe true
+        InterestNotification.matches(eurobank, nbg) shouldBe false
+        InterestNotification.matches(SupportedBankApps.NEXT, text("Πληρώσατε")) shouldBe false
+    }
+
+    @Test
+    fun `what may be a payment has an amount, and isn't a code, an offer, money in or declined`() {
+        listOf(
+            "Νέα συναλλαγή 12,50 EUR στο TEST SHOP",
+            "Your card was used at Test Shop for €12.50",
+            "Αγορά 12,50€ από TEST SHOP. Νέο υπόλοιπο: 100,00 EUR",
+        ).forEach { MaybePayment.matches(text(it)) shouldBe true }
+        listOf(
+            "Καλημέρα! Δες τα νέα μας",
+            "Κωδικός 123456 για αγορά 12,50 EUR",
+            "Η συναλλαγή 12,50 EUR απορρίφθηκε",
+            "Payment of €12.50 declined",
+            "Κέρδισες 5€ σε κουπόνια!",
+            "Πιστώθηκε με 50,00 EUR ο λογαριασμός σας",
+            "You received €50 from a friend",
+            "Έλαβες 50€ από TEST NAME",
+            "EUR balance: €136.24",
+            "Το νέο υπόλοιπο: 1.100,00 EUR",
+        ).forEach { MaybePayment.matches(text(it)) shouldBe false }
+    }
+
+    @Test
     fun `apps without a parser have no payments`() {
         BankNotificationParsers.parse("com.example.chat", text("Πλήρωσες 8,80€ σε Pizza Test.")).shouldBeNull()
     }

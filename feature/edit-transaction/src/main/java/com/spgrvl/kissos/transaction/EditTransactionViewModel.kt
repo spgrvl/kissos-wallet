@@ -169,6 +169,9 @@ class EditTransactionViewModel @Inject constructor(
 
     /** The name of the bank app whose notification this expense comes from, if it does. */
     private var origin by mutableStateOf<String?>(null)
+
+    /** The name of the bank app that announced the interest being added. */
+    private var interestFrom by mutableStateOf<String?>(null)
     private var amount by mutableDoubleStateOf(0.0)
     private var hasChanges by mutableStateOf(false)
     private var displayLoanHelper by mutableStateOf(EditTransactionDisplayLoan())
@@ -282,7 +285,17 @@ class EditTransactionViewModel @Inject constructor(
                 onReceiptScanned(it)
             }
             screen.detectedPaymentId?.let { fillFromDetectedPayment(it) }
+            screen.interestFrom?.let { fillFromInterest(it) }
         }
+    }
+
+    /** Interest the bank announced without the amount, which the user writes. */
+    private suspend fun fillFromInterest(sourcePackage: String) {
+        interestFrom = SupportedBankApps.label(context, sourcePackage)
+        setTitleFromReceipt(context.getString(R.string.bank_interest))
+        detectedPayments.accountOf(sourcePackage)
+            ?.let { picked -> accounts.find { it.id == picked.id.value } }
+            ?.let { setAccountFromReceipt(it) }
     }
 
     /** A payment from a bank app's notification that the user wants to change before adding it. */
@@ -340,7 +353,9 @@ class EditTransactionViewModel @Inject constructor(
     private fun getReceiptNote(): ReceiptNote? = receiptNote()
 
     @Composable
-    private fun getOriginCaption(): String? = origin?.let { context.getString(R.string.bank_notification_origin, it) }
+    private fun getOriginCaption(): String? =
+        interestFrom?.let { context.getString(R.string.bank_interest_where, it) }
+            ?: origin?.let { context.getString(R.string.bank_notification_origin, it) }
 
     @Composable
     private fun getReceiptDialog(): ReceiptDialog? {
@@ -955,6 +970,7 @@ class EditTransactionViewModel @Inject constructor(
                     saveScannedReceipt()
                 }
                 saveDetectedPayment()
+                if (interestFrom != null) DetectedPaymentNotifications.cancelInterest(context)
                 waitingPayments.refresh()
             }
 
@@ -1024,6 +1040,7 @@ class EditTransactionViewModel @Inject constructor(
         saveAfterAnswer = null
         detectedPayment = null
         origin = null
+        interestFrom = null
 
         description = null
         dueDate = null

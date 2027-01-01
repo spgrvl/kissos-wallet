@@ -166,6 +166,8 @@ internal fun BoxWithConstraintsScope.TransactionDetails(
                 screen.receiptQrText != null -> Unit
                 // Filled in from the notification, and the keypad would cover a question about it
                 screen.detectedPaymentId != null -> Unit
+                // The page says where to find the amount
+                screen.interestFrom != null -> Unit
                 else -> dialog = DetailsDialog.Amount
             }
         }

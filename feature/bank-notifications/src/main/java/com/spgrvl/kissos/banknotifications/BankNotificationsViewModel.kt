@@ -72,6 +72,8 @@ data class BankNotificationsState(
     val waitingCount: Int,
     val keepUnparsed: Boolean,
     val unparsedCount: Int,
+    /** How many may be payments but weren't recognised. */
+    val unreadCount: Int,
 )
 
 internal fun BankNotificationsState.card(id: String): BankCardUi? = (cards + otherCards).find { it.id == id }
@@ -115,6 +117,7 @@ sealed interface BankNotificationsEvent {
     data class SetAutoAdd(val id: String, val autoAdd: Boolean) : BankNotificationsEvent
     data class SetEmailApp(val id: String, val emailApp: String) : BankNotificationsEvent
     data class SetKeepUnparsed(val keep: Boolean) : BankNotificationsEvent
+    data object ClearUnread : BankNotificationsEvent
 }
 
 @Stable
@@ -139,8 +142,11 @@ class BankNotificationsViewModel @Inject constructor(
         combine(prefs.enabled, prefs.keepUnparsed, ::Pair),
         prefs.apps,
         dao.observeAllPayments(),
-        dao.observeUnparsed().map { it.size },
-    ) { (enabled, keepUnparsed), cards, payments, unparsed ->
+        combine(
+            dao.observeUnparsed(),
+            prefs.unread(timeProvider.utcNow() - BankNotificationProcessor.KEEP_UNPARSED),
+        ) { unparsed, unread -> unparsed.size to unread.size },
+    ) { (enabled, keepUnparsed), cards, payments, (unparsed, unread) ->
         val accounts = accountRepository.findAll().map { AccountChoice(it.id.value, it.name.value, it.asset.code) }
         val picked = cards.map { it.packageName }.toSet()
         Settings(
@@ -154,6 +160,7 @@ class BankNotificationsViewModel @Inject constructor(
             accounts = accounts,
             waitingCount = payments.count { it.status == DetectedPaymentStatus.NEW },
             unparsedCount = unparsed,
+            unreadCount = unread,
         )
     }.flowOn(dispatchers.io)
 
@@ -181,6 +188,7 @@ class BankNotificationsViewModel @Inject constructor(
             waitingCount = loaded?.waitingCount ?: 0,
             keepUnparsed = loaded?.keepUnparsed ?: false,
             unparsedCount = loaded?.unparsedCount ?: 0,
+            unreadCount = loaded?.unreadCount ?: 0,
         )
     }
 
@@ -207,6 +215,7 @@ class BankNotificationsViewModel @Inject constructor(
                     it.copy(emailApp = event.emailApp, addedAt = timeProvider.utcNow().toEpochMilli())
                 }
 
+                BankNotificationsEvent.ClearUnread -> prefs.clearUnread(timeProvider.utcNow())
                 is BankNotificationsEvent.SetKeepUnparsed -> {
                     prefs.setKeepUnparsed(event.keep)
                     if (!event.keep) dao.deleteAllUnparsed()
@@ -317,6 +326,7 @@ class BankNotificationsViewModel @Inject constructor(
         val accounts: List<AccountChoice>,
         val waitingCount: Int,
         val unparsedCount: Int,
+        val unreadCount: Int,
     )
 
     private companion object {
@@ -365,4 +375,5 @@ internal val previewState = BankNotificationsState(
     waitingCount = 2,
     keepUnparsed = false,
     unparsedCount = 12,
+    unreadCount = 3,
 )

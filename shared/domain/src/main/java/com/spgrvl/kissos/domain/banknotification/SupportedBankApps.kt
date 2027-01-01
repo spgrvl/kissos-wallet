@@ -15,9 +15,13 @@ object SupportedBankApps {
     const val VIVA = "com.vivawallet.business"
     const val CURVE = "com.imaginecurve.curve.prd"
     const val NEXT = "gr.nbg.socialpay"
+    const val NBG = "mbanking.NBG"
     const val PIRAEUS = "gr.winbank.mobile.redesign"
 
-    val packages: Set<String> = setOf(REVOLUT, MAGENTA_PAY, EUROBANK, N26, VIVA, CURVE, NEXT, PIRAEUS)
+    val packages: Set<String> = setOf(REVOLUT, MAGENTA_PAY, EUROBANK, N26, VIVA, CURVE, NEXT, NBG, PIRAEUS)
+
+    /** National Bank of Greece's two apps: a charge or interest on an account is announced by both. */
+    private val nationalBank = setOf(NEXT, NBG)
 
     private val names = mapOf(
         REVOLUT to "Revolut",
@@ -27,8 +31,13 @@ object SupportedBankApps {
         VIVA to "Viva",
         CURVE to "Curve",
         NEXT to "Next",
+        NBG to "NBG Mobile Banking",
         PIRAEUS to "Piraeus",
     ) + EmailCards.all.associate { it.id to it.name }
+
+    /** The apps of the same bank, with [packageName] itself. */
+    fun ofSameBank(packageName: String): Set<String> =
+        if (packageName in nationalBank) nationalBank else setOf(packageName)
 
     /** The app's known name, for one that isn't installed. */
     fun name(packageName: String): String = names[packageName] ?: packageName

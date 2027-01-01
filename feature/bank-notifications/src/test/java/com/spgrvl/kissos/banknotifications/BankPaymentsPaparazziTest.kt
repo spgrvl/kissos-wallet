@@ -35,6 +35,11 @@ class BankPaymentsPaparazziTest(
     }
 
     @Test
+    fun `notifications that were not recognised`(@TestParameter keep: Boolean) {
+        snapshot(theme) { UnrecognisedNotificationsUiTest(dark = dark, keep = keep) }
+    }
+
+    @Test
     fun `a card read from emails`() {
         snapshot(theme) { BankCardUiTest(dark = dark) }
     }

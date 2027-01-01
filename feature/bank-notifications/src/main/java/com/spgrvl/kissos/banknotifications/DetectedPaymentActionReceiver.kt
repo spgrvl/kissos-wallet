@@ -26,6 +26,10 @@ class DetectedPaymentActionReceiver : BroadcastReceiver() {
     lateinit var refresher: DetectedPaymentRefresher
 
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == DetectedPaymentNotifier.ACTION_DISMISS_INTEREST) {
+            notifier.cancelInterest()
+            return
+        }
         val id = intent.data?.lastPathSegment
             ?.let { runCatching { UUID.fromString(it) }.getOrNull() }
             ?: return

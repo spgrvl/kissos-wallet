@@ -48,6 +48,8 @@ data class EditTransactionScreen(
     val receiptQrText: String? = null,
     /** A payment detected in a bank app's notification, to fill the expense in from. */
     val detectedPaymentId: UUID? = null,
+    /** The package of a bank app that announced interest without the amount. */
+    val interestFrom: String? = null,
 ) : Screen {
     override val isLegacy: Boolean
         get() = true

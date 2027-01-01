@@ -1,6 +1,5 @@
 package com.spgrvl.kissos.banknotifications
 
-import com.spgrvl.kissos.ui.CurrencyDisplay
 import android.Manifest
 import android.app.PendingIntent
 import android.content.Context
@@ -16,10 +15,13 @@ import com.spgrvl.kissos.data.db.entity.DetectedPaymentEntity
 import com.spgrvl.kissos.domain.banknotification.DetectedPaymentNotifications
 import com.spgrvl.kissos.domain.banknotification.PaymentDraft
 import com.spgrvl.kissos.domain.banknotification.SamePurchase
+import com.spgrvl.kissos.domain.banknotification.SupportedBankApps
 import com.spgrvl.kissos.domain.banknotification.summary
 import com.spgrvl.kissos.ui.AppLanguage
+import com.spgrvl.kissos.ui.CurrencyDisplay
 import com.spgrvl.kissos.ui.R
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.Instant
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -78,6 +80,26 @@ class DetectedPaymentNotifier @Inject constructor(
         notify(payment.id, builder)
     }
 
+    /** The bank paid interest without saying how much: the user can write it. */
+    fun showInterest(sourcePackage: String, postedAt: Instant) {
+        val texts = texts
+        val text = texts.getString(R.string.bank_interest_text)
+        val title = texts.getString(R.string.bank_interest_title, SupportedBankApps.label(context, sourcePackage))
+        val write = activity(interestUri, BankNotificationIntents.EXTRA_INTEREST_FROM, sourcePackage)
+        val builder = builder(postedAt)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(write)
+            .addAction(0, texts.getString(R.string.bank_interest_write), write)
+            .addAction(0, texts.getString(R.string.bank_interest_no), broadcast(interestUri, ACTION_DISMISS_INTEREST))
+        notify(DetectedPaymentNotifications.INTEREST_TAG, DetectedPaymentNotifications.INTEREST_ID, builder)
+    }
+
+    fun cancelInterest() {
+        DetectedPaymentNotifications.cancelInterest(context)
+    }
+
     fun cancel(paymentId: UUID) {
         manager.cancel(DetectedPaymentNotifications.TAG, DetectedPaymentNotifications.id(paymentId))
     }
@@ -93,7 +115,9 @@ class DetectedPaymentNotifier @Inject constructor(
     private fun title(draft: PaymentDraft): String =
         listOfNotNull(money(texts, draft.payment), draft.title).joinToString(" · ")
 
-    private fun builder(payment: DetectedPaymentEntity): NotificationCompat.Builder {
+    private fun builder(payment: DetectedPaymentEntity): NotificationCompat.Builder = builder(payment.postedAt)
+
+    private fun builder(postedAt: Instant): NotificationCompat.Builder {
         manager.createNotificationChannel(
             NotificationChannelCompat.Builder(CHANNEL, NotificationManagerCompat.IMPORTANCE_DEFAULT)
                 .setName(texts.getString(R.string.detected_payments))
@@ -103,37 +127,45 @@ class DetectedPaymentNotifier @Inject constructor(
         return NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setWhen(payment.postedAt.toEpochMilli())
+            .setWhen(postedAt.toEpochMilli())
             .setShowWhen(true)
             .setAutoCancel(true)
     }
 
     private fun notify(paymentId: UUID, builder: NotificationCompat.Builder) {
+        notify(DetectedPaymentNotifications.TAG, DetectedPaymentNotifications.id(paymentId), builder)
+    }
+
+    private fun notify(tag: String, id: Int, builder: NotificationCompat.Builder) {
         val allowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
         if (allowed) {
-            val id = DetectedPaymentNotifications.id(paymentId)
-            manager.notify(DetectedPaymentNotifications.TAG, id, builder.build())
+            manager.notify(tag, id, builder.build())
         }
     }
 
-    private fun action(paymentId: UUID, action: String): PendingIntent = PendingIntent.getBroadcast(
+    private fun action(paymentId: UUID, action: String): PendingIntent = broadcast(paymentUri(paymentId), action)
+
+    private fun broadcast(uri: Uri, action: String): PendingIntent = PendingIntent.getBroadcast(
         context,
         0,
         Intent(context, DetectedPaymentActionReceiver::class.java)
             .setAction(action)
-            .setData(paymentUri(paymentId)),
+            .setData(uri),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
     /** Opens the expense screen filled in from the payment. */
-    private fun openIntent(paymentId: UUID): PendingIntent = PendingIntent.getActivity(
+    private fun openIntent(paymentId: UUID): PendingIntent =
+        activity(paymentUri(paymentId), BankNotificationIntents.EXTRA_DETECTED_PAYMENT_ID, paymentId.toString())
+
+    private fun activity(uri: Uri, extra: String, value: String): PendingIntent = PendingIntent.getActivity(
         context,
         0,
         context.packageManager.getLaunchIntentForPackage(context.packageName)!!
-            .setData(paymentUri(paymentId))
-            .putExtra(BankNotificationIntents.EXTRA_DETECTED_PAYMENT_ID, paymentId.toString())
+            .setData(uri)
+            .putExtra(extra, value)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
@@ -150,6 +182,9 @@ class DetectedPaymentNotifier @Inject constructor(
         const val ACTION_SAME = "com.spgrvl.kissos.banknotifications.SAME"
         const val ACTION_DISMISS = "com.spgrvl.kissos.banknotifications.DISMISS"
         const val ACTION_UNDO = "com.spgrvl.kissos.banknotifications.UNDO"
+        const val ACTION_DISMISS_INTEREST = "com.spgrvl.kissos.banknotifications.DISMISS_INTEREST"
+
+        private val interestUri: Uri = Uri.parse("kissos://bank-interest")
 
         /** Why it can't be added with one tap, or null if it can. */
         fun reason(context: Context, draft: PaymentDraft): String? {
