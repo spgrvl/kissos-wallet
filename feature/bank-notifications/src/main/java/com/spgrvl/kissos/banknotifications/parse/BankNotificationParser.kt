@@ -60,6 +60,7 @@ object BankNotificationParsers {
         VivaParser,
         CurveParser,
         NextParser,
+        PiraeusParser,
         UpHellasParser,
     )
 
