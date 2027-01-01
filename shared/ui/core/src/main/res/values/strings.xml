@@ -673,6 +673,22 @@
     <string name="icon_games">Games</string>
     <string name="all_icons">All</string>
     <string name="transactions_waiting">Coming up</string>
+    <plurals name="waiting_payments">
+        <item quantity="one">%d payment</item>
+        <item quantity="other">%d payments</item>
+    </plurals>
+    <plurals name="waiting_income">
+        <item quantity="one">%d to receive</item>
+        <item quantity="other">%d to receive</item>
+    </plurals>
+    <plurals name="due_in_days">
+        <item quantity="one">In %d day</item>
+        <item quantity="other">In %d days</item>
+    </plurals>
+    <plurals name="days_late">
+        <item quantity="one">%d day late</item>
+        <item quantity="other">%d days late</item>
+    </plurals>
     <string name="transactions_done">Transactions</string>
     <string name="no_transactions_in_category">Nothing in this category for this period.</string>
     <string name="part_of_spending">%1$s%% of everything you spent</string>

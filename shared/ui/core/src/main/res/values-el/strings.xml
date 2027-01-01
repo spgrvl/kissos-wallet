@@ -671,6 +671,22 @@
     <string name="icon_games">Παιχνίδια</string>
     <string name="all_icons">Όλα</string>
     <string name="transactions_waiting">Περιμένουν</string>
+    <plurals name="waiting_payments">
+        <item quantity="one">%d πληρωμή</item>
+        <item quantity="other">%d πληρωμές</item>
+    </plurals>
+    <plurals name="waiting_income">
+        <item quantity="one">%d έσοδο</item>
+        <item quantity="other">%d έσοδα</item>
+    </plurals>
+    <plurals name="due_in_days">
+        <item quantity="one">Σε %d μέρα</item>
+        <item quantity="other">Σε %d μέρες</item>
+    </plurals>
+    <plurals name="days_late">
+        <item quantity="one">Άργησε %d μέρα</item>
+        <item quantity="other">Άργησε %d μέρες</item>
+    </plurals>
     <string name="transactions_done">Κινήσεις</string>
     <string name="no_transactions_in_category">Δεν υπάρχουν κινήσεις σε αυτή την κατηγορία για αυτό το διάστημα.</string>
     <string name="part_of_spending">%1$s%% από όσα ξόδεψες συνολικά</string>

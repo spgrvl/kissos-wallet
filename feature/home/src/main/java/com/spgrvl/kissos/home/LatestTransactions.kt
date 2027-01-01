@@ -13,7 +13,6 @@ import com.spgrvl.kissos.base.legacy.TransactionHistoryItem
 import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.legacy.data.AppBaseData
 import com.spgrvl.kissos.ui.R
-import com.spgrvl.kissos.wallet.ui.theme.components.FoldableSection
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuSection
 import com.spgrvl.kissos.wallet.ui.theme.components.QuietButton
 import com.spgrvl.kissos.wallet.ui.theme.components.TransactionRow
@@ -55,9 +54,7 @@ internal fun LazyListScope.allTransactions(
     baseData: AppBaseData,
     onShowLess: () -> Unit,
 ) {
-    // A month with few has nothing to fold
-    val canFold = history.count { it is Transaction } > LatestShown
-    if (canFold) item { FoldableSection(stringResource(R.string.all_transactions), onShowLess, spaceAbove = 20.dp) }
     transactionDays(days = history.byDay(), baseData = baseData)
-    if (canFold) showLess(onShowLess)
+    // A month with few already shows all of them
+    if (history.count { it is Transaction } > LatestShown) showLess(onShowLess)
 }

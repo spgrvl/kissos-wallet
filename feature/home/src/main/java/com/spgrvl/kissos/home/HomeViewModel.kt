@@ -100,6 +100,8 @@ class HomeViewModel @Inject constructor(
     private var balance by mutableStateOf(BigDecimal.ZERO)
     private var upcoming by mutableStateOf<ImmutableList<Transaction>>(persistentListOf())
     private var overdue by mutableStateOf<ImmutableList<Transaction>>(persistentListOf())
+    private var upcomingPayments by mutableStateOf(BigDecimal.ZERO)
+    private var overduePayments by mutableStateOf(BigDecimal.ZERO)
     private var customerJourneyCards by
     mutableStateOf<ImmutableList<CustomerJourneyCardModel>>(persistentListOf())
     private var showBalance by mutableStateOf(true)
@@ -127,6 +129,7 @@ class HomeViewModel @Inject constructor(
             balance = getBalance(),
             upcoming = getUpcoming(),
             overdue = getOverdue(),
+            waitingPayments = (upcomingPayments + overduePayments).toDouble(),
             customerJourneyCards = getCustomerJourneyCards(),
             showBalance = showBalance,
             hideBalance = getHideBalance(),
@@ -309,12 +312,14 @@ class HomeViewModel @Inject constructor(
     ): Unit = suspend {
         UpcomingAct.Input(baseCurrency = input.first, range = input.second)
     } then upcomingAct then { result ->
+        upcomingPayments = result.upcoming.expense
         upcoming = with(transactionMapper) {
             result.upcomingTrns.map { it.toEntity().toLegacyDomain() }.toImmutableList()
         }
     } then {
         OverdueAct.Input(baseCurrency = input.first, toRange = input.second.to)
     } then overdueAct thenInvokeAfter { result ->
+        overduePayments = result.overdue.expense
         overdue = with(transactionMapper) {
             result.overdueTrns.map { it.toEntity().toLegacyDomain() }.toImmutableList()
         }

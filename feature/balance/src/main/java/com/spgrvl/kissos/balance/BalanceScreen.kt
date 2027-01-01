@@ -53,7 +53,6 @@ import com.spgrvl.kissos.ui.CurrencyDisplay
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.WaitingAmount
 import com.spgrvl.kissos.wallet.ui.theme.components.ChoiceDialog
-import com.spgrvl.kissos.wallet.ui.theme.components.FoldableSection
 import com.spgrvl.kissos.wallet.ui.theme.components.IconChip
 import com.spgrvl.kissos.wallet.ui.theme.components.ItemIconSDefaultIcon
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
@@ -138,7 +137,7 @@ private fun LazyListScope.waiting(state: BalanceState, showAll: Boolean, onShowA
         showAccountColors = state.showAccountColors,
     )
     val onShowLess = { onShowAll(false) }.takeIf { showAll && state.waiting.size > FirstShown }
-    item { FoldableSection(stringResource(R.string.balance_what_waits), onShowLess, spaceAbove = 16.dp) }
+    item { MenuSection(stringResource(R.string.balance_what_waits), spaceAbove = 16.dp) }
     items(items = if (showAll) state.waiting else state.waiting.take(FirstShown), key = { it.transaction.id }) {
         val nav = navigation()
         TransactionRow(

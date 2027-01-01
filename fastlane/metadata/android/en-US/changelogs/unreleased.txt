@@ -1,2 +1,3 @@
 • Pick its bank's logo for each card
 • Close a long list with "See less"
+• What's waiting has its own card, with the total and how many days are left

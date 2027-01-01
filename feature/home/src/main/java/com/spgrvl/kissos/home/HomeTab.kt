@@ -59,6 +59,7 @@ import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModalData
 import com.spgrvl.kissos.wallet.ui.theme.modal.QuestionModal
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -160,6 +161,7 @@ fun BoxWithConstraintsScope.HomeUi(
 
             upcoming = uiState.upcoming,
             overdue = uiState.overdue,
+            waitingPayments = uiState.waitingPayments,
 
             stats = uiState.stats,
             history = uiState.history,
@@ -219,6 +221,7 @@ fun HomeLazyColumn(
 
     upcoming: ImmutableList<Transaction>,
     overdue: ImmutableList<Transaction>,
+    waitingPayments: Double,
     balance: BigDecimal,
     stats: IncomeExpensePair,
     history: ImmutableList<TransactionHistoryItem>,
@@ -289,6 +292,7 @@ fun HomeLazyColumn(
             upcoming = upcoming,
             baseData = baseData,
             onSkipAll = onSkipAllTransactions,
+            paymentsInBase = waitingPayments,
             shown = if (allWaiting) Int.MAX_VALUE else WaitingShown,
             onShowAll = { allWaiting = true },
             onShowLess = {
@@ -341,6 +345,20 @@ private fun previewHistory(): ImmutableList<TransactionHistoryItem> {
     )
 }
 
+@Suppress("MagicNumber")
+private fun previewWaiting(vararg payments: Pair<Long, Pair<String, String>>): ImmutableList<Transaction> =
+    payments.map { (days, payment) ->
+        Transaction(
+            accountId = UUID.randomUUID(),
+            type = TransactionType.EXPENSE,
+            amount = BigDecimal(payment.second),
+            title = payment.first,
+            dateTime = null,
+            dueDate = LocalDate.of(2026, 12, 30).plusDays(days).atTime(10, 0).toInstant(ZoneOffset.UTC),
+        )
+    }.toImmutableList()
+
+@Suppress("MagicNumber")
 @ExperimentalAnimationApi
 @ExperimentalFoundationApi
 @Preview
@@ -360,8 +378,9 @@ private fun BoxWithConstraintsScope.PreviewHomeTab(isDark: Boolean = false) {
                 customerJourneyCards = persistentListOf(),
                 history = previewHistory(),
                 stats = IncomeExpensePair(income = BigDecimal("1450"), expense = BigDecimal("612.40")),
-                upcoming = persistentListOf(),
-                overdue = persistentListOf(),
+                upcoming = previewWaiting(4L to ("Internet" to "29.90")),
+                overdue = previewWaiting(-2L to ("Rent" to "420"), 0L to ("Phone" to "18.90")),
+                waitingPayments = 468.8,
                 period = TimePeriod(month = Month.monthsList().last()),
                 showBalance = true,
                 hideBalance = false,

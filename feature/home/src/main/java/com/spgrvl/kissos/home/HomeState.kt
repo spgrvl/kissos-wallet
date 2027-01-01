@@ -26,6 +26,8 @@ data class HomeState(
 
     val upcoming: ImmutableList<Transaction>,
     val overdue: ImmutableList<Transaction>,
+    /** What [upcoming] and [overdue] payments add up to in the main currency. */
+    val waitingPayments: Double,
 
     val customerJourneyCards: ImmutableList<CustomerJourneyCardModel>,
     val showBalance: Boolean,

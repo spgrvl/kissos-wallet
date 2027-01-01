@@ -61,10 +61,10 @@ import com.spgrvl.kissos.wallet.ui.theme.Gray
 import com.spgrvl.kissos.wallet.ui.theme.cardTextColor
 import com.spgrvl.kissos.wallet.ui.theme.components.ActionButton
 import com.spgrvl.kissos.wallet.ui.theme.components.ButtonsRow
-import com.spgrvl.kissos.wallet.ui.theme.components.FoldableSection
 import com.spgrvl.kissos.wallet.ui.theme.components.IconChip
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
 import com.spgrvl.kissos.wallet.ui.theme.components.MainButton
+import com.spgrvl.kissos.wallet.ui.theme.components.MenuSection
 import com.spgrvl.kissos.wallet.ui.theme.components.PageText
 import com.spgrvl.kissos.wallet.ui.theme.components.PageTitle
 import com.spgrvl.kissos.wallet.ui.theme.components.QuietButton
@@ -228,12 +228,10 @@ private fun CategoryContent(
             baseData = baseData,
             onSkipAll = onSkipAll,
         )
-        val onShowLess = { showAll = false }.takeIf { showAll && history.size > FirstShown }
         rows(
             title = R.string.transactions_done,
             transactions = if (showAll) history else history.take(FirstShown),
             baseData = baseData,
-            onShowLess = onShowLess,
         )
         if (history.isEmpty()) {
             item {
@@ -254,7 +252,7 @@ private fun CategoryContent(
                 )
             }
         }
-        onShowLess?.let { showLess(it) }
+        if (showAll && history.size > FirstShown) showLess { showAll = false }
         if (!canChange) return@LazyColumn
         item {
             ButtonsRow {
@@ -309,14 +307,9 @@ private fun Tools(state: TransactionsState, canSetCategories: Boolean, onPeriodC
     }
 }
 
-private fun LazyListScope.rows(
-    title: Int,
-    transactions: List<Transaction>,
-    baseData: AppBaseData,
-    onShowLess: (() -> Unit)?,
-) {
+private fun LazyListScope.rows(title: Int, transactions: List<Transaction>, baseData: AppBaseData) {
     if (transactions.isEmpty()) return
-    item { FoldableSection(stringResource(title), onShowLess) }
+    item { MenuSection(stringResource(title), spaceAbove = 8.dp) }
     items(items = transactions, key = { it.id.toString() }) {
         TransactionRow(transaction = it, baseData = baseData)
     }
