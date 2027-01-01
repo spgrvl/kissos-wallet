@@ -2,4 +2,4 @@
 <!-- Account and category icons are looked up by name at runtime (see ItemIcon.kt),
      so the resource shrinker can't see that they are used. -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@drawable/ic_custom_*,@drawable/ic_vue_*" />
+    tools:keep="@drawable/ic_bank_*,@drawable/ic_custom_*,@drawable/ic_vue_*" />
