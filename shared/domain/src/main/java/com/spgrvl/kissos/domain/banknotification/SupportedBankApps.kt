@@ -26,14 +26,17 @@ object SupportedBankApps {
         VIVA to "Viva",
         CURVE to "Curve",
         NEXT to "Next",
-    )
+    ) + EmailCards.all.associate { it.id to it.name }
+
+    /** The app's known name, for one that isn't installed. */
+    fun name(packageName: String): String = names[packageName] ?: packageName
 
     /** The app's name as the phone shows it; once it's uninstalled, its known name or else its package. */
     fun label(context: Context, packageName: String): String = try {
         val info = context.packageManager.getApplicationInfo(packageName, 0)
         context.packageManager.getApplicationLabel(info).toString()
     } catch (e: PackageManager.NameNotFoundException) {
-        names[packageName] ?: packageName
+        name(packageName)
     }
 
     /** The supported apps installed on this phone; visible to Kissos through its launcher `<queries>`. */

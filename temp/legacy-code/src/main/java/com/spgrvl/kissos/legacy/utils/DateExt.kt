@@ -1,12 +1,9 @@
 package com.spgrvl.kissos.legacy.utils
 
-import com.spgrvl.kissos.base.legacy.stringRes
 import com.spgrvl.kissos.base.time.INSTANT_MAX_SAFE
 import com.spgrvl.kissos.base.time.INSTANT_MIN_SAFE
 import com.spgrvl.kissos.base.time.TimeConverter
-import com.spgrvl.kissos.base.time.writesDayBeforeMonth
 import com.spgrvl.kissos.frp.Total
-import com.spgrvl.kissos.ui.R
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -20,117 +17,15 @@ import java.util.Locale
 fun timeNowLocal(): LocalDateTime = LocalDateTime.now()
 
 @Deprecated("Use the TimeProvider interface via DI")
-fun dateNowLocal(): LocalDate = LocalDate.now()
-
-@Deprecated("Use the TimeProvider interface via DI")
 @Total
 fun timeNowUTC(): LocalDateTime = LocalDateTime.now(ZoneOffset.UTC)
 
 @Deprecated("Use the TimeProvider interface via DI")
-@Total
-fun dateNowUTC(): LocalDate = LocalDate.now(ZoneOffset.UTC)
-
-@Deprecated("Use the TimeProvider interface via DI + atStartOfDay()")
-fun startOfDayNowUTC(): LocalDateTime = dateNowUTC().atStartOfDay()
+fun dateNowLocal(): LocalDate = LocalDate.now()
 
 fun LocalDateTime.toEpochSeconds() = this.toEpochSecond(ZoneOffset.UTC)
 
-fun LocalDateTime.millis() = this.toInstant(ZoneOffset.UTC).toEpochMilli()
-
-@Deprecated("Use the TimeConverter interface via DI")
-fun LocalDateTime.formatNicely(
-    noWeekDay: Boolean = false,
-    zone: ZoneId = ZoneOffset.systemDefault()
-): String {
-    val today = dateNowUTC()
-    val isThisYear = today.year == this.year
-
-    val patternNoWeekDay = "dd MMM"
-
-    if (noWeekDay) {
-        return if (isThisYear) {
-            this.formatLocal(patternNoWeekDay)
-        } else {
-            this.formatLocal("dd MMM, yyyy")
-        }
-    }
-
-    return when (this.toLocalDate()) {
-        today -> {
-            stringRes(R.string.today_date, this.formatLocal(patternNoWeekDay, zone))
-        }
-
-        today.minusDays(1) -> {
-            stringRes(R.string.yesterday_date, this.formatLocal(patternNoWeekDay, zone))
-        }
-
-        today.plusDays(1) -> {
-            stringRes(R.string.tomorrow_date, this.formatLocal(patternNoWeekDay, zone))
-        }
-
-        else -> {
-            if (isThisYear) {
-                this.formatLocal("EEE, dd MMM", zone)
-            } else {
-                this.formatLocal("dd MMM, yyyy", zone)
-            }
-        }
-    }
-}
-
 fun LocalDateTime.getISOFormattedDateTime(): String = this.formatLocal("yyyyMMdd-HHmm")
-
-@Deprecated("Use the TimeConverter interface via DI")
-fun LocalDate.formatDateOnly(): String = this.formatLocal(
-    if (Locale.getDefault().writesDayBeforeMonth()) "d MMM" else "MMM. dd",
-    ZoneOffset.systemDefault()
-)
-
-@Deprecated("Use the TimeConverter interface via DI")
-fun LocalDate.formatDateOnlyWithYear(): String =
-    this.formatLocal("dd MMM, yyyy", ZoneOffset.systemDefault())
-
-@Deprecated("Use the TimeConverter interface via DI")
-fun LocalDate.formatDateWeekDayLong(): String =
-    this.formatLocal("EEEE, dd MMM", ZoneOffset.systemDefault())
-
-@Deprecated("Use the TimeConverter interface via DI")
-fun LocalDate.formatNicely(
-    pattern: String = "EEE, dd MMM",
-    patternNoWeekDay: String = "dd MMM",
-    zone: ZoneId = ZoneOffset.systemDefault()
-): String {
-    val closeDay = closeDay()
-    return if (closeDay != null) {
-        "$closeDay, ${this.formatLocal(patternNoWeekDay, zone)}"
-    } else {
-        this.formatLocal(
-            pattern,
-            zone
-        )
-    }
-}
-
-fun LocalDate.closeDay(): String? {
-    val today = dateNowUTC()
-    return when (this) {
-        today -> {
-            stringRes(R.string.today)
-        }
-
-        today.minusDays(1) -> {
-            stringRes(R.string.yesterday)
-        }
-
-        today.plusDays(1) -> {
-            stringRes(R.string.tomorrow)
-        }
-
-        else -> {
-            null
-        }
-    }
-}
 
 fun LocalDateTime.formatLocal(
     pattern: String = "dd MMM yyyy, HH:mm",
@@ -167,12 +62,6 @@ fun LocalDateTime.convertUTCto(zone: ZoneId): LocalDateTime {
 fun LocalTime.convertLocalToUTC(): LocalTime {
     val offset = timeNowLocal().atZone(ZoneOffset.systemDefault()).offset.totalSeconds.toLong()
     return this.minusSeconds(offset)
-}
-
-@Deprecated("Use the TimeConverter interface via DI")
-fun LocalTime.convertUTCToLocal(): LocalTime {
-    val offset = timeNowLocal().atZone(ZoneOffset.systemDefault()).offset.totalSeconds.toLong()
-    return this.plusSeconds(offset)
 }
 
 @Deprecated("Use the TimeConverter interface via DI")

@@ -20,6 +20,7 @@ import com.spgrvl.kissos.data.repository.CategoryRepository
 import com.spgrvl.kissos.data.repository.ExchangeRatesRepository
 import com.spgrvl.kissos.data.repository.TagRepository
 import com.spgrvl.kissos.data.repository.TransactionRepository
+import com.spgrvl.kissos.legacy.datamodel.Settings
 import com.spgrvl.kissos.legacy.utils.ioThread
 import com.spgrvl.kissos.navigation.Navigation
 import com.spgrvl.kissos.navigation.OnboardingScreen
@@ -45,15 +46,18 @@ class LogoutLogic @Inject constructor(
     private val writeReceiptDao: WriteReceiptDao,
     private val writeMerchantDao: WriteMerchantDao,
     private val bankNotificationDao: BankNotificationDao,
+    private val kissosContext: KissosWalletCtx,
 ) {
     suspend fun logout() {
         ioThread {
+            // First, so that if it's interrupted the app still opens, on the setup
+            sharedPrefs.removeAll()
             deleteAllData()
             dataStore.edit {
                 it.clear()
             }
-            sharedPrefs.removeAll()
         }
+        kissosContext.reset()
 
         dataObserver.post(DataWriteEvent.AllDataChange)
         navigation.resetBackStack()
@@ -72,7 +76,7 @@ class LogoutLogic @Inject constructor(
         transactionRepository.deleteAll()
         categoryRepository.deleteAll()
         tagRepository.deleteAll()
-        writeSettingsDao.deleteAll()
+        writeSettingsDao.replaceAll(listOf(Settings.initial().toEntity()))
         writePlannedPaymentRuleDao.deleteAll()
         userDao.deleteAll()
         writeBudgetDao.deleteAll()

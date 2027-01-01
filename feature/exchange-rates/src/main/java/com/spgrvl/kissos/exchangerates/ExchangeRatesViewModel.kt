@@ -15,15 +15,19 @@ import com.spgrvl.kissos.base.threading.DispatchersProvider
 import com.spgrvl.kissos.data.model.ExchangeRate
 import com.spgrvl.kissos.data.model.primitive.AssetCode
 import com.spgrvl.kissos.data.model.primitive.PositiveDouble
+import com.spgrvl.kissos.data.repository.AccountRepository
 import com.spgrvl.kissos.data.repository.CurrencyRepository
 import com.spgrvl.kissos.data.repository.ExchangeRatesRepository
 import com.spgrvl.kissos.domain.usecase.exchange.SyncExchangeRatesUseCase
 import com.spgrvl.kissos.exchangerates.data.RateUi
+import com.spgrvl.kissos.legacy.utils.countryCurrencyName
 import com.spgrvl.kissos.ui.ComposeViewModel
+import com.spgrvl.kissos.ui.R
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import java.util.Locale
 import javax.inject.Inject
 
 @Stable
@@ -32,109 +36,70 @@ class ExchangeRatesViewModel @Inject constructor(
     private val syncExchangeRatesUseCase: SyncExchangeRatesUseCase,
     private val currencyRepo: CurrencyRepository,
     private val exchangeRatesRepo: ExchangeRatesRepository,
+    private val accountRepository: AccountRepository,
     private val dispatchers: DispatchersProvider,
     private val toaster: Toaster,
 ) : ComposeViewModel<RatesState, RatesEvent>() {
-    private var searchQuery by mutableStateOf("")
     private var baseCurrency by mutableStateOf<AssetCode?>(null)
-
-    private fun toUi(exchangeRate: ExchangeRate): RateUi = RateUi(
-        from = exchangeRate.baseCurrency.code,
-        to = exchangeRate.currency.code,
-        rate = exchangeRate.rate.value
-    )
+    private var usedCurrencies by mutableStateOf<Set<AssetCode>>(emptySet())
 
     @Composable
     override fun uiState(): RatesState {
         LaunchedEffect(Unit) {
+            usedCurrencies = accountRepository.findAll().map { it.asset }.toSet()
             baseCurrency = currencyRepo.getBaseCurrency().also {
-                viewModelScope.launch {
-                    syncExchangeRatesUseCase.sync(it)
-                }
+                viewModelScope.launch { syncExchangeRatesUseCase.sync(it) }
             }
         }
-
-        val rates = getRates()
-
+        val rates by remember { exchangeRatesRepo.findAll() }.collectAsState(initial = emptyList())
         return RatesState(
-            baseCurrency = baseCurrency?.code ?: "",
-            manual = rates.filter { it.manualOverride }.map(::toUi).toImmutableList(),
-            automatic = rates.filter { !it.manualOverride }.map(::toUi).toImmutableList()
+            baseCurrency = baseCurrency?.code.orEmpty(),
+            rates = rates
+                .filter { it.baseCurrency == baseCurrency && it.currency != baseCurrency }
+                // Most people look for a country's currency
+                .sortedBy { countryCurrencyName(it.currency.code, Locale.ENGLISH) == null }
+                .map(::toUi)
+                .toImmutableList(),
         )
     }
 
-    @Composable
-    private fun getRates(): List<ExchangeRate> {
-        val rates by remember { exchangeRatesRepo.findAll() }
-            .collectAsState(initial = emptyList())
+    private fun toUi(rate: ExchangeRate): RateUi = RateUi(
+        currency = rate.currency.code,
+        // They're saved the other way around
+        value = 1 / rate.rate.value,
+        isManual = rate.manualOverride,
+        isUsed = rate.currency in usedCurrencies,
+    )
 
-        return rates.filter {
-            if (searchQuery.isNotBlank()) {
-                it.currency.code.contains(searchQuery, ignoreCase = true)
-            } else {
-                true
-            }
-        }.filter { baseCurrency == it.baseCurrency }
-    }
-
-    // region Event Handling
     override fun onEvent(event: RatesEvent) {
-        viewModelScope.launch {
+        viewModelScope.launch(dispatchers.io) {
             when (event) {
-                is RatesEvent.RemoveOverride -> handleRemoveOverride(event)
-                is RatesEvent.Search -> handleSearch(event)
-                is RatesEvent.UpdateRate -> handleUpdateRate(event)
-                is RatesEvent.AddRate -> handleAddRate(event)
+                is RatesEvent.SetRate -> save(event.currency, event.value, isManual = true)
+                is RatesEvent.UseAutomatic -> useAutomatic(event.currency)
             }
         }
     }
 
-    private suspend fun handleRemoveOverride(event: RatesEvent.RemoveOverride) {
-        withContext(dispatchers.io) {
-            either {
-                exchangeRatesRepo.deleteByBaseCurrencyAndCurrency(
-                    baseCurrency = AssetCode.from(event.rate.from).bind(),
-                    currency = AssetCode.from(event.rate.to).bind()
-                )
-            }.onRight {
-                // Sync to fetch the real rate
-                baseCurrency?.let { syncExchangeRatesUseCase.sync(it) }
-            }.onLeft { toaster.show(it) }
+    private suspend fun save(currency: String, value: Double, isManual: Boolean) {
+        val base = baseCurrency ?: return
+        either {
+            ExchangeRate(
+                baseCurrency = base,
+                currency = AssetCode.from(currency).bind(),
+                rate = PositiveDouble.from(1 / value).bind(),
+                manualOverride = isManual,
+            )
         }
+            .onRight { exchangeRatesRepo.save(it) }
+            .onLeft { toaster.show(it) }
     }
 
-    private fun handleSearch(event: RatesEvent.Search) {
-        searchQuery = event.query.trim()
+    private suspend fun useAutomatic(currency: String) {
+        val base = baseCurrency ?: return
+        // Until the new one comes, or without internet, amounts still need a rate
+        exchangeRatesRepo.findAll().first()
+            .find { it.baseCurrency == base && it.currency.code == currency }
+            ?.let { exchangeRatesRepo.save(it.copy(manualOverride = false)) }
+        syncExchangeRatesUseCase.sync(base).onLeft { toaster.show(R.string.rates_no_internet) }
     }
-
-    private suspend fun handleUpdateRate(event: RatesEvent.UpdateRate) {
-        withContext(dispatchers.io) {
-            either {
-                ExchangeRate(
-                    baseCurrency = AssetCode.from(event.rate.from).bind(),
-                    currency = AssetCode.from(event.rate.to).bind(),
-                    rate = PositiveDouble.from(event.newRate).bind(),
-                    manualOverride = true
-                )
-            }.onRight {
-                exchangeRatesRepo.save(it)
-            }.onLeft { toaster.show(it) }
-        }
-    }
-
-    private suspend fun handleAddRate(event: RatesEvent.AddRate) {
-        withContext(dispatchers.io) {
-            either {
-                ExchangeRate(
-                    baseCurrency = AssetCode.from(event.rate.from).bind(),
-                    currency = AssetCode.from(event.rate.to).bind(),
-                    rate = PositiveDouble.from(event.rate.rate).bind(),
-                    manualOverride = true
-                )
-            }.onRight {
-                exchangeRatesRepo.save(it)
-            }.onLeft { toaster.show(it) }
-        }
-    }
-    // endregion
 }

@@ -10,59 +10,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativePaint
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.Insets
-import androidx.core.view.WindowInsetsCompat
 import com.spgrvl.kissos.navigation.navigation
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-@Composable
-fun windowInsets(): WindowInsetsCompat {
-    val rootView = LocalView.current
-    return WindowInsetsCompat.toWindowInsetsCompat(rootView.rootWindowInsets, rootView)
-}
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-@Composable
-fun statusBarInset(): Int {
-    val windowInsets = windowInsets()
-    return windowInsets.getInsets(WindowInsetsCompat.Type.statusBars()).top
-}
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-@Composable
-fun navigationBarInset(): Int {
-    return navigationBarInsets().bottom
-}
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-@Composable
-fun navigationBarInsets(): Insets {
-    val windowInsets = windowInsets()
-    return windowInsets.getInsets(WindowInsetsCompat.Type.navigationBars())
-}
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-@Composable
-fun keyboardOnlyWindowInsets(): Insets {
-    val windowInsets = windowInsets()
-    return windowInsets.getInsets(
-        WindowInsetsCompat.Type.ime()
-    )
-}
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-@Composable
-fun <T> densityScope(densityScope: @Composable Density.() -> T): T {
-    return with(LocalDensity.current) { densityScope() }
-}
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @SuppressLint("ComposableNaming")
@@ -139,20 +91,3 @@ fun selectEndTextFieldValue(text: String?) = TextFieldValue(
     text = text ?: "",
     selection = TextRange(text?.length ?: 0)
 )
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-@Composable
-fun Dp.toDensityPx() = densityScope { toPx() }
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-@Composable
-fun Int.toDensityDp() = densityScope { toDp() }
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-@Composable
-fun Float.toDensityDp() = densityScope { toDp() }
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-fun openUrl(uriHandler: UriHandler, url: String) {
-    uriHandler.openUri(url)
-}

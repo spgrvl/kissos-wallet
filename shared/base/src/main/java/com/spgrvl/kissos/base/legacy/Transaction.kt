@@ -46,6 +46,9 @@ data class Transaction(
     val isSynced: Boolean = false,
     val isDeleted: Boolean = false,
 
+    /** What the account already had when it was added, so not money received or spent. */
+    val isStartingAmount: Boolean = false,
+
     @Suppress("DataClassDefaultValues")
     val tags: ImmutableList<LegacyTag> = persistentListOf(),
 

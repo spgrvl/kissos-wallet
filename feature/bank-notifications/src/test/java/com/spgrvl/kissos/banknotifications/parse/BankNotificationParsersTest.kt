@@ -1,5 +1,6 @@
 package com.spgrvl.kissos.banknotifications.parse
 
+import com.spgrvl.kissos.domain.banknotification.EmailCards
 import com.spgrvl.kissos.domain.banknotification.SupportedBankApps
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -21,7 +22,7 @@ class BankNotificationParsersTest {
 
     @Test
     fun `every app suggested as supported has a parser`() {
-        BankNotificationParsers.supportedPackages shouldBe SupportedBankApps.packages
+        BankNotificationParsers.supportedPackages shouldBe SupportedBankApps.packages + EmailCards.all.map { it.id }
     }
 
     @Test
@@ -249,4 +250,44 @@ class BankNotificationParsersTest {
     private fun text(text: String) = NotificationText(title = "Magenta Pay", text = text, bigText = null)
 
     private fun eurobankText(text: String) = NotificationText(title = "Eurobank", text = text, bigText = null)
+
+    @Test
+    fun `reads Up Hellas emails, on one line or over several`() {
+        val oneLine = NotificationText(
+            title = "Up Hellas",
+            text = "Up Hellas App: New transaction Hi MARIA, you have made a payment of 9.50€ with your Up Card " +
+                "at TEST CAFE (business). Thank you",
+            bigText = null,
+        )
+        val severalLines = NotificationText(
+            title = "Up Hellas",
+            text = "Up Hellas App: New transaction",
+            bigText = "Up Hellas App: New transaction\nHi MARIA,\n\nyou have made a payment of\n9.50€ with your " +
+                "Up Card at TEST  CAFE\n(business).",
+        )
+
+        BankNotificationParsers.parse(EmailCards.UP_HELLAS, oneLine) shouldBe spent("9.50", "TEST CAFE")
+        BankNotificationParsers.parse(EmailCards.UP_HELLAS, severalLines) shouldBe spent("9.50", "TEST CAFE")
+    }
+
+    @Test
+    fun `reads Up Hellas shops with full stops in their name`() {
+        fun email(shop: String) = NotificationText(
+            title = "Up Hellas",
+            text = "Hi MARIA, you have made a payment of 1.234,56€ with your Up Card at $shop",
+            bigText = null,
+        )
+
+        BankNotificationParsers.parse(EmailCards.UP_HELLAS, email("TEST A.E. CAFE (business).")) shouldBe
+            spent("1234.56", "TEST A.E. CAFE")
+        BankNotificationParsers.parse(EmailCards.UP_HELLAS, email("TEST CAFE. Thank you.")) shouldBe
+            spent("1234.56", "TEST CAFE")
+    }
+
+    @Test
+    fun `other Up Hellas emails are not payments`() {
+        listOf("Up Hellas App: Your new password", "Your Up Card was charged with 50€ by your company").forEach {
+            BankNotificationParsers.parse(EmailCards.UP_HELLAS, NotificationText("Up Hellas", it, null)).shouldBeNull()
+        }
+    }
 }

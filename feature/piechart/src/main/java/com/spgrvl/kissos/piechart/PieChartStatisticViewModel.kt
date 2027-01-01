@@ -13,7 +13,6 @@ import com.spgrvl.kissos.base.model.TransactionType
 import com.spgrvl.kissos.base.time.TimeConverter
 import com.spgrvl.kissos.base.time.TimeProvider
 import com.spgrvl.kissos.data.db.dao.read.SettingsDao
-import com.spgrvl.kissos.data.model.Category
 import com.spgrvl.kissos.legacy.KissosWalletCtx
 import com.spgrvl.kissos.legacy.data.model.TimePeriod
 import com.spgrvl.kissos.legacy.utils.ioThread
@@ -24,7 +23,6 @@ import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModalData
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -41,13 +39,13 @@ class PieChartStatisticViewModel @Inject constructor(
     private val timeConverter: TimeConverter,
 ) : ComposeViewModel<PieChartStatisticState, PieChartStatisticEvent>() {
 
+    private var startedFor: PieChartStatisticScreen? = null
     private var treatTransfersAsIncomeExpense by mutableStateOf(false)
     private var transactionType by mutableStateOf(TransactionType.INCOME)
     private var period by mutableStateOf(TimePeriod())
     private var baseCurrency by mutableStateOf("")
     private var totalAmount by mutableDoubleStateOf(0.0)
     private var categoryAmounts by mutableStateOf<ImmutableList<CategoryAmount>>(persistentListOf())
-    private var selectedCategory by mutableStateOf<SelectedCategory?>(null)
     private var accountIdFilterList by mutableStateOf<ImmutableList<UUID>>(persistentListOf())
     private var showCloseButtonOnly by mutableStateOf(false)
     private var filterExcluded by mutableStateOf(false)
@@ -62,7 +60,6 @@ class PieChartStatisticViewModel @Inject constructor(
             baseCurrency = getBaseCurrency(),
             totalAmount = getTotalAmount(),
             categoryAmounts = getCategoryAmounts(),
-            selectedCategory = getSelectedCategory(),
             accountIdFilterList = getAccountIdFilterList(),
             showCloseButtonOnly = getShowCloseButtonOnly(),
             filterExcluded = getFilterExcluded(),
@@ -97,11 +94,6 @@ class PieChartStatisticViewModel @Inject constructor(
     }
 
     @Composable
-    private fun getSelectedCategory(): SelectedCategory? {
-        return selectedCategory
-    }
-
-    @Composable
     private fun getAccountIdFilterList(): ImmutableList<UUID> {
         return accountIdFilterList
     }
@@ -133,7 +125,7 @@ class PieChartStatisticViewModel @Inject constructor(
                 is PieChartStatisticEvent.OnSelectPreviousMonth -> previousMonth()
                 is PieChartStatisticEvent.OnSetPeriod -> onSetPeriod(event.timePeriod)
                 is PieChartStatisticEvent.OnShowMonthModal -> configureMonthModal(event.timePeriod)
-                is PieChartStatisticEvent.OnCategoryClicked -> onCategoryClicked(event.category)
+                is PieChartStatisticEvent.OnSetType -> onSetType(event.type)
                 is PieChartStatisticEvent.OnStart -> start(event.screen)
             }
         }
@@ -143,6 +135,12 @@ class PieChartStatisticViewModel @Inject constructor(
         screen: PieChartStatisticScreen
     ) {
         viewModelScope.launch(Dispatchers.Default) {
+            if (startedFor === screen) {
+                // Back from another page: the same view, with what changed there
+                load(periodValue = kissosContext.selectedPeriod)
+                return@launch
+            }
+            startedFor = screen
             startInternally(
                 period = kissosContext.selectedPeriod,
                 type = screen.type,
@@ -221,7 +219,6 @@ class PieChartStatisticViewModel @Inject constructor(
         period = periodValue
         totalAmount = totalAmountValue
         categoryAmounts = categoryAmountsValue
-        selectedCategory = null
     }
 
     private suspend fun onSetPeriod(periodValue: TimePeriod) {
@@ -233,7 +230,7 @@ class PieChartStatisticViewModel @Inject constructor(
 
     private suspend fun nextMonth() {
         val month = period.month
-        val year = period.year ?: com.spgrvl.kissos.legacy.utils.dateNowUTC().year
+        val year = period.year ?: com.spgrvl.kissos.legacy.utils.dateNowLocal().year
         if (month != null) {
             load(
                 periodValue = month.incrementMonthPeriod(kissosContext, 1L, year)
@@ -243,7 +240,7 @@ class PieChartStatisticViewModel @Inject constructor(
 
     private suspend fun previousMonth() {
         val month = period.month
-        val year = period.year ?: com.spgrvl.kissos.legacy.utils.dateNowUTC().year
+        val year = period.year ?: com.spgrvl.kissos.legacy.utils.dateNowLocal().year
         if (month != null) {
             load(
                 periodValue = month.incrementMonthPeriod(kissosContext, -1L, year)
@@ -261,27 +258,8 @@ class PieChartStatisticViewModel @Inject constructor(
         choosePeriodModal = choosePeriodModalData
     }
 
-    private suspend fun onCategoryClicked(clickedCategory: Category?) {
-        val selectedCategoryValue = if (clickedCategory == selectedCategory?.category) {
-            null
-        } else {
-            clickedCategory?.let { SelectedCategory(category = it) }
-        }
-
-        val existingCategoryAmounts = categoryAmounts
-        val newCategoryAmounts = if (selectedCategoryValue != null) {
-            existingCategoryAmounts
-                .sortedByDescending { it.amount }
-                .sortedByDescending {
-                    selectedCategoryValue.category == it.category
-                }
-        } else {
-            existingCategoryAmounts.sortedByDescending {
-                it.amount
-            }
-        }.toImmutableList()
-
-        selectedCategory = selectedCategoryValue
-        categoryAmounts = newCategoryAmounts
+    private suspend fun onSetType(type: TransactionType) {
+        transactionType = type
+        load(periodValue = period)
     }
 }

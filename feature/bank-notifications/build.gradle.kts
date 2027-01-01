@@ -1,5 +1,6 @@
 plugins {
     id("kissos.feature")
+    id("kissos.paparazzi")
 }
 
 android {
@@ -15,4 +16,6 @@ dependencies {
     implementation(projects.temp.legacyCode)
     implementation(projects.temp.oldDesign)
     implementation(libs.datastore)
+
+    testImplementation(projects.shared.ui.testing)
 }

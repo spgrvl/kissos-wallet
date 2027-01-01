@@ -1,243 +1,158 @@
 package com.spgrvl.kissos.importdata.csv.domain
 
 import com.spgrvl.kissos.base.model.TransactionType
-import com.spgrvl.kissos.importdata.csv.CSVRow
-import com.spgrvl.kissos.importdata.csv.ColumnMapping
-import com.spgrvl.kissos.importdata.csv.DateMetadata
-import com.spgrvl.kissos.importdata.csv.TrnTypeMetadata
-import java.text.DecimalFormat
-import java.text.NumberFormat
+import com.spgrvl.kissos.legacy.utils.forSearch
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
-import java.time.format.DateTimeParseException
+import java.time.LocalTime
+import java.time.format.DateTimeFormatterBuilder
 import java.util.Locale
-import kotlin.math.abs
 
-// region Parse amount
-fun parseAmount(
-    value: String,
-    metadata: Int // a broken multiplier
-): Double? = tryParse {
-    val multiplier = when (metadata) {
-        -10_000 -> 0.0001
-        -1_000 -> 0.001
-        -100 -> 0.01
-        -10 -> 0.1
-        10 -> 10.0
-        100 -> 100.0
-        1_000 -> 1_000.0
-        1_0000 -> 10_000.0
-        else -> 1.0
+private const val DecimalDigitsOfThousands = 3
+private const val Century = 2000
+private const val YearDigits = 4
+private const val Noon = 12
+private val Minus = listOf('-', '−', '–')
+
+// region Amount
+private val Number = Regex("""\d[\d.,'’\s\u00A0\u202F]*|(?<!\p{L})[.,]\d+""")
+
+/** What's written before the cents in a column: 1,100 is a thousand in some files, and one and a bit in others. */
+internal fun decimalPoint(values: List<String>): Char? = values.firstNotNullOfOrNull { value ->
+    val number = value.number() ?: return@firstNotNullOfOrNull null
+    val last = number.lastOrNull { it == '.' || it == ',' } ?: return@firstNotNullOfOrNull null
+    val other = if (last == '.') ',' else '.'
+    val digitsAfter = number.length - 1 - number.lastIndexOf(last)
+    when {
+        other in number -> last
+        // 1.100.000
+        number.count { it == last } > 1 -> other
+        digitsAfter != DecimalDigitsOfThousands || number.startsWith("0") -> last
+        else -> null
     }
-    val double = parsePositiveDouble(value) ?: return@tryParse null
-    abs(double * multiplier)
 }
 
-private fun parsePositiveDouble(string: String): Double? {
-    val cleanedString = string
-        .replace("-", "")
-        .replace(" ", ".")
-        .filter { it.isDigit() || it == '.' }
+private fun String.number(): String? =
+    Number.find(this)?.value?.filter { it.isDigit() || it == '.' || it == ',' }?.trimEnd('.', ',')
 
-    val numberFormat = NumberFormat.getInstance(Locale.US)
-    if (numberFormat is DecimalFormat) {
-        try {
-            numberFormat.applyPattern("#,###.##")
-            val parsedNumber = numberFormat.parse(cleanedString)?.toDouble()
-            if (parsedNumber != null) {
-                return parsedNumber
-            }
-        } catch (e: Exception) {
-            // ignored
-        }
+/** The amount without its sign, or null when it isn't a number. */
+internal fun parseAmount(value: String, multiplier: Double = 1.0, decimalPoint: Char? = null): Double? {
+    val number = value.number() ?: return null
+    val point = decimalPoint(listOf(value)) ?: decimalPoint
+    return number
+        .filter { it.isDigit() || it == point }
+        .replace(',', '.')
+        .toDoubleOrNull()
+        ?.let { (it.toBigDecimal() * multiplier.toBigDecimal()).toDouble() }
+}
+
+internal fun isNegative(value: String): Boolean {
+    val text = value.trim()
+    val isInBrackets = text.startsWith('(') && text.endsWith(')')
+    return isInBrackets || Minus.any { it == text.lastOrNull() || it in text.substringBefore(text.firstDigit()) }
+}
+
+private fun String.firstDigit(): String = firstOrNull { it.isDigit() }?.toString().orEmpty()
+// endregion
+
+// region Type
+private val TransferWords = listOf("transfer", "μεταφορ")
+private val ExpenseWords = listOf("expense", "spent", "debit", "withdraw", "payment", "εξοδ", "χρεωσ", "αναληψ")
+private val IncomeWords = listOf("income", "received", "credit", "deposit", "εσοδ", "πιστωσ", "καταθεσ")
+
+/** What a text like "Income" or "Χρέωση" means; null when it's something else. */
+internal fun guessType(value: String): TransactionType? {
+    val text = value.forSearch()
+    return when {
+        TransferWords.any { it in text } -> TransactionType.TRANSFER
+        ExpenseWords.any { it in text } -> TransactionType.EXPENSE
+        IncomeWords.any { it in text } -> TransactionType.INCOME
+        value.trim() == "+" -> TransactionType.INCOME
+        value.trim() in Minus.map { it.toString() } -> TransactionType.EXPENSE
+        value.any { it.isLetter() } -> null
+        else -> typeOfSign(value)
     }
+}
 
-    return cleanedString.toDoubleOrNull() ?: string.toDoubleOrNull()
+private fun typeOfSign(value: String): TransactionType? = when {
+    (parseAmount(value) ?: 0.0) == 0.0 -> null
+    isNegative(value) -> TransactionType.EXPENSE
+    else -> TransactionType.INCOME
+}
+
+internal fun CSVRow.type(fields: CsvFields): TransactionType? = when (fields.typeFrom) {
+    TypeFrom.Sign -> typeOfSign(value(fields.amount))
+    TypeFrom.AllExpenses -> TransactionType.EXPENSE
+    TypeFrom.Column -> value(fields.type).let { fields.typeWords[it] ?: guessType(it) }
 }
 // endregion
 
-fun parseTransactionType(
-    value: String,
-    metadata: TrnTypeMetadata
-): TransactionType? {
-    fun String.tryMeta(metaContains: String): Boolean {
-        return metaContains.isNotBlank() &&
-            this.contains(metaContains.trim(), ignoreCase = true)
-    }
+// region Date
+private val NumericDate = Regex("""^(\d{1,4})[/.\-](\d{1,2})[/.\-](\d{1,4})(?!\d)""")
+private val Time = Regex("""(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?\s*([ap]\.?m|[πμ]\.?μ)?""", RegexOption.IGNORE_CASE)
+private val NamedMonths = listOf("d MMM yyyy", "MMM d yyyy", "yyyy MMM d", "yyyy d MMM", "d MMMM yyyy", "MMMM d yyyy")
+private val MonthLocales = listOf(Locale.ENGLISH, Locale.forLanguageTag("el"))
 
-    return tryParse {
-        val cleaned = value.filter { it.isLetterOrDigit() || it == '+' || it == '-' }
-        with(cleaned) {
-            when {
-                tryMeta(metadata.expense) -> TransactionType.EXPENSE
-                tryMeta(metadata.income) -> TransactionType.INCOME
-                tryMeta(metadata.transfer ?: "") -> TransactionType.TRANSFER
-                cleaned.contains("income", ignoreCase = true) -> TransactionType.INCOME
-                cleaned.contains("expense", ignoreCase = true) -> TransactionType.EXPENSE
-                cleaned.contains("transfer", ignoreCase = true) -> TransactionType.TRANSFER
-                cleaned.toDoubleOrNull()?.let { it > 0 } == true -> TransactionType.INCOME
-                cleaned.toDoubleOrNull()?.let { it < 0 } == true -> TransactionType.EXPENSE
-                else -> null
-            }
+/** E.g. 28/12/2026, 2026-12-28 10:15:00 or 28 Dec 2026; [order] matters only when the year isn't first. */
+internal fun parseDate(value: String, order: DateOrder): LocalDateTime? {
+    val text = value.trim()
+    val time = Time.find(text)
+    val date = numericDate(text, order) ?: namedDate(text.substring(0, time?.range?.first ?: text.length))
+    return date?.atTime(time?.toTime() ?: LocalTime.MIDNIGHT)
+}
+
+private fun numericDate(text: String, order: DateOrder): LocalDate? {
+    val (first, second, third) = NumericDate.find(text)?.destructured ?: return null
+    val isYearFirst = first.length == YearDigits
+    return if (isYearFirst) {
+        // Nobody writes the day before the month here, so it's only for the ones that can't be read otherwise
+        date(first, second, third) ?: date(first, third, second)
+    } else {
+        val year = if (third.length == YearDigits) third else (Century + third.toInt()).toString()
+        if (order == DateOrder.DayFirst) date(year, second, first) else date(year, first, second)
+    }
+}
+
+private fun date(year: String, month: String, day: String): LocalDate? =
+    runCatching { LocalDate.of(year.toInt(), month.toInt(), day.toInt()) }.getOrNull()
+
+private fun namedDate(text: String): LocalDate? {
+    val cleaned = text.replace(Regex("[.,]"), " ").trim().replace(Regex("\\s+"), " ")
+    if (cleaned.none { it.isLetter() } || cleaned.none { it.isDigit() }) return null
+    return NamedMonths.firstNotNullOfOrNull { pattern ->
+        (MonthLocales + Locale.getDefault()).firstNotNullOfOrNull { locale ->
+            val format = DateTimeFormatterBuilder().parseCaseInsensitive().appendPattern(pattern).toFormatter(locale)
+            runCatching { LocalDate.parse(cleaned, format) }.getOrNull()
         }
     }
 }
 
-// region Parse Date
-var lastSuccessfulFormat: String? = null
-
-fun parseDate(
-    value: String,
-    metadata: DateMetadata
-): LocalDateTime? = tryParse {
-    val cleanedValue = value.filter {
-        it.isLetterOrDigit() || it == '-' || it == '/' || it == ':' || it == ' '
+private fun MatchResult.toTime(): LocalTime? {
+    val (hours, minutes, seconds) = destructured
+    val half = groupValues.last()
+    val isAfternoon = half.isNotEmpty() && half.first().lowercaseChar() in "pμ"
+    val hour = when {
+        half.isEmpty() -> hours.toInt()
+        isAfternoon -> hours.toInt() % Noon + Noon
+        else -> hours.toInt() % Noon
     }
-
-    val possibleFormats = possibleDateFormats(metadata)
-    if (lastSuccessfulFormat != null) {
-        try {
-            return@tryParse LocalDateTime.parse(
-                cleanedValue,
-                DateTimeFormatter.ofPattern(lastSuccessfulFormat)
-            )
-        } catch (e: DateTimeParseException) {
-            // Ignore and continue trying other formats
-            lastSuccessfulFormat = null
-        }
-    }
-    for (format in possibleFormats) {
-        try {
-            return@tryParse LocalDateTime.parse(cleanedValue, DateTimeFormatter.ofPattern(format))
-        } catch (e: DateTimeParseException) {
-            // Ignore and continue trying other formats
-            try {
-                return@tryParse LocalDate.parse(cleanedValue, DateTimeFormatter.ofPattern(format))
-                    .atStartOfDay()
-            } catch (e: DateTimeParseException) {
-                // Ignore and continue trying other formats
-            }
-        }
-    }
-    null
+    return runCatching { LocalTime.of(hour, minutes.toInt(), seconds.toIntOrNull() ?: 0) }.getOrNull()
 }
 
-private fun possibleDateFormats(metadata: DateMetadata): List<String> {
-    return when (metadata) {
-        DateMetadata.DateFirst -> listOf(
-            "dd/MM/yyyy HH:mm:ss",
-            "dd-MM-yyyy HH:mm:ss",
-            "dd/MM/yyyy H:mm",
-            "dd-MM-yyyy H:mm",
-            "dd/MM/yyyy HH:mm",
-            "dd-MM-yyyy HH:mm",
-            "dd/MM/yyyy",
-            "dd-MM-yyyy",
-            "d MMM yyyy HH:mm:ss",
-            "d MMM yyyy H:mm",
-            "d MMM yyyy HH:mm",
-            "d MMM yyyy",
-            "dd MMM yyyy",
-            "yyyy/dd/MM HH:mm:ss",
-            "yyyy-dd-MM HH:mm:ss",
-            "yyyy/dd/MM H:mm",
-            "yyyy-dd-MM H:mm",
-            "yyyy/dd/MM HH:mm",
-            "yyyy-dd-MM HH:mm",
-            "yyyy/dd/MM",
-            "yyyy-dd-MM",
-            "yyyy d MMM HH:mm:ss",
-            "yyyy d MMM H:mm",
-            "yyyy d MMM HH:mm",
-            "yyyy d MMM",
-            "yyyy dd MMM"
-        )
-
-        DateMetadata.MonthFirst -> listOf(
-            "MM/dd/yyyy HH:mm:ss",
-            "MM-dd-yyyy HH:mm:ss",
-            "MM/dd/yyyy H:mm",
-            "MM-dd-yyyy H:mm",
-            "MM/dd/yyyy HH:mm",
-            "MM-dd-yyyy HH:mm",
-            "MM/dd/yyyy",
-            "MM-dd-yyyy",
-            "MMM d yyyy HH:mm:ss",
-            "MMM d yyyy H:mm",
-            "MMM d yyyy HH:mm",
-            "MMM d yyyy",
-            "MMM dd yyyy",
-            "yyyy/MM/dd HH:mm:ss",
-            "yyyy-MM-dd HH:mm:ss",
-            "yyyy/MM/dd H:mm",
-            "yyyy-MM-dd H:mm",
-            "yyyy/MM/dd HH:mm",
-            "yyyy-MM-dd HH:mm",
-            "yyyy/MM/dd",
-            "yyyy-MM-dd",
-            "yyyy MMM d HH:mm:ss",
-            "yyyy MMM d H:mm",
-            "yyyy MMM d HH:mm",
-            "yyyy MMM d",
-            "yyyy MMM dd"
-        )
-    }
-}
-// endregion
-
-fun parseAccount(
-    value: String,
-    metadata: Unit,
-): String? = notBlankTrimmedString(value)
-
-fun parseAccountCurrency(
-    value: String,
-    metadata: Unit,
-): String? = notBlankTrimmedString(value)
-
-fun parseToAccount(
-    value: String,
-    metadata: Unit
-): String? = notBlankTrimmedString(value)
-
-fun parseToAccountCurrency(
-    value: String,
-    metadata: Unit
-): String? = notBlankTrimmedString(value)
-
-fun parseCategory(
-    value: String,
-    metadata: Unit
-): String? = notBlankTrimmedString(value)
-
-fun parseTitle(
-    value: String,
-    metadata: Unit
-): String? = notBlankTrimmedString(value)
-
-fun parseDescription(
-    value: String,
-    metadata: Unit
-): String? = notBlankTrimmedString(value)
-
-fun <M> CSVRow.extractValue(
-    mapping: ColumnMapping<M>
-): String {
-    return try {
-        values[mapping.index]
-    } catch (e: Exception) {
-        ""
+/** The order the dates can only have, or null when they could be read either way. */
+internal fun dateOrder(dates: List<String>): DateOrder? {
+    val dayFirst = dates.count { parseDate(it, DateOrder.DayFirst) != null }
+    val monthFirst = dates.count { parseDate(it, DateOrder.MonthFirst) != null }
+    return when {
+        dayFirst > monthFirst -> DateOrder.DayFirst
+        monthFirst > dayFirst -> DateOrder.MonthFirst
+        else -> null
     }
 }
 
-// region Util
-private fun notBlankTrimmedString(value: String): String? =
-    value.trim().takeIf { it.isNotBlank() }
-
-private fun <T> tryParse(block: () -> T): T? = try {
-    block()
-} catch (e: Exception) {
-    null
+/** One that means something else in the other order, to ask about; null when there's none. */
+internal fun unclearDate(dates: List<String>): String? = dates.firstOrNull {
+    val dayFirst = parseDate(it, DateOrder.DayFirst)
+    dayFirst != null && dayFirst != (parseDate(it, DateOrder.MonthFirst) ?: dayFirst)
 }
 // endregion

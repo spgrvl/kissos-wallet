@@ -6,43 +6,36 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewModelScope
-import com.spgrvl.kissos.base.legacy.Theme
+import com.spgrvl.kissos.base.legacy.SharedPrefs
 import com.spgrvl.kissos.base.legacy.Transaction
 import com.spgrvl.kissos.base.legacy.TransactionHistoryItem
 import com.spgrvl.kissos.base.time.TimeConverter
 import com.spgrvl.kissos.base.time.TimeProvider
-import com.spgrvl.kissos.data.model.primitive.AssetCode
 import com.spgrvl.kissos.data.repository.CategoryRepository
 import com.spgrvl.kissos.data.repository.mapper.TransactionMapper
 import com.spgrvl.kissos.domain.features.Features
-import com.spgrvl.kissos.domain.usecase.exchange.SyncExchangeRatesUseCase
-import com.spgrvl.kissos.frp.fixUnit
 import com.spgrvl.kissos.frp.then
 import com.spgrvl.kissos.frp.thenInvokeAfter
 import com.spgrvl.kissos.home.customerjourney.CustomerJourneyCardModel
 import com.spgrvl.kissos.home.customerjourney.CustomerJourneyCardsProvider
 import com.spgrvl.kissos.legacy.KissosWalletCtx
 import com.spgrvl.kissos.legacy.data.AppBaseData
-import com.spgrvl.kissos.legacy.data.BufferInfo
-import com.spgrvl.kissos.legacy.data.LegacyDueSection
-import com.spgrvl.kissos.legacy.data.model.MainTab
 import com.spgrvl.kissos.legacy.data.model.TimePeriod
 import com.spgrvl.kissos.legacy.data.model.toUTCCloseTimeRange
 import com.spgrvl.kissos.legacy.datamodel.Account
 import com.spgrvl.kissos.legacy.datamodel.Settings
 import com.spgrvl.kissos.legacy.datamodel.temp.toLegacyDomain
-import com.spgrvl.kissos.legacy.domain.action.settings.UpdateSettingsAct
 import com.spgrvl.kissos.legacy.domain.action.viewmodel.home.ShouldHideIncomeAct
-import com.spgrvl.kissos.legacy.utils.dateNowUTC
+import com.spgrvl.kissos.legacy.utils.dateNowLocal
 import com.spgrvl.kissos.legacy.utils.ioThread
+import com.spgrvl.kissos.navigation.AccountsScreen
 import com.spgrvl.kissos.navigation.BalanceScreen
-import com.spgrvl.kissos.navigation.MainScreen
 import com.spgrvl.kissos.navigation.Navigation
 import com.spgrvl.kissos.ui.ComposeViewModel
 import com.spgrvl.kissos.wallet.domain.action.account.AccountsAct
 import com.spgrvl.kissos.wallet.domain.action.global.StartDayOfMonthAct
-import com.spgrvl.kissos.wallet.domain.action.settings.CalcBufferDiffAct
 import com.spgrvl.kissos.wallet.domain.action.settings.SettingsAct
 import com.spgrvl.kissos.wallet.domain.action.transaction.HistoryWithDateDivsAct
 import com.spgrvl.kissos.wallet.domain.action.viewmodel.home.HasTrnsAct
@@ -78,23 +71,21 @@ class HomeViewModel @Inject constructor(
     private val settingsAct: SettingsAct,
     private val accountsAct: AccountsAct,
     private val categoryRepository: CategoryRepository,
-    private val calcBufferDiffAct: CalcBufferDiffAct,
     private val upcomingAct: UpcomingAct,
     private val overdueAct: OverdueAct,
     private val hasTrnsAct: HasTrnsAct,
     private val startDayOfMonthAct: StartDayOfMonthAct,
     private val shouldHideBalanceAct: ShouldHideBalanceAct,
     private val shouldHideIncomeAct: ShouldHideIncomeAct,
-    private val updateSettingsAct: UpdateSettingsAct,
     private val updateAccCacheAct: UpdateAccCacheAct,
     private val updateCategoriesCacheAct: UpdateCategoriesCacheAct,
-    private val syncExchangeRatesUseCase: SyncExchangeRatesUseCase,
     private val transactionMapper: TransactionMapper,
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
-    private val features: Features
+    private val features: Features,
+    private val sharedPrefs: SharedPrefs,
 ) : ComposeViewModel<HomeState, HomeEvent>() {
-    private var currentTheme by mutableStateOf(Theme.AUTO)
+    private var loading by mutableStateOf(true)
     private var name by mutableStateOf("")
     private var period by mutableStateOf(kissosContext.selectedPeriod)
     private var baseData by mutableStateOf(
@@ -107,65 +98,41 @@ class HomeViewModel @Inject constructor(
     private var history by mutableStateOf<ImmutableList<TransactionHistoryItem>>(persistentListOf())
     private var stats by mutableStateOf(IncomeExpensePair.zero())
     private var balance by mutableStateOf(BigDecimal.ZERO)
-    private var buffer by mutableStateOf(
-        BufferInfo(
-            amount = BigDecimal.ZERO,
-            bufferDiff = BigDecimal.ZERO,
-        )
-    )
-    private var upcoming by mutableStateOf(
-        LegacyDueSection(
-            trns = persistentListOf(),
-            stats = IncomeExpensePair.zero(),
-            expanded = false,
-        )
-    )
-    private var overdue by mutableStateOf(
-        LegacyDueSection(
-            trns = persistentListOf(),
-            stats = IncomeExpensePair.zero(),
-            expanded = false,
-        )
-    )
+    private var upcoming by mutableStateOf<ImmutableList<Transaction>>(persistentListOf())
+    private var overdue by mutableStateOf<ImmutableList<Transaction>>(persistentListOf())
     private var customerJourneyCards by
     mutableStateOf<ImmutableList<CustomerJourneyCardModel>>(persistentListOf())
+    private var showBalance by mutableStateOf(true)
     private var hideBalance by mutableStateOf(false)
     private var hideIncome by mutableStateOf(false)
-    private var expanded by mutableStateOf(true)
+    private var showAll by mutableStateOf(false)
 
     @Composable
     override fun uiState(): HomeState {
         LaunchedEffect(Unit) {
             start()
         }
+        LifecycleResumeEffect(Unit) {
+            if (kissosContext.followNewMonth()) viewModelScope.launch { reload() }
+            onPauseOrDispose { }
+        }
 
         return HomeState(
-            theme = getTheme(),
+            loading = loading,
             name = getName(),
             period = getPeriod(),
             baseData = getBaseData(),
             history = getHistory(),
             stats = getStats(),
             balance = getBalance(),
-            buffer = getBuffer(),
             upcoming = getUpcoming(),
             overdue = getOverdue(),
             customerJourneyCards = getCustomerJourneyCards(),
+            showBalance = showBalance,
             hideBalance = getHideBalance(),
-            expanded = getExpanded(),
             hideIncome = getHideIncome(),
-            shouldShowAccountSpecificColorInTransactions = getShouldShowAccountSpecificColorInTransactions()
+            showAll = showAll,
         )
-    }
-
-    @Composable
-    fun getShouldShowAccountSpecificColorInTransactions(): Boolean {
-        return features.showAccountColorsInTransactions.asEnabledState()
-    }
-
-    @Composable
-    private fun getTheme(): Theme {
-        return currentTheme
     }
 
     @Composable
@@ -180,7 +147,7 @@ class HomeViewModel @Inject constructor(
 
     @Composable
     private fun getBaseData(): AppBaseData {
-        return baseData
+        return baseData.copy(showAccountColors = features.showAccountColorsInTransactions.asEnabledState())
     }
 
     @Composable
@@ -199,17 +166,12 @@ class HomeViewModel @Inject constructor(
     }
 
     @Composable
-    private fun getBuffer(): BufferInfo {
-        return buffer
-    }
-
-    @Composable
-    private fun getUpcoming(): LegacyDueSection {
+    private fun getUpcoming(): ImmutableList<Transaction> {
         return upcoming
     }
 
     @Composable
-    private fun getOverdue(): LegacyDueSection {
+    private fun getOverdue(): ImmutableList<Transaction> {
         return overdue
     }
 
@@ -224,11 +186,6 @@ class HomeViewModel @Inject constructor(
     }
 
     @Composable
-    private fun getExpanded(): Boolean {
-        return expanded
-    }
-
-    @Composable
     private fun getHideIncome(): Boolean {
         return hideIncome
     }
@@ -239,19 +196,12 @@ class HomeViewModel @Inject constructor(
                 HomeEvent.BalanceClick -> onBalanceClick()
                 HomeEvent.HiddenBalanceClick -> onHiddenBalanceClick()
                 HomeEvent.HiddenIncomeClick -> onHiddenIncomeClick()
-                is HomeEvent.PayOrGetPlanned -> payOrGetPlanned(event.transaction)
-                is HomeEvent.SkipPlanned -> skipPlanned(event.transaction)
+                HomeEvent.ShowAll -> showAll = true
                 is HomeEvent.SkipAllPlanned -> skipAllPlanned(event.transactions)
                 is HomeEvent.SetPeriod -> setPeriod(event.period)
                 HomeEvent.SelectNextMonth -> onSelectNextMonth()
                 HomeEvent.SelectPreviousMonth -> onSelectPreviousMonth()
-                is HomeEvent.SetUpcomingExpanded -> setUpcomingExpanded(event.expanded)
-                is HomeEvent.SetOverdueExpanded -> setOverdueExpanded(event.expanded)
-                is HomeEvent.SetBuffer -> setBuffer(event.buffer)
-                is HomeEvent.SetCurrency -> setCurrency(event.currency).fixUnit()
-                HomeEvent.SwitchTheme -> switchTheme()
                 is HomeEvent.DismissCustomerJourneyCard -> dismissCustomerJourneyCard(event.card)
-                is HomeEvent.SetExpanded -> setExpanded(event.expanded)
             }
         }
     }
@@ -273,14 +223,16 @@ class HomeViewModel @Inject constructor(
         val hideBalance = shouldHideBalanceAct(Unit)
         val hideIncome = shouldHideIncomeAct(Unit)
 
-        currentTheme = settings.theme
         name = settings.name
+        if (period != timePeriod) showAll = false
         period = timePeriod
+        showBalance = sharedPrefs.getBoolean(SharedPrefs.SHOW_BALANCE_ON_HOME, true)
         this.hideBalance = hideBalance
         this.hideIncome = hideIncome
 
         // This method is used to restore the theme when user imports locally backed up data
         kissosContext.switchTheme(theme = settings.theme)
+        kissosContext.loadColors(sharedPrefs)
 
         Pair(
             settings,
@@ -291,7 +243,7 @@ class HomeViewModel @Inject constructor(
             ).toUTCCloseTimeRange()
         )
     } then ::loadAppBaseData then ::loadIncomeExpenseBalance then
-            ::loadBuffer then ::loadTrnHistory then
+            ::loadTrnHistory then
             ::loadDueTrns thenInvokeAfter ::loadCustomerJourney
 
     private suspend fun loadAppBaseData(
@@ -317,7 +269,7 @@ class HomeViewModel @Inject constructor(
 
     private suspend fun loadIncomeExpenseBalance(
         input: Triple<Settings, ClosedTimeRange, List<Account>>
-    ): Triple<Settings, ClosedTimeRange, BigDecimal> {
+    ): Pair<String, ClosedTimeRange> {
         val (settings, timeRange, accounts) = input
 
         val incomeExpense = calcIncomeExpenseAct(
@@ -328,30 +280,11 @@ class HomeViewModel @Inject constructor(
             )
         )
 
-        val balanceAmount = calcWalletBalanceAct(
+        balance = calcWalletBalanceAct(
             CalcWalletBalanceAct.Input(baseCurrency = settings.baseCurrency)
         )
 
-        balance = balanceAmount
         stats = incomeExpense
-
-        return Triple(settings, timeRange, balanceAmount)
-    }
-
-    private suspend fun loadBuffer(
-        input: Triple<Settings, ClosedTimeRange, BigDecimal>
-    ): Pair<String, ClosedTimeRange> {
-        val (settings, timeRange, balance) = input
-
-        buffer = BufferInfo(
-            amount = settings.bufferAmount,
-            bufferDiff = calcBufferDiffAct(
-                CalcBufferDiffAct.Input(
-                    balance = balance,
-                    buffer = settings.bufferAmount
-                )
-            )
-        )
 
         return settings.baseCurrency to timeRange
     }
@@ -376,27 +309,16 @@ class HomeViewModel @Inject constructor(
     ): Unit = suspend {
         UpcomingAct.Input(baseCurrency = input.first, range = input.second)
     } then upcomingAct then { result ->
-        upcoming = LegacyDueSection(
-            trns = with(transactionMapper) {
-                result.upcomingTrns.map {
-                    it.toEntity().toLegacyDomain()
-                }.toImmutableList()
-            },
-            stats = result.upcoming,
-            expanded = upcoming.expanded
-        )
+        upcoming = with(transactionMapper) {
+            result.upcomingTrns.map { it.toEntity().toLegacyDomain() }.toImmutableList()
+        }
     } then {
         OverdueAct.Input(baseCurrency = input.first, toRange = input.second.to)
     } then overdueAct thenInvokeAfter { result ->
-        overdue = LegacyDueSection(
-            trns = with(transactionMapper) {
-                result.overdueTrns.map {
-                    it.toEntity().toLegacyDomain()
-                }.toImmutableList()
-            },
-            stats = result.overdue,
-            expanded = overdue.expanded
-        )
+        overdue = with(transactionMapper) {
+            result.overdueTrns.map { it.toEntity().toLegacyDomain() }.toImmutableList()
+        }
+        loading = false
     }
 
     private suspend fun loadCustomerJourney(unit: Unit) {
@@ -406,14 +328,6 @@ class HomeViewModel @Inject constructor(
     }
 // -----------------------------------------------------------------
 
-    private fun setUpcomingExpanded(expanded: Boolean) {
-        upcoming = upcoming.copy(expanded = expanded)
-    }
-
-    private fun setOverdueExpanded(expanded: Boolean) {
-        overdue = overdue.copy(expanded = expanded)
-    }
-
     private suspend fun onBalanceClick() {
         val hasTransactions = hasTrnsAct(Unit)
         if (hasTransactions) {
@@ -421,8 +335,7 @@ class HomeViewModel @Inject constructor(
             nav.navigateTo(BalanceScreen)
         } else {
             // doesn't have transactions lead him to adjust balance
-            kissosContext.selectMainTab(MainTab.ACCOUNTS)
-            nav.navigateTo(MainScreen)
+            nav.navigateTo(AccountsScreen)
         }
     }
 
@@ -444,56 +357,6 @@ class HomeViewModel @Inject constructor(
         hideIncome = true
     }
 
-    private fun switchTheme() {
-        viewModelScope.launch {
-            settingsAct.getSettingsWithNextTheme().run {
-                updateSettingsAct(this)
-                kissosContext.switchTheme(this.theme)
-                currentTheme = this.theme
-            }
-        }
-    }
-
-    private fun setBuffer(newBuffer: Double) {
-        viewModelScope.launch {
-            val currentSettings =
-                settingsAct.getSettings().copy(bufferAmount = newBuffer.toBigDecimal())
-            updateSettingsAct(currentSettings)
-            buffer = buffer.copy(amount = currentSettings.bufferAmount)
-        }
-    }
-
-    private suspend fun setCurrency(newCurrency: String) = settingsAct then {
-        it.copy(
-            baseCurrency = newCurrency
-        )
-    } then updateSettingsAct then {
-        // update exchange rates from POV of the new base currency
-        AssetCode.from(newCurrency).onRight {
-            syncExchangeRatesUseCase.sync(it)
-        }
-    } then {
-        reload()
-    }
-
-    private suspend fun payOrGetPlanned(transaction: Transaction) {
-        plannedPaymentsLogic.payOrGetLegacy(
-            transaction = transaction,
-            skipTransaction = false
-        ) {
-            reload()
-        }
-    }
-
-    private suspend fun skipPlanned(transaction: Transaction) {
-        plannedPaymentsLogic.payOrGetLegacy(
-            transaction = transaction,
-            skipTransaction = true
-        ) {
-            reload()
-        }
-    }
-
     private suspend fun skipAllPlanned(transactions: List<Transaction>) {
         plannedPaymentsLogic.payOrGetLegacy(
             transactions = transactions,
@@ -511,7 +374,7 @@ class HomeViewModel @Inject constructor(
 
     private suspend fun onSelectNextMonth() {
         val month = period.month
-        val year = period.year ?: dateNowUTC().year
+        val year = period.year ?: dateNowLocal().year
         val period = month?.incrementMonthPeriod(kissosContext, 1L, year = year)
         if (period != null) {
             setPeriod(period)
@@ -520,7 +383,7 @@ class HomeViewModel @Inject constructor(
 
     private suspend fun onSelectPreviousMonth() {
         val month = period.month
-        val year = period.year ?: dateNowUTC().year
+        val year = period.year ?: dateNowLocal().year
         val period = month?.incrementMonthPeriod(kissosContext, -1L, year = year)
         if (period != null) {
             setPeriod(period)
@@ -529,10 +392,5 @@ class HomeViewModel @Inject constructor(
 
     private suspend fun setPeriod(period: TimePeriod) {
         reload(period)
-    }
-
-    @JvmName("setExpandedMethod")
-    private fun setExpanded(expanded: Boolean) {
-        this.expanded = expanded
     }
 }

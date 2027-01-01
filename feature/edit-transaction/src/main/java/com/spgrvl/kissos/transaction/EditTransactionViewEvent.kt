@@ -14,6 +14,7 @@ import com.spgrvl.kissos.wallet.domain.data.CustomExchangeRateState
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.model.CreateCategoryData
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.ImmutableSet
 import java.time.Instant
 import java.time.LocalDateTime
@@ -22,7 +23,7 @@ import java.util.UUID
 @Immutable
 data class EditTransactionViewState(
     val transactionType: TransactionType,
-    val initialTitle: String?,
+    val title: String?,
     val titleSuggestions: ImmutableSet<String>,
     val currency: String,
     val description: String?,
@@ -39,12 +40,18 @@ data class EditTransactionViewState(
     val backgroundProcessingStarted: Boolean,
     val customExchangeRateState: CustomExchangeRateState,
     val tags: ImmutableList<Tag>,
+    val tagUses: ImmutableMap<TagId, Int>,
     val transactionAssociatedTags: ImmutableList<TagId>,
-    val receiptCaption: ReceiptCaption?,
+    val receiptNote: ReceiptNote?,
     /** E.g. "Bank notification · Eurobank", for an expense added from a bank app's notification. */
     val originCaption: String?,
-    val receiptProgress: ReceiptProgress?,
     val receiptDialog: ReceiptDialog?,
+    /** False until the transaction is loaded: until then, what's shown may be of the one before. */
+    val ready: Boolean,
+    /** All the categories, with the ones used most lately first. */
+    val frequentCategories: ImmutableList<Category>,
+    /** Whether the keypad starts with 1, 2, 3, as on a phone, and not with 7, 8, 9. */
+    val standardKeypad: Boolean,
 )
 
 sealed interface EditTransactionViewEvent {
@@ -70,10 +77,17 @@ sealed interface EditTransactionViewEvent {
     data class SetHasChanges(val hasChangesValue: Boolean) : EditTransactionViewEvent
     data class UpdateExchangeRate(val exRate: Double?) : EditTransactionViewEvent
 
+    /** Tries to get the missing exchange rate from the internet. */
+    data object FindRate : EditTransactionViewEvent
+
     sealed interface ReceiptEvent : EditTransactionViewEvent {
         data class OnScanned(val qrText: String) : ReceiptEvent
         data object OnScannerUnavailable : ReceiptEvent
         data object OnScannerDownloading : ReceiptEvent
+
+        /** The user fills the expense in instead of waiting for the receipt. */
+        data object StopReading : ReceiptEvent
+
         data object DismissDialog : ReceiptEvent
         data class OpenDuplicate(val transaction: TransactionId) : ReceiptEvent
 
@@ -91,6 +105,7 @@ sealed interface EditTransactionViewEvent {
         data class AnswerRememberMerchant(
             val displayName: String?,
             val category: CategoryId?,
+            val account: Account?,
         ) : ReceiptEvent
     }
 
@@ -99,7 +114,6 @@ sealed interface EditTransactionViewEvent {
         data class OnTagSelect(val selectedTag: Tag) : TagEvent
         data class OnTagDeSelect(val selectedTag: Tag) : TagEvent
         data class OnTagDelete(val selectedTag: Tag) : TagEvent
-        data class OnTagSearch(val query: String) : TagEvent
         data class OnTagEdit(val oldTag: Tag, val newTag: Tag) : TagEvent
     }
 }

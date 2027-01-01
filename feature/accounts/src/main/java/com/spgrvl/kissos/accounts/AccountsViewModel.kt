@@ -1,6 +1,5 @@
 package com.spgrvl.kissos.accounts
 
-import com.spgrvl.kissos.ui.CurrencyDisplay
 import android.annotation.SuppressLint
 import android.content.Context
 import androidx.compose.runtime.Composable
@@ -8,6 +7,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
 import com.spgrvl.kissos.base.legacy.SharedPrefs
@@ -19,10 +19,13 @@ import com.spgrvl.kissos.data.repository.AccountRepository
 import com.spgrvl.kissos.domain.features.Features
 import com.spgrvl.kissos.legacy.KissosWalletCtx
 import com.spgrvl.kissos.legacy.data.model.AccountData
+import com.spgrvl.kissos.legacy.data.model.TimePeriod
 import com.spgrvl.kissos.legacy.data.model.toCloseTimeRange
+import com.spgrvl.kissos.legacy.domain.deprecated.logic.AccountCreator
 import com.spgrvl.kissos.legacy.utils.format
 import com.spgrvl.kissos.legacy.utils.ioThread
 import com.spgrvl.kissos.ui.ComposeViewModel
+import com.spgrvl.kissos.ui.CurrencyDisplay
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.domain.action.settings.BaseCurrencyAct
 import com.spgrvl.kissos.wallet.domain.action.viewmodel.account.AccountDataAct
@@ -48,6 +51,7 @@ class AccountsViewModel @Inject constructor(
     private val baseCurrencyAct: BaseCurrencyAct,
     private val accountDataAct: AccountDataAct,
     private val accountRepository: AccountRepository,
+    private val accountCreator: AccountCreator,
     private val dataObserver: DataObserver,
     private val features: Features,
     private val timeProvider: TimeProvider,
@@ -85,6 +89,7 @@ class AccountsViewModel @Inject constructor(
 
         return AccountsState(
             baseCurrency = getBaseCurrency(),
+            period = remember { TimePeriod.currentMonth(startDayOfMonth = kissosContext.startDayOfMonth) },
             accountsData = getAccountsData(),
             totalBalanceWithExcluded = getTotalBalanceWithExcluded(),
             totalBalanceWithExcludedText = getTotalBalanceWithExcludedText(),
@@ -144,6 +149,7 @@ class AccountsViewModel @Inject constructor(
     override fun onEvent(event: AccountsEvent) {
         viewModelScope.launch(Dispatchers.Default) {
             when (event) {
+                is AccountsEvent.OnCreateAccount -> accountCreator.createAccount(event.data, ::startInternally)
                 is AccountsEvent.OnReorder -> reorder(event.reorderedList)
                 is AccountsEvent.OnReorderModalVisible -> reorderModalVisible(event.reorderVisible)
             }
@@ -167,7 +173,7 @@ class AccountsViewModel @Inject constructor(
     }
 
     private suspend fun startInternally() {
-        val period = com.spgrvl.kissos.legacy.data.model.TimePeriod.currentMonth(
+        val period = TimePeriod.currentMonth(
             startDayOfMonth = kissosContext.startDayOfMonth
         ) // this must be monthly
         val range = period.toRange(kissosContext.startDayOfMonth, timeConverter, timeProvider)

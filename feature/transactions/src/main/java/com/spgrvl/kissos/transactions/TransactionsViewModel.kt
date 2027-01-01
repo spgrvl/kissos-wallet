@@ -3,6 +3,7 @@ package com.spgrvl.kissos.transactions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.viewModelScope
@@ -31,13 +32,15 @@ import com.spgrvl.kissos.design.l0_system.RedLight
 import com.spgrvl.kissos.domain.features.Features
 import com.spgrvl.kissos.frp.then
 import com.spgrvl.kissos.legacy.KissosWalletCtx
+import com.spgrvl.kissos.legacy.data.model.FromToTimeRange
 import com.spgrvl.kissos.legacy.data.model.TimePeriod
 import com.spgrvl.kissos.legacy.data.model.toCloseTimeRange
+import com.spgrvl.kissos.legacy.datamodel.Account as LegacyAccount
 import com.spgrvl.kissos.legacy.datamodel.temp.toImmutableLegacyTags
 import com.spgrvl.kissos.legacy.datamodel.temp.toLegacyDomain
 import com.spgrvl.kissos.legacy.domain.deprecated.logic.AccountCreator
 import com.spgrvl.kissos.legacy.utils.computationThread
-import com.spgrvl.kissos.legacy.utils.dateNowUTC
+import com.spgrvl.kissos.legacy.utils.dateNowLocal
 import com.spgrvl.kissos.legacy.utils.ioThread
 import com.spgrvl.kissos.legacy.utils.isNotNullOrBlank
 import com.spgrvl.kissos.legacy.utils.selectEndTextFieldValue
@@ -53,6 +56,7 @@ import com.spgrvl.kissos.wallet.domain.action.exchange.ExchangeAct
 import com.spgrvl.kissos.wallet.domain.action.settings.BaseCurrencyAct
 import com.spgrvl.kissos.wallet.domain.action.transaction.LegacyCalcTrnsIncomeExpenseAct
 import com.spgrvl.kissos.wallet.domain.action.transaction.LegacyTrnsWithDateDivsAct
+import com.spgrvl.kissos.wallet.domain.action.transaction.TrnsWithRangeAndAccFiltersAct
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.CategoryCreator
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.PlannedPaymentsLogic
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.WalletAccountLogic
@@ -66,7 +70,6 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
-import com.spgrvl.kissos.legacy.datamodel.Account as LegacyAccount
 
 @Stable
 @HiltViewModel
@@ -89,6 +92,7 @@ class TransactionsViewModel @Inject constructor(
     private val calcAccBalanceAct: CalcAccBalanceAct,
     private val calcAccIncomeExpenseAct: CalcAccIncomeExpenseAct,
     private val calcTrnsIncomeExpenseAct: LegacyCalcTrnsIncomeExpenseAct,
+    private val trnsWithRangeAndAccFiltersAct: TrnsWithRangeAndAccFiltersAct,
     private val exchangeAct: ExchangeAct,
     private val transactionRepository: TransactionRepository,
     private val plannedPaymentRuleWriter: WritePlannedPaymentRuleDao,
@@ -108,6 +112,7 @@ class TransactionsViewModel @Inject constructor(
     private val balanceBaseCurrency = mutableStateOf<Double?>(null)
     private val income = mutableDoubleStateOf(0.0)
     private val expenses = mutableDoubleStateOf(0.0)
+    private val totalExpenses = mutableStateOf<Double?>(null)
 
     // Upcoming
     private val upcoming = mutableStateOf<ImmutableList<Transaction>>(persistentListOf())
@@ -131,6 +136,7 @@ class TransactionsViewModel @Inject constructor(
     private val treatTransfersAsIncomeExpense = mutableStateOf(false)
     private val accountNameConfirmation = mutableStateOf(selectEndTextFieldValue(""))
     private val enableDeletionButton = mutableStateOf(false)
+    private val transactionCount = mutableIntStateOf(0)
     private val skipAllModalVisible = mutableStateOf(false)
     private val deleteModal1Visible = mutableStateOf(false)
     private val choosePeriodModal = mutableStateOf<ChoosePeriodModalData?>(null)
@@ -149,6 +155,7 @@ class TransactionsViewModel @Inject constructor(
             balanceBaseCurrency = getBalanceBaseCurrency(),
             income = getIncome(),
             expenses = getExpenses(),
+            totalExpenses = totalExpenses.value,
             initWithTransactions = getInitWithTransactions(),
             treatTransfersAsIncomeExpense = getTreatTransfersAsIncomeExpense(),
             history = getHistory(),
@@ -161,6 +168,7 @@ class TransactionsViewModel @Inject constructor(
             overdueIncome = getOverdueIncome(),
             overdueExpenses = getOverdueExpenses(),
             enableDeletionButton = getEnableDeletionButton(),
+            transactionCount = transactionCount.intValue,
             skipAllModalVisible = getSkipAllModalVisible(),
             deleteModal1Visible = getDeleteModal1Visible(),
             choosePeriodModal = getChoosePeriodModal(),
@@ -454,6 +462,8 @@ class TransactionsViewModel @Inject constructor(
             categoryLogic.calculateCategoryExpenses(initialCategory, range, accountFilterSet)
         }
 
+        totalExpenses.value = totalExpenses(range, accountFilterSet)
+
         history.value = ioThread {
             categoryLogic.historyByCategoryAccountWithDateDividers(
                 initialCategory,
@@ -490,6 +500,23 @@ class TransactionsViewModel @Inject constructor(
             ioThread {
                 categoryLogic.overdueByCategoryLegacy(initialCategory, range).toImmutableList()
             }
+    }
+
+    private suspend fun totalExpenses(range: FromToTimeRange, accountFilterSet: Set<UUID>): Double {
+        val accounts = accounts.value.filter { accountFilterSet.isEmpty() || it.id in accountFilterSet }
+        val transactions = trnsWithRangeAndAccFiltersAct(
+            TrnsWithRangeAndAccFiltersAct.Input(
+                range = range,
+                accountIdFilterSet = accounts.map { it.id }.toSet()
+            )
+        )
+        return calcTrnsIncomeExpenseAct(
+            LegacyCalcTrnsIncomeExpenseAct.Input(
+                transactions = transactions,
+                baseCurrency = baseCurrency.value,
+                accounts = accounts
+            )
+        ).expense.toDouble()
     }
 
     private suspend fun initForCategoryWithTransactions(
@@ -598,6 +625,8 @@ class TransactionsViewModel @Inject constructor(
             categoryLogic.calculateUnspecifiedExpenses(range)
         }
 
+        totalExpenses.value = totalExpenses(range, emptySet())
+
         history.value = ioThread {
             categoryLogic.historyUnspecified(range).toImmutableList()
         }
@@ -625,6 +654,37 @@ class TransactionsViewModel @Inject constructor(
         }
 
         overdue.value = ioThread { categoryLogic.overdueUnspecifiedLegacy(range).toImmutableList() }
+    }
+
+    /** The ones without a category among the [transactions] of a report. */
+    private suspend fun initForUnspecifiedWithTransactions(transactions: List<Transaction>) {
+        initWithTransactions.value = true
+        val unspecified = transactions.filter {
+            it.categoryId == null && it.type != TransactionType.TRANSFER
+        }
+        val incomeExpense = calcTrnsIncomeExpenseAct(
+            LegacyCalcTrnsIncomeExpenseAct.Input(
+                transactions = unspecified,
+                accounts = accounts.value,
+                baseCurrency = baseCurrency.value
+            )
+        )
+        income.doubleValue = incomeExpense.income.toDouble()
+        expenses.doubleValue = incomeExpense.expense.toDouble()
+        balance.doubleValue = income.doubleValue - expenses.doubleValue
+        history.value = trnsWithDateDivsAct(
+            LegacyTrnsWithDateDivsAct.Input(
+                baseCurrency = baseCurrency.value,
+                transactions = unspecified
+            )
+        ).toImmutableList()
+        val waiting = unspecified.filter { it.dateTime == null }
+        val today = timeProvider.localDateNow()
+        val (late, next) = waiting.partition {
+            with(timeConverter) { it.dueDate?.toLocalDate()?.isBefore(today) == true }
+        }
+        overdue.value = late.toImmutableList()
+        upcoming.value = next.toImmutableList()
     }
 
     private suspend fun initForAccountTransfersCategory(
@@ -660,6 +720,8 @@ class TransactionsViewModel @Inject constructor(
         income.doubleValue = historyIncomeExpense.transferIncome.toDouble()
         expenses.doubleValue = historyIncomeExpense.transferExpense.toDouble()
         balance.doubleValue = income.doubleValue - expenses.doubleValue
+        overdue.value = persistentListOf()
+        upcoming.value = persistentListOf()
         history.value = trnsWithDateDivsAct(
             LegacyTrnsWithDateDivsAct.Input(
                 baseCurrency = baseCurrency.value,
@@ -671,6 +733,7 @@ class TransactionsViewModel @Inject constructor(
     private fun reset() {
         account.value = null
         category.value = null
+        totalExpenses.value = null
     }
 
     private fun setUpcomingExpanded(expanded: Boolean) {
@@ -698,7 +761,7 @@ class TransactionsViewModel @Inject constructor(
 
     private fun nextMonth(screen: TransactionsScreen) {
         val month = period.value.month
-        val year = period.value.year ?: dateNowUTC().year
+        val year = period.value.year ?: dateNowLocal().year
         if (month != null) {
             start(
                 screen = screen,
@@ -710,7 +773,7 @@ class TransactionsViewModel @Inject constructor(
 
     private fun previousMonth(screen: TransactionsScreen) {
         val month = period.value.month
-        val year = period.value.year ?: dateNowUTC().year
+        val year = period.value.year ?: dateNowLocal().year
         if (month != null) {
             start(
                 screen = screen,
@@ -746,6 +809,8 @@ class TransactionsViewModel @Inject constructor(
 
     private suspend fun deleteCategory(categoryId: UUID) {
         ioThread {
+            transactionRepository.removeCategory(CategoryId(categoryId))
+            plannedPaymentRuleWriter.removeCategory(categoryId)
             categoryRepository.deleteById(CategoryId(categoryId))
 
             nav.back()
@@ -753,7 +818,15 @@ class TransactionsViewModel @Inject constructor(
     }
 
     private fun setDeleteModal1Visible(delete: Boolean) {
-        deleteModal1Visible.value = delete
+        val accountId = account.value?.id?.let(::AccountId)
+        if (!delete || accountId == null) {
+            deleteModal1Visible.value = delete
+            return
+        }
+        viewModelScope.launch {
+            transactionCount.intValue = transactionRepository.countByAccount(accountId)
+            deleteModal1Visible.value = true
+        }
     }
 
     private fun setChoosePeriodModalData(data: ChoosePeriodModalData?) {
@@ -868,6 +941,11 @@ class TransactionsViewModel @Inject constructor(
                         screen.accountIdFilterList,
                         screen.transactions
                     )
+                }
+
+                // The transfers of a report come with a category of their own
+                screen.isUncategorised && screen.transactions.isNotEmpty() -> {
+                    initForUnspecifiedWithTransactions(screen.transactions)
                 }
 
                 screen.unspecifiedCategory == true && screen.transactions.isNotEmpty() -> {

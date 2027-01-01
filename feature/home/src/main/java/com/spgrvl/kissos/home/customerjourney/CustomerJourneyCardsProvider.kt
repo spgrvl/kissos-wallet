@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import com.spgrvl.kissos.base.legacy.SharedPrefs
 import com.spgrvl.kissos.base.legacy.stringRes
 import com.spgrvl.kissos.base.model.TransactionType
+import com.spgrvl.kissos.base.time.TimeConverter
 import com.spgrvl.kissos.base.time.TimeProvider
 import com.spgrvl.kissos.data.db.dao.read.PlannedPaymentRuleDao
 import com.spgrvl.kissos.data.db.dao.write.BankNotificationDao
@@ -12,19 +13,15 @@ import com.spgrvl.kissos.data.db.entity.DetectedPaymentStatus
 import com.spgrvl.kissos.data.repository.TransactionRepository
 import com.spgrvl.kissos.domain.banknotification.BankNotificationPrefs
 import com.spgrvl.kissos.domain.banknotification.SupportedBankApps
-import com.spgrvl.kissos.design.l0_system.Gradient
-import com.spgrvl.kissos.design.l0_system.Green
-import com.spgrvl.kissos.design.l0_system.GreenLight
-import com.spgrvl.kissos.design.l0_system.Kissos
-import com.spgrvl.kissos.design.l0_system.Orange
-import com.spgrvl.kissos.design.l0_system.Purple
-import com.spgrvl.kissos.design.l0_system.Red
+import com.spgrvl.kissos.domain.category.UncategorisedExpenses
 import com.spgrvl.kissos.legacy.KissosWalletCtx
-import com.spgrvl.kissos.legacy.data.model.MainTab
+import com.spgrvl.kissos.legacy.data.model.TimePeriod
+import com.spgrvl.kissos.navigation.AccountsScreen
 import com.spgrvl.kissos.navigation.BankNotificationsScreen
 import com.spgrvl.kissos.navigation.DetectedPaymentsScreen
 import com.spgrvl.kissos.navigation.EditPlannedScreen
 import com.spgrvl.kissos.navigation.PieChartStatisticScreen
+import com.spgrvl.kissos.navigation.UncategorisedExpensesScreen
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.widget.transaction.AddTransactionWidgetCompact
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -40,6 +37,8 @@ class CustomerJourneyCardsProvider @Inject constructor(
   private val timeProvider: TimeProvider,
   private val bankNotificationDao: BankNotificationDao,
   private val bankNotificationPrefs: BankNotificationPrefs,
+  private val uncategorisedExpenses: UncategorisedExpenses,
+  private val timeConverter: TimeConverter,
   @ApplicationContext
   private val context: Context,
 ) {
@@ -65,6 +64,7 @@ class CustomerJourneyCardsProvider @Inject constructor(
     return listOfNotNull(detectedPaymentsCard(waitingPayments)) +
       adjustBalance +
       listOfNotNull(bankNotificationsSetupCard()?.takeUnless(::isCardDismissed)) +
+      listOfNotNull(uncategorisedCard()?.takeUnless(::isCardDismissed)) +
       others
   }
 
@@ -82,12 +82,30 @@ class CustomerJourneyCardsProvider @Inject constructor(
       description = stringRes(R.string.bank_notifications_setup_description, apps.joinToString(", ")),
       cta = stringRes(R.string.bank_notifications_setup),
       ctaIcon = R.drawable.ic_custom_bank_s,
-      background = Gradient.solid(Purple),
       hasDismiss = true,
       onAction = { navigation, _, _ ->
         navigation.navigateTo(BankNotificationsScreen)
       }
     ).takeIf { apps.isNotEmpty() }
+  }
+
+  /** Suggests putting this month's expenses in categories, once there are a few. Dismissing it is for the month. */
+  private suspend fun uncategorisedCard(): CustomerJourneyCardModel? {
+    val startDay = kissosContext.startDayOfMonth
+    val month = TimePeriod.currentMonth(startDay).toRange(startDay, timeConverter, timeProvider)
+    val expenses = uncategorisedExpenses.find(month.from(), month.to())
+    return CustomerJourneyCardModel(
+      id = "uncategorised_expenses_${month.from().epochSecond}",
+      condition = { _, _, _, _ -> true },
+      title = stringRes(R.string.uncategorised_card_title, expenses.size.toString()),
+      description = stringRes(R.string.uncategorised_card_description),
+      cta = stringRes(R.string.set_categories),
+      ctaIcon = R.drawable.ic_custom_category_s,
+      hasDismiss = true,
+      onAction = { navigation, _, _ ->
+        navigation.navigateTo(UncategorisedExpensesScreen())
+      }
+    ).takeIf { expenses.size >= UNCATEGORISED_FROM }
   }
 
   private fun appLabel(packageName: String): String = try {
@@ -110,6 +128,9 @@ class CustomerJourneyCardsProvider @Inject constructor(
   }
 
   companion object {
+    /** Fewer than this aren't worth a card. */
+    private const val UNCATEGORISED_FROM = 5
+
     /** Payments from bank notifications waiting for the user; it goes away once there are none. */
     private fun detectedPaymentsCard(waiting: Long): CustomerJourneyCardModel? = waiting.takeIf { it > 0 }?.let {
       CustomerJourneyCardModel(
@@ -119,7 +140,6 @@ class CustomerJourneyCardsProvider @Inject constructor(
         description = stringRes(R.string.detected_payments_waiting, it.toString()),
         cta = stringRes(R.string.detected_payments_review),
         ctaIcon = R.drawable.ic_notification_m,
-        background = Gradient.solid(Kissos),
         hasDismiss = false,
         onAction = { navigation, _, _ ->
           navigation.navigateTo(DetectedPaymentsScreen)
@@ -146,10 +166,9 @@ class CustomerJourneyCardsProvider @Inject constructor(
       description = stringRes(R.string.adjust_initial_balance_description),
       cta = stringRes(R.string.to_accounts),
       ctaIcon = R.drawable.ic_custom_account_s,
-      background = Gradient.solid(Kissos),
       hasDismiss = false,
-      onAction = { _, kissosContext, _ ->
-        kissosContext.selectMainTab(MainTab.ACCOUNTS)
+      onAction = { navigation, _, _ ->
+        navigation.navigateTo(AccountsScreen)
       }
     )
 
@@ -162,14 +181,12 @@ class CustomerJourneyCardsProvider @Inject constructor(
       description = stringRes(R.string.create_first_planned_payment_description),
       cta = stringRes(R.string.add_planned_payment),
       ctaIcon = R.drawable.ic_planned_payments,
-      background = Gradient.solid(Orange),
       hasDismiss = true,
       onAction = { navigation, _, _ ->
         navigation.navigateTo(
           EditPlannedScreen(
             type = TransactionType.EXPENSE,
-            plannedPaymentRuleId = null,
-            typeChosen = false
+            plannedPaymentRuleId = null
           )
         )
       }
@@ -184,7 +201,6 @@ class CustomerJourneyCardsProvider @Inject constructor(
       description = stringRes(R.string.widget_description),
       cta = stringRes(R.string.add_widget),
       ctaIcon = R.drawable.ic_custom_atom_s,
-      background = Gradient.solid(GreenLight),
       hasDismiss = true,
       onAction = { _, _, kissosActivity ->
         kissosActivity.pinWidget(AddTransactionWidgetCompact::class.java)
@@ -200,7 +216,6 @@ class CustomerJourneyCardsProvider @Inject constructor(
       description = stringRes(R.string.you_can_see_a_piechart),
       cta = stringRes(R.string.expenses_piechart),
       ctaIcon = R.drawable.ic_custom_bills_s,
-      background = Gradient.solid(Red),
       hasDismiss = true,
       onAction = { navigation, _, _ ->
         navigation.navigateTo(PieChartStatisticScreen(type = TransactionType.EXPENSE))
@@ -216,7 +231,6 @@ class CustomerJourneyCardsProvider @Inject constructor(
       description = stringRes(R.string.review_kissos_description),
       cta = stringRes(R.string.rate_us_on_google_play),
       ctaIcon = R.drawable.ic_custom_star_s,
-      background = Gradient.solid(Green),
       hasDismiss = true,
       onAction = { _, _, kissosActivity ->
         kissosActivity.reviewKissosWallet(dismissReviewCard = true)

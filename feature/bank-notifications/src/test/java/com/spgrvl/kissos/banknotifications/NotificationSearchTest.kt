@@ -1,5 +1,7 @@
 package com.spgrvl.kissos.banknotifications
 
+import com.spgrvl.kissos.legacy.utils.forSearch
+import com.spgrvl.kissos.legacy.utils.matchesSearch
 import io.kotest.matchers.shouldBe
 import org.junit.Test
 

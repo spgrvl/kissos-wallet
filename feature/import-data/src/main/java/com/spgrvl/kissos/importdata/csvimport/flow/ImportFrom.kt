@@ -1,163 +1,94 @@
 package com.spgrvl.kissos.importdata.csvimport.flow
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.legacy.domain.deprecated.logic.csv.model.ImportType
-import com.spgrvl.kissos.navigation.CSVScreen
-import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.ui.R
-import com.spgrvl.kissos.wallet.ui.theme.components.GradientCutBottom
-import com.spgrvl.kissos.wallet.ui.theme.components.KissosIcon
-import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
+import com.spgrvl.kissos.wallet.ui.theme.components.MenuPage
+import com.spgrvl.kissos.wallet.ui.theme.components.MenuRow
+import com.spgrvl.kissos.wallet.ui.theme.components.MenuSection
+import com.spgrvl.kissos.wallet.ui.theme.components.PageText
+import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
 
-@ExperimentalFoundationApi
+/** Which file the data comes from: a Kissos backup, any CSV, or one of the apps it knows. */
 @Composable
-fun BoxWithConstraintsScope.ImportFrom(
-    launchedFromOnboarding: Boolean,
-
-    onImportFrom: (ImportType) -> Unit = {},
-) {
-    val importTypes = ImportType.values()
-
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding()
-    ) {
-        stickyHeader {
-            val nav = navigation()
-            // The toolbar includes a 16.dp bottom padding
-            KissosToolbar(onBack = { nav.onBackPressed() })
-        }
-
+internal fun ImportFrom(onOpenCsv: () -> Unit, onImportFrom: (ImportType) -> Unit) {
+    MenuPage(title = stringResource(R.string.import_title), modifier = Modifier.testTag("import_from")) {
+        item { PageText(stringResource(R.string.import_where_from)) }
         item {
-            Spacer(Modifier.height(8.dp))
-            val nav = navigation()
-            Button(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(64.dp)
-                    .padding(horizontal = 16.dp),
-                onClick = {
-                    nav.navigateTo(CSVScreen(launchedFromOnboarding))
-                }
-            ) {
-                Text(
-                    text = stringResource(id = R.string.manual_csv_import),
-                    style = UI.typo.b2.style(
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
+            ImportRow(
+                logo = ImportType.KISSOS.logo(),
+                title = stringResource(R.string.import_kissos_backup),
+                description = stringResource(R.string.import_kissos_backup_description),
+                onClick = { onImportFrom(ImportType.KISSOS) },
+            )
+        }
+        item {
+            MenuRow(
+                icon = R.drawable.ic_export_csv,
+                title = stringResource(R.string.import_csv),
+                description = stringResource(R.string.import_csv_description),
+                onClick = onOpenCsv,
+            )
+        }
+        item { MenuSection(stringResource(R.string.import_other_app)) }
+        items(ImportType.entries - ImportType.KISSOS) { type ->
+            ImportRow(logo = type.logo(), title = type.listName(), description = null) { onImportFrom(type) }
+        }
+    }
+}
+
+/** Like the other rows of a menu, with the app's own logo. */
+@Composable
+private fun ImportRow(@DrawableRes logo: Int, title: String, description: String?, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)) {
+        Row(
+            modifier = Modifier.heightIn(min = 66.dp).padding(horizontal = 24.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Image(modifier = Modifier.size(40.dp), painter = painterResource(logo), contentDescription = null)
+            Column(Modifier.weight(1f)) {
+                Text(text = title, style = UI.typo.nB2.style(fontWeight = FontWeight.Bold))
+                if (description != null) {
+                    Text(
+                        text = description,
+                        style = UI.typo.nC.style(color = secondaryTextColor, fontWeight = FontWeight.Normal)
                     )
-                )
+                }
             }
-            Spacer(Modifier.height(16.dp))
-        }
-
-        item {
-            Spacer(Modifier.height(8.dp))
-
-            Text(
-                modifier = Modifier.padding(start = 32.dp),
-                text = stringResource(R.string.import_from),
-                style = UI.typo.h2.style(
-                    fontWeight = FontWeight.Black
-                )
-            )
-
-            Spacer(Modifier.height(24.dp))
-        }
-
-        items(importTypes) {
-            ImportOption(
-                importType = it,
-                onImportFrom = onImportFrom
+            Icon(
+                painter = painterResource(R.drawable.ic_arrow_right),
+                contentDescription = null,
+                tint = secondaryTextColor,
             )
         }
-
-        item {
-            // last spacer
-            Spacer(Modifier.height(96.dp))
-        }
-    }
-
-    GradientCutBottom(
-        height = 96.dp
-    )
-}
-
-@Composable
-private fun ImportOption(
-    importType: ImportType,
-    onImportFrom: (ImportType) -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .clip(UI.shapes.r3)
-            .background(UI.colors.medium, UI.shapes.r3)
-            .clickable {
-                onImportFrom(importType)
-            }
-            .padding(vertical = 24.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Spacer(Modifier.width(20.dp))
-
-        KissosIcon(
-            modifier = Modifier.size(32.dp),
-            icon = importType.logo(),
-            tint = Color.Unspecified
-        )
-
-        Text(
-            modifier = Modifier.padding(start = 16.dp, end = 32.dp),
-            text = importType.listName(),
-            style = UI.typo.b2.style(
-                fontWeight = FontWeight.Bold,
-                color = UI.colors.pureInverse
-            )
-        )
-    }
-
-    Spacer(Modifier.height(8.dp))
-}
-
-@ExperimentalFoundationApi
-@Preview
-@Composable
-private fun Preview() {
-    com.spgrvl.kissos.legacy.KissosWalletPreview {
-        ImportFrom(
-            launchedFromOnboarding = false,
-        )
+        HorizontalDivider(modifier = Modifier.padding(horizontal = 24.dp), color = UI.colors.medium)
     }
 }

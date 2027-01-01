@@ -1,10 +1,8 @@
 package com.spgrvl.kissos.exchangerates
 
-import com.spgrvl.kissos.exchangerates.data.RateUi
-
 sealed interface RatesEvent {
-    data class Search(val query: String) : RatesEvent
-    data class RemoveOverride(val rate: RateUi) : RatesEvent
-    data class UpdateRate(val rate: RateUi, val newRate: Double) : RatesEvent
-    data class AddRate(val rate: RateUi) : RatesEvent
+    /** Sets what one of [currency] is in the main currency. It stays until it's changed. */
+    data class SetRate(val currency: String, val value: Double) : RatesEvent
+
+    data class UseAutomatic(val currency: String) : RatesEvent
 }

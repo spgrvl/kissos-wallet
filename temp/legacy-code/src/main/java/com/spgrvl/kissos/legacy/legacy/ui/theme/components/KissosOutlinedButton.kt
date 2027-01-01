@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
@@ -18,15 +17,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.design.utils.thenIf
-import com.spgrvl.kissos.legacy.KissosWalletComponentPreview
-import com.spgrvl.kissos.ui.R
-import com.spgrvl.kissos.wallet.ui.theme.Green
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
@@ -75,7 +70,7 @@ fun KissosOutlinedButton(
         val textStyle = UI.typo.b2.style(
             fontWeight = FontWeight.Bold,
             color = textColor,
-        )
+        ).copy(fontFeatureSettings = EvenDigits)
         if (singleLine) {
             SingleLineText(
                 modifier = Modifier
@@ -93,79 +88,5 @@ fun KissosOutlinedButton(
         }
 
         Spacer(Modifier.width(24.dp))
-    }
-}
-
-@Composable
-fun KissosOutlinedButtonFillMaxWidth(
-    modifier: Modifier = Modifier,
-    text: String,
-    @DrawableRes iconStart: Int?,
-    solidBackground: Boolean = false,
-    iconTint: Color = UI.colors.pureInverse,
-    borderColor: Color = UI.colors.medium,
-    textColor: Color = UI.colors.pureInverse,
-    padding: Dp = 16.dp,
-    onClick: () -> Unit,
-) {
-    val pure = UI.colors.pure
-    val rFull = UI.shapes.rFull
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(UI.shapes.rFull)
-            .clickable(
-                onClick = onClick,
-            )
-            .border(2.dp, borderColor, UI.shapes.rFull)
-            .thenIf(solidBackground) {
-                background(pure, rFull)
-            },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (iconStart != null) {
-            Spacer(Modifier.width(12.dp))
-
-            KissosIcon(
-                icon = iconStart,
-                tint = iconTint,
-            )
-        }
-
-        Spacer(Modifier.weight(1f))
-
-        Text(
-            modifier = Modifier.padding(vertical = padding),
-            text = text,
-            style = UI.typo.b2.style(
-                fontWeight = FontWeight.Bold,
-                color = textColor,
-            ),
-        )
-
-        Spacer(Modifier.weight(1f))
-
-        if (iconStart != null) {
-            Spacer(Modifier.width(12.dp))
-
-            KissosIcon(
-                icon = iconStart,
-                tint = Color.Transparent,
-            )
-        }
-    }
-}
-
-@Preview
-@Composable
-private fun Preview_FillMaxWidth() {
-    KissosWalletComponentPreview {
-        KissosOutlinedButtonFillMaxWidth(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            text = "Import backup file",
-            iconStart = R.drawable.ic_export_csv,
-            textColor = Green,
-            iconTint = Green,
-        ) {}
     }
 }

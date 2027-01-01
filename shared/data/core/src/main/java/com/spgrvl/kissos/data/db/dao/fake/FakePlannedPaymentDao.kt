@@ -45,6 +45,10 @@ class FakePlannedPaymentDao : PlannedPaymentRuleDao, WritePlannedPaymentRuleDao 
         items.removeIf { it.accountId == accountId }
     }
 
+    override suspend fun removeCategory(categoryId: UUID) {
+        items.replaceAll { if (it.categoryId == categoryId) it.copy(categoryId = null) else it }
+    }
+
     override suspend fun deleteById(id: UUID) {
         items.removeIf { it.id == id }
     }

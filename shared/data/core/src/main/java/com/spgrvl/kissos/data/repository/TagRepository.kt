@@ -131,6 +131,11 @@ class TagRepository @Inject constructor(
         }
     }
 
+    /** How many transactions have each tag; those that no transaction has are left out. */
+    suspend fun countUses(): Map<TagId, Int> = withContext(dispatchersProvider.io) {
+        tagAssociationDao.countUses().mapKeys { TagId(it.key) }
+    }
+
     suspend fun associateTagToEntity(associationId: AssociationId, tagId: TagId) {
         withContext(dispatchersProvider.io) {
             writeTagAssociationDao.save(

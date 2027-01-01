@@ -18,6 +18,9 @@ class KissosAndroidApp : Application(), Configuration.Provider {
     @Inject
     lateinit var workerFactory: HiltWorkerFactory
 
+    @Inject
+    lateinit var widgetUpdater: WidgetUpdater
+
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
             .setWorkerFactory(workerFactory)
@@ -33,5 +36,6 @@ class KissosAndroidApp : Application(), Configuration.Provider {
 
         // A new install starts in the phone's language; onboarding's first step sets the app's
         AppLanguage.restore(this)
+        widgetUpdater.start()
     }
 }

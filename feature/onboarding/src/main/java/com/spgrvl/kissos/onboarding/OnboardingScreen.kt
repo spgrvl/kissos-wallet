@@ -42,9 +42,10 @@ private fun BoxWithConstraintsScope.UI(
         )
 
         OnboardingState.CURRENCY -> OnboardingSetCurrency(
-            preselectedCurrency = uiState.currency,
+            selected = uiState.currency,
+            onSelect = { onEvent(OnboardingEvent.SelectCurrency(it)) },
             onRestoreBackup = { onEvent(OnboardingEvent.RestoreBackup) },
-            onSetCurrency = { onEvent(OnboardingEvent.SetBaseCurrency(it)) }
+            onNext = { onEvent(OnboardingEvent.CurrencyNext) }
         )
 
         OnboardingState.ACCOUNTS -> OnboardingAccounts(

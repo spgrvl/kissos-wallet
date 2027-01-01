@@ -10,7 +10,10 @@ sealed interface OnboardingEvent {
     /** Leaves the welcome screen, which also accepts the terms. */
     data class WelcomeNext(val language: AppLanguage) : OnboardingEvent
     data object RestoreBackup : OnboardingEvent
-    data class SetBaseCurrency(val baseCurrency: KissosCurrency) : OnboardingEvent
+
+    /** Saved right away, so it also counts for data the user brings from elsewhere. */
+    data class SelectCurrency(val currency: KissosCurrency) : OnboardingEvent
+    data object CurrencyNext : OnboardingEvent
     data class ToggleAccount(val index: Int) : OnboardingEvent
     data class SetAccountBalance(val index: Int, val balance: Double) : OnboardingEvent
     data class AddAccount(val data: CreateAccountData) : OnboardingEvent

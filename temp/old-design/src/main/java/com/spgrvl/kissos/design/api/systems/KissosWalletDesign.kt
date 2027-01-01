@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.sp
 import com.spgrvl.kissos.base.legacy.Theme
 import com.spgrvl.kissos.design.api.KissosDesign
 import com.spgrvl.kissos.design.l0_system.*
+import com.spgrvl.kissos.design.system.colors.Accent
 import com.spgrvl.kissos.ui.R
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
@@ -113,7 +114,7 @@ abstract class KissosWalletDesign : KissosDesign {
     }
 
     @Deprecated("Old design system. Use `:ivy-design` and Material3")
-    override fun colors(theme: Theme, isDarkModeEnabled: Boolean): KissosColors {
+    override fun colors(theme: Theme, isDarkModeEnabled: Boolean, accent: Accent): KissosColors {
         return when (theme) {
             Theme.LIGHT -> object : KissosColors {
                 override val pure = White
@@ -122,7 +123,9 @@ abstract class KissosWalletDesign : KissosDesign {
                 override val medium = MediumWhite
                 override val mediumInverse = MediumBlack
 
-                override val primary = Purple
+                override val primary = accent.text
+                override val primaryFill = accent.fill
+                override val onPrimary = accent.onFill
                 override val primary1 = KissosDark
 
                 override val green = Green
@@ -145,7 +148,9 @@ abstract class KissosWalletDesign : KissosDesign {
                 override val medium = MediumBlack
                 override val mediumInverse = MediumWhite
 
-                override val primary = Purple
+                override val primary = accent.text
+                override val primaryFill = accent.fill
+                override val onPrimary = accent.onFill
                 override val primary1 = KissosLight
 
                 override val green = Green
@@ -168,7 +173,9 @@ abstract class KissosWalletDesign : KissosDesign {
                 override val medium = MediumBlack
                 override val mediumInverse = MediumWhite
 
-                override val primary = Purple
+                override val primary = accent.text
+                override val primaryFill = accent.fill
+                override val onPrimary = accent.onFill
                 override val primary1 = KissosLight
 
                 override val green = Green
@@ -185,12 +192,9 @@ abstract class KissosWalletDesign : KissosDesign {
             }
 
             Theme.AUTO -> if (isDarkModeEnabled) {
-                colors(Theme.DARK, true)
+                colors(Theme.DARK, true, accent)
             } else {
-                colors(
-                    Theme.LIGHT,
-                    false
-                )
+                colors(Theme.LIGHT, false, accent)
             }
         }
     }

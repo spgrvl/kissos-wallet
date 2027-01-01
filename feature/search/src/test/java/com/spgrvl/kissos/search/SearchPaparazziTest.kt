@@ -13,9 +13,17 @@ class SearchPaparazziTest(
     private val theme: PaparazziTheme,
 ) : PaparazziScreenshotTest() {
     @Test
-    fun `snapshot Search Screen`() {
-        snapshot(theme) {
-            SearchUiTest(theme == PaparazziTheme.Dark)
-        }
+    fun `before typing`() {
+        snapshot(theme) { SearchUiTest(isDark = theme == PaparazziTheme.Dark, query = "") }
+    }
+
+    @Test
+    fun found() {
+        snapshot(theme) { SearchUiTest(isDark = theme == PaparazziTheme.Dark, query = "market") }
+    }
+
+    @Test
+    fun `nothing found`() {
+        snapshot(theme) { SearchUiTest(isDark = theme == PaparazziTheme.Dark, query = "marktet") }
     }
 }

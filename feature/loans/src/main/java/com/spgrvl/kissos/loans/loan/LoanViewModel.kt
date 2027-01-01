@@ -1,13 +1,14 @@
 package com.spgrvl.kissos.loans.loan
 
-import com.spgrvl.kissos.ui.CurrencyDisplay
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
+import arrow.core.toOption
 import com.spgrvl.kissos.base.legacy.SharedPrefs
 import com.spgrvl.kissos.base.model.processByType
 import com.spgrvl.kissos.base.time.TimeConverter
@@ -16,22 +17,25 @@ import com.spgrvl.kissos.data.db.dao.read.LoanRecordDao
 import com.spgrvl.kissos.data.db.dao.read.SettingsDao
 import com.spgrvl.kissos.data.db.dao.write.WriteLoanDao
 import com.spgrvl.kissos.data.model.LoanType
+import com.spgrvl.kissos.frp.sumOfSuspend
 import com.spgrvl.kissos.frp.test.TestIdlingResource
 import com.spgrvl.kissos.legacy.datamodel.Account
 import com.spgrvl.kissos.legacy.datamodel.Loan
+import com.spgrvl.kissos.legacy.datamodel.toEntity
 import com.spgrvl.kissos.legacy.domain.deprecated.logic.AccountCreator
-import com.spgrvl.kissos.legacy.utils.format
 import com.spgrvl.kissos.legacy.utils.getDefaultFIATCurrency
 import com.spgrvl.kissos.legacy.utils.ioThread
 import com.spgrvl.kissos.loans.loan.data.DisplayLoan
 import com.spgrvl.kissos.ui.ComposeViewModel
 import com.spgrvl.kissos.ui.time.impl.DateTimePicker
 import com.spgrvl.kissos.wallet.domain.action.account.AccountsAct
+import com.spgrvl.kissos.wallet.domain.action.exchange.ExchangeAct
 import com.spgrvl.kissos.wallet.domain.action.loan.LoansAct
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.LoanCreator
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.loantrasactions.LoanTransactionsLogic
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.model.CreateLoanData
+import com.spgrvl.kissos.wallet.domain.pure.exchange.ExchangeData
 import com.spgrvl.kissos.wallet.ui.theme.modal.LoanModalData
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
@@ -55,6 +59,7 @@ class LoanViewModel @Inject constructor(
     private val loanTransactionsLogic: LoanTransactionsLogic,
     private val loansAct: LoansAct,
     private val accountsAct: AccountsAct,
+    private val exchangeAct: ExchangeAct,
     private val loanWriter: WriteLoanDao,
     private val timeConverter: TimeConverter,
     private val timeProvider: TimeProvider,
@@ -69,16 +74,15 @@ class LoanViewModel @Inject constructor(
     private var loanModalData by mutableStateOf<LoanModalData?>(null)
     private var reorderModalVisible by mutableStateOf(false)
     private var dateTime by mutableStateOf<Instant>(timeProvider.utcNow())
-    private var selectedTab by mutableStateOf(LoanTab.PENDING)
 
     /** If true paid off loans will be visible */
-    private var paidOffLoanVisibility by mutableStateOf(true)
+    private var paidOffLoanVisibility by mutableStateOf(false)
 
     /** Contains all loans including both paidOff and pending*/
     private var allLoans: ImmutableList<DisplayLoan> = persistentListOf()
-    private var defaultCurrencyCode = ""
-    private var totalOweAmount = 0.0
-    private var totalOwedAmount = 0.0
+    private var defaultCurrencyCode by mutableStateOf("")
+    private var totalOweAmount by mutableDoubleStateOf(0.0)
+    private var totalOwedAmount by mutableDoubleStateOf(0.0)
 
     @Composable
     override fun uiState(): LoanScreenState {
@@ -92,23 +96,14 @@ class LoanViewModel @Inject constructor(
             selectedAccount = getSelectedAccount(),
             loanModalData = getLoanModalData(),
             reorderModalVisible = getReorderModalVisible(),
-            totalOweAmount = getTotalOweAmount(totalOweAmount, defaultCurrencyCode),
-            totalOwedAmount = getTotalOwedAmount(totalOwedAmount, defaultCurrencyCode),
+            totalOweAmount = totalOweAmount,
+            totalOwedAmount = totalOwedAmount,
+            totalsCurrency = defaultCurrencyCode,
             paidOffLoanVisibility = getPaidOffLoanVisibility(),
             dateTime = dateTime,
-            selectedTab = getSelectedTab(),
             completedLoans = getCompletedLoans(),
             pendingLoans = getPendingLoans()
         )
-    }
-
-    fun setTab(tab: LoanTab) {
-        selectedTab = tab
-    }
-
-    @Composable
-    private fun getSelectedTab(): LoanTab {
-        return selectedTab
     }
 
     @Composable
@@ -151,7 +146,8 @@ class LoanViewModel @Inject constructor(
                 loanModalData = LoanModalData(
                     loan = null,
                     baseCurrency = baseCurrencyCode,
-                    selectedAccount = selectedAccount
+                    selectedAccount = selectedAccount,
+                    createLoanTransaction = true,
                 )
             }
 
@@ -183,10 +179,6 @@ class LoanViewModel @Inject constructor(
             is LoanScreenEvent.OnChangeTime -> {
                 handleChangeTime()
             }
-
-            is LoanScreenEvent.OnTabChanged -> {
-                setTab(event.tab)
-            }
         }
     }
 
@@ -204,9 +196,6 @@ class LoanViewModel @Inject constructor(
 
             initialiseAccounts()
 
-            totalOweAmount = 0.0
-            totalOwedAmount = 0.0
-
             allLoans = ioThread {
                 loansAct(Unit)
                     .map { loan ->
@@ -216,31 +205,19 @@ class LoanViewModel @Inject constructor(
                         } else {
                             0.0
                         }
-                        var currCode = findCurrencyCode(accounts, loan.accountId)
-
-                        when (loan.type) {
-                            LoanType.BORROW -> totalOweAmount += (loanTotalAmount - amountPaid)
-                            LoanType.LEND -> totalOwedAmount += (loanTotalAmount - amountPaid)
-                        }
+                        val currCode = findCurrencyCode(accounts, loan.accountId)
 
                         DisplayLoan(
                             loan = loan,
                             loanTotalAmount = loanTotalAmount,
                             amountPaid = amountPaid,
                             currencyCode = currCode,
-                            formattedDisplayText = "${
-                                CurrencyDisplay.format(amountPaid.format(currCode), currCode)
-                            } / ${
-                                CurrencyDisplay.format(loanTotalAmount.format(currCode), currCode)
-                            } (${
-                                percentPaid.times(
-                                    100
-                                ).format(2)
-                            }%)",
                             percentPaid = percentPaid
                         )
                     }.toImmutableList()
             }
+            totalOweAmount = totalLeft(LoanType.BORROW)
+            totalOwedAmount = totalLeft(LoanType.LEND)
             loadPendingLoans()
             loadCompletedLoans()
 
@@ -248,21 +225,20 @@ class LoanViewModel @Inject constructor(
         }
     }
 
-    private fun getTotalOwedAmount(totalOwedAmount: Double, currCode: String): String {
-        return if (totalOwedAmount != 0.0) {
-            CurrencyDisplay.format(totalOwedAmount.format(currCode), currCode)
-        } else {
-            ""
+    /** What's left of all the loans of a [type]. One that was paid back in excess doesn't take from the others. */
+    private suspend fun totalLeft(type: LoanType): Double = allLoans
+        .filter { it.loan.type == type && it.left > 0 }
+        .sumOfSuspend { loan ->
+            exchangeAct(
+                ExchangeAct.Input(
+                    data = ExchangeData(
+                        baseCurrency = defaultCurrencyCode,
+                        fromCurrency = (loan.currencyCode ?: defaultCurrencyCode).toOption(),
+                    ),
+                    amount = loan.left.toBigDecimal(),
+                )
+            ).getOrNull()?.toDouble() ?: 0.0
         }
-    }
-
-    private fun getTotalOweAmount(totalOweAmount: Double, currCode: String): String {
-        return if (totalOweAmount != 0.0) {
-            CurrencyDisplay.format(totalOweAmount.format(currCode), currCode)
-        } else {
-            ""
-        }
-    }
 
     private suspend fun initialiseAccounts() {
         val accountsList = accountsAct(Unit)

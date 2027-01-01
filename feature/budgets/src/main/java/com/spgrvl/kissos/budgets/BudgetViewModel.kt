@@ -1,12 +1,10 @@
 package com.spgrvl.kissos.budgets
 
-import com.spgrvl.kissos.ui.CurrencyDisplay
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewModelScope
 import com.spgrvl.kissos.base.legacy.SharedPrefs
 import com.spgrvl.kissos.base.time.TimeConverter
@@ -23,19 +21,22 @@ import com.spgrvl.kissos.data.temp.migration.getAccountId
 import com.spgrvl.kissos.data.temp.migration.getValue
 import com.spgrvl.kissos.frp.sumOfSuspend
 import com.spgrvl.kissos.legacy.data.model.FromToTimeRange
+import com.spgrvl.kissos.legacy.data.model.TimePeriod
 import com.spgrvl.kissos.legacy.data.model.toCloseTimeRange
 import com.spgrvl.kissos.legacy.datamodel.Account
 import com.spgrvl.kissos.legacy.datamodel.Budget
+import com.spgrvl.kissos.legacy.domain.action.settings.UpdateSettingsAct
 import com.spgrvl.kissos.legacy.domain.deprecated.logic.BudgetCreator
-import com.spgrvl.kissos.legacy.utils.format
+import com.spgrvl.kissos.legacy.utils.ioThread
 import com.spgrvl.kissos.legacy.utils.isNotNullOrBlank
 import com.spgrvl.kissos.ui.ComposeViewModel
-import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.domain.action.account.AccountsAct
 import com.spgrvl.kissos.wallet.domain.action.budget.BudgetsAct
 import com.spgrvl.kissos.wallet.domain.action.exchange.ExchangeAct
 import com.spgrvl.kissos.wallet.domain.action.settings.BaseCurrencyAct
+import com.spgrvl.kissos.wallet.domain.action.settings.SettingsAct
 import com.spgrvl.kissos.wallet.domain.action.transaction.HistoryTrnsAct
+import com.spgrvl.kissos.wallet.domain.action.wallet.CalcWalletBalanceAct
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.model.CreateBudgetData
 import com.spgrvl.kissos.wallet.domain.pure.exchange.ExchangeData
 import com.spgrvl.kissos.wallet.domain.pure.transaction.trnCurrency
@@ -45,7 +46,6 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import kotlin.math.abs
 
 @Stable
 @HiltViewModel
@@ -60,12 +60,16 @@ class BudgetViewModel @Inject constructor(
     private val baseCurrencyAct: BaseCurrencyAct,
     private val historyTrnsAct: HistoryTrnsAct,
     private val exchangeAct: ExchangeAct,
+    private val settingsAct: SettingsAct,
+    private val updateSettingsAct: UpdateSettingsAct,
+    private val calcWalletBalanceAct: CalcWalletBalanceAct,
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
 ) : ComposeViewModel<BudgetScreenState, BudgetScreenEvent>() {
 
     private val baseCurrency = mutableStateOf("")
     private val timeRange = mutableStateOf<FromToTimeRange?>(null)
+    private val period = mutableStateOf<TimePeriod?>(null)
     private val budgets = mutableStateOf<ImmutableList<DisplayBudget>>(persistentListOf())
     private val categories = mutableStateOf<ImmutableList<Category>>(persistentListOf())
     private val accounts = mutableStateOf<ImmutableList<Account>>(persistentListOf())
@@ -74,6 +78,7 @@ class BudgetViewModel @Inject constructor(
     private val totalRemainingBudget = mutableDoubleStateOf(0.0)
     private val reorderModalVisible = mutableStateOf(false)
     private val budgetModalData = mutableStateOf<BudgetModalData?>(null)
+    private val savingsGoal = mutableStateOf<SavingsGoal?>(null)
 
     @Composable
     override fun uiState(): BudgetScreenState {
@@ -88,10 +93,12 @@ class BudgetViewModel @Inject constructor(
             budgets = getBudgets(),
             categoryBudgetsTotal = getCategoryBudgetsTotal(),
             appBudgetMax = getAppBudgetMax(),
-            totalRemainingBudgetText = getTotalRemainingBudgetText(),
+            totalRemainingBudget = totalRemainingBudget.doubleValue,
+            period = period.value,
             timeRange = getTimeRange(),
             reorderModalVisible = getReorderModalVisible(),
-            budgetModalData = getBudgetModalData()
+            budgetModalData = getBudgetModalData(),
+            savingsGoal = getSavingsGoal(),
         )
     }
 
@@ -136,24 +143,13 @@ class BudgetViewModel @Inject constructor(
     }
 
     @Composable
-    private fun getTotalRemainingBudgetText(): String? {
-        val budgetExceeded = totalRemainingBudget.doubleValue < 0
-        return when {
-            categoryBudgetsTotal.doubleValue > 0 -> stringResource(
-                if (budgetExceeded) R.string.budget_exceeded_info else R.string.total_budget_info,
-                CurrencyDisplay.format(
-                    abs(totalRemainingBudget.doubleValue).format(baseCurrency.value),
-                    baseCurrency.value
-                )
-            )
-
-            else -> null
-        }
+    private fun getBudgetModalData(): BudgetModalData? {
+        return budgetModalData.value
     }
 
     @Composable
-    private fun getBudgetModalData(): BudgetModalData? {
-        return budgetModalData.value
+    private fun getSavingsGoal(): SavingsGoal? {
+        return savingsGoal.value
     }
 
     override fun onEvent(event: BudgetScreenEvent) {
@@ -178,6 +174,10 @@ class BudgetViewModel @Inject constructor(
                 reorderModalVisible.value = event.visible
             }
 
+            is BudgetScreenEvent.OnSavingsGoalChange -> {
+                setSavingsGoal(event.goal)
+            }
+
             is BudgetScreenEvent.OnBudgetModalData -> {
                 budgetModalData.value = event.budgetModalData
             }
@@ -190,9 +190,8 @@ class BudgetViewModel @Inject constructor(
             val accounts = accountsAct(Unit)
             val baseCurrency = baseCurrencyAct(Unit)
             val startDateOfMonth = kissosContext.initStartDayOfMonthInMemory(sharedPrefs = sharedPrefs)
-            val timeRange = com.spgrvl.kissos.legacy.data.model.TimePeriod.currentMonth(
-                startDayOfMonth = startDateOfMonth
-            ).toRange(startDateOfMonth = startDateOfMonth, timeConverter, timeProvider)
+            val month = TimePeriod.currentMonth(startDayOfMonth = startDateOfMonth)
+            val timeRange = month.toRange(startDateOfMonth = startDateOfMonth, timeConverter, timeProvider)
             val budgets = budgetsAct(Unit)
 
             appBudgetMax.doubleValue = budgets
@@ -222,7 +221,21 @@ class BudgetViewModel @Inject constructor(
             )
             this@BudgetViewModel.accounts.value = accounts
             this@BudgetViewModel.baseCurrency.value = baseCurrency
-            this@BudgetViewModel.timeRange.value = timeRange
+            this@BudgetViewModel.timeRange.value = timeRange.takeIf { startDateOfMonth != 1 }
+            this@BudgetViewModel.period.value = month
+            savingsGoal.value = SavingsGoal(
+                goal = settingsAct.getSettings().bufferAmount.toDouble(),
+                balance = calcWalletBalanceAct(
+                    CalcWalletBalanceAct.Input(baseCurrency = baseCurrency)
+                ).toDouble(),
+            )
+        }
+    }
+
+    private fun setSavingsGoal(goal: Double) {
+        viewModelScope.launch {
+            updateSettingsAct(settingsAct.getSettings().copy(bufferAmount = goal.toBigDecimal()))
+            savingsGoal.value = savingsGoal.value?.copy(goal = goal)
         }
     }
 
@@ -237,6 +250,7 @@ class BudgetViewModel @Inject constructor(
         val categoryFilter = budget.parseCategoryIds()
 
         return transactions
+            .filterNot { it.metadata.isStartingAmount }
             .filter { accountsFilter.isEmpty() || accountsFilter.contains(it.getAccountId()) }
             .filter { categoryFilter.isEmpty() || categoryFilter.contains(it.category?.value) }
             .sumOfSuspend {

@@ -27,6 +27,7 @@ import com.spgrvl.kissos.data.db.dao.fake.FakeTagDao
 import com.spgrvl.kissos.data.db.dao.fake.FakeTransactionDao
 import com.spgrvl.kissos.data.db.dao.read.ExchangeRatesDao
 import com.spgrvl.kissos.data.db.dao.write.WriteExchangeRatesDao
+import com.spgrvl.kissos.data.db.entity.AccountEntity
 import com.spgrvl.kissos.data.db.entity.CategoryHintMemoryEntity
 import com.spgrvl.kissos.data.db.entity.DetectedPaymentEntity
 import com.spgrvl.kissos.data.db.entity.DetectedPaymentKind
@@ -165,6 +166,22 @@ class BackupDataUseCaseTest {
     }
 
     @Test
+    fun `starting amounts are looked for only in a backup from before they were marked`() = runTest {
+        // given
+        val old = FakeTransactionDao()
+        val useCase = newBackupDataUseCase(transactionDao = old)
+
+        // when
+        useCase.importJson(testResource("backups/450-150.json").readText(Charsets.UTF_16))
+        val new = FakeTransactionDao()
+        newBackupDataUseCase(transactionDao = new).importJson(useCase.generateJsonBackup())
+
+        // then
+        old.startingAmountsLookedFor shouldBe true
+        new.startingAmountsLookedFor shouldBe false
+    }
+
+    @Test
     fun `settings, feature switches and hand-set exchange rates survive a backup`() = runTest {
         // given
         val dataStore = InMemoryDataStore()
@@ -175,6 +192,9 @@ class BackupDataUseCaseTest {
         val prefs = mockk<SharedPrefs>(relaxed = true)
         every { prefs.has(SharedPrefs.START_DATE_OF_MONTH) } returns true
         every { prefs.getInt(SharedPrefs.START_DATE_OF_MONTH, any()) } returns 25
+        every { prefs.getString(SharedPrefs.APP_COLOR, any()) } returns "blue"
+        every { prefs.has(SharedPrefs.PHONE_COLORS) } returns true
+        every { prefs.getBoolean(SharedPrefs.PHONE_COLORS, any()) } returns true
         val rates = FakeExchangeRatesDao()
         val manual = ExchangeRateEntity("EUR", "USD", rate = 1.1, manualOverride = true)
         rates.saveMany(listOf(manual, ExchangeRateEntity("EUR", "GBP", rate = 0.85)))
@@ -195,6 +215,8 @@ class BackupDataUseCaseTest {
         restored[booleanPreferencesKey("feature_compact_accounts_mode")] shouldBe true
         restored[booleanPreferencesKey("bank_notifications_enabled")] shouldBe null
         verify { freshPrefs.putInt(SharedPrefs.START_DATE_OF_MONTH, 25) }
+        verify { freshPrefs.putString(SharedPrefs.APP_COLOR, "blue") }
+        verify { freshPrefs.putBoolean(SharedPrefs.PHONE_COLORS, true) }
         verify(exactly = 0) { freshPrefs.putInt(SharedPrefs.CATEGORY_SORT_ORDER, any()) }
     }
 
@@ -207,7 +229,9 @@ class BackupDataUseCaseTest {
         oldPhone.edit {
             it[apps] = "[" +
                 "{\"packageName\":\"com.revolut.revolut\",\"accountId\":\"$account\",\"autoAdd\":true,\"addedAt\":5}," +
-                "{\"packageName\":\"com.example.missing\",\"accountId\":\"$account\",\"addedAt\":5}]"
+                "{\"packageName\":\"com.example.missing\",\"accountId\":\"$account\",\"addedAt\":5}," +
+                "{\"packageName\":\"email:card\",\"addedAt\":5,\"emailApp\":\"com.example.mail\"}," +
+                "{\"packageName\":\"email:other\",\"addedAt\":5,\"emailApp\":\"com.example.missing\"}]"
             it[booleanPreferencesKey("bank_notifications_enabled")] = true
         }
         val backup = newBackupDataUseCase(dataStore = oldPhone).generateJsonBackup()
@@ -218,6 +242,10 @@ class BackupDataUseCaseTest {
         val packageManager = mockk<PackageManager>(relaxed = true)
         every { packageManager.getApplicationInfo("com.example.missing", 0) } throws
             mockk<PackageManager.NameNotFoundException>()
+        // A card read from emails isn't an app itself, only its email app is
+        listOf("email:card", "email:other").forEach {
+            every { packageManager.getApplicationInfo(it, 0) } throws mockk<PackageManager.NameNotFoundException>()
+        }
         val context = mockk<Context>(relaxed = true)
         every { context.packageManager } returns packageManager
         val before = System.currentTimeMillis()
@@ -225,17 +253,46 @@ class BackupDataUseCaseTest {
         // when
         val result = newBackupDataUseCase(dataStore = newPhone, context = context).importJson(backup)
 
-        // then: Revolut is added with its account, as if picked now; bank notifications stay off
-        result.bankAppsRestored shouldBe 1
+        // then: Revolut and the card are added, as if picked now; bank notifications stay off
+        result.bankAppsRestored shouldBe 2
         val restored = KotlinxSerializationModule.provideJson()
             .parseToJsonElement(newPhone.data.first()[apps]!!).toString()
         restored shouldContain "\"packageName\":\"com.EurobankEFG\",\"addedAt\":7"
         restored shouldContain "\"packageName\":\"com.revolut.revolut\",\"accountId\":\"$account\",\"autoAdd\":true"
+        restored shouldContain "\"packageName\":\"email:card\""
         restored shouldNotContain "com.example.missing"
         restored shouldNotContain "\"addedAt\":5"
         val addedAt = Regex(""""addedAt":(\d+)""").findAll(restored).map { it.groupValues[1].toLong() }
         addedAt.max() shouldBeGreaterThanOrEqual before
         newPhone.data.first()[booleanPreferencesKey("bank_notifications_enabled")] shouldBe null
+    }
+
+    @Test
+    fun `an account joins the one with the same name only in the same currency`() = runTest {
+        // given
+        val oldPhone = FakeAccountDao()
+        oldPhone.saveMany(
+            listOf(
+                AccountEntity(name = "Cash", currency = "EUR", color = 1),
+                AccountEntity(name = "Card", currency = "EUR", color = 1),
+            )
+        )
+        val backup = newBackupDataUseCase(accountDao = oldPhone).generateJsonBackup()
+        val newPhone = FakeAccountDao()
+        val cash = AccountEntity(name = "Cash", currency = "GBP", color = 1)
+        val card = AccountEntity(name = "Card", currency = "EUR", color = 1)
+        newPhone.saveMany(listOf(cash, card))
+
+        // when
+        newBackupDataUseCase(accountDao = newPhone).importJson(backup)
+
+        // then
+        val restored = newPhone.findAll()
+        restored.map { it.name to it.currency }.toSet() shouldBe
+            setOf("Cash" to "GBP", "Cash" to "EUR", "Card" to "EUR")
+        restored.size shouldBe 3
+        restored.single { it.name == "Card" }.id shouldBe card.id
+        restored.single { it.currency == "GBP" }.id shouldBe cash.id
     }
 
     @Test

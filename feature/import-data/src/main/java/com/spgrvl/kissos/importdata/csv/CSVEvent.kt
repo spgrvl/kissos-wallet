@@ -1,41 +1,20 @@
 package com.spgrvl.kissos.importdata.csv
 
 import android.net.Uri
+import com.spgrvl.kissos.importdata.csv.domain.CsvFields
 import com.spgrvl.kissos.onboarding.viewmodel.OnboardingViewModel
 
 sealed interface CSVEvent {
     data class FilePicked(val uri: Uri) : CSVEvent
 
-    data class MapAmount(val index: Int, val name: String) : CSVEvent
-    data class AmountMultiplier(val multiplier: Int) : CSVEvent
-    data class MapType(val index: Int, val name: String) : CSVEvent
-    data class TypeMetaChange(val meta: TrnTypeMetadata) :
-        CSVEvent
+    data class SetFields(val fields: CsvFields) : CSVEvent
 
-    data class MapDate(val index: Int, val name: String) : CSVEvent
-    data class DataMetaChange(val meta: DateMetadata) :
-        CSVEvent
+    /** Also finds out whether the day or the month is first in it. */
+    data class PickDate(val column: Int) : CSVEvent
 
-    data class MapAccount(val index: Int, val name: String) : CSVEvent
-    data class MapAccountCurrency(val index: Int, val name: String) :
-        CSVEvent
+    data object Next : CSVEvent
 
-    data class MapToAccount(val index: Int, val name: String) : CSVEvent
-    data class MapToAccountCurrency(val index: Int, val name: String) :
-        CSVEvent
+    data object OtherFile : CSVEvent
 
-    data class MapToAmount(val index: Int, val name: String) : CSVEvent
-    data class ToAmountMetaChange(val multiplier: Int) : CSVEvent
-
-    data class MapCategory(val index: Int, val name: String) : CSVEvent
-    data class MapTitle(val index: Int, val name: String) : CSVEvent
-    data class MapDescription(val index: Int, val name: String) : CSVEvent
-
-    data object Continue : CSVEvent
-    data object ResetState : CSVEvent
-
-    data class FinishImport(
-        val launchedFromOnboarding: Boolean,
-        val onboardingViewModel: OnboardingViewModel
-    ) : CSVEvent
+    data class Finish(val onboardingViewModel: OnboardingViewModel?) : CSVEvent
 }

@@ -10,6 +10,8 @@ import com.spgrvl.kissos.base.threading.DispatchersProvider
 import com.spgrvl.kissos.data.db.dao.write.BankNotificationDao
 import com.spgrvl.kissos.data.db.entity.UnparsedNotificationEntity
 import com.spgrvl.kissos.domain.banknotification.SupportedBankApps
+import com.spgrvl.kissos.legacy.utils.forSearch
+import com.spgrvl.kissos.legacy.utils.matchesSearch
 import com.spgrvl.kissos.ui.ComposeViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext

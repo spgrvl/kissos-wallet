@@ -1,8 +1,6 @@
 package com.spgrvl.kissos.legacy
 
 import android.view.View
-import androidx.activity.compose.LocalActivity
-import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -32,10 +30,6 @@ fun kissosWalletCtx(): KissosWalletCtx = kissosContext() as KissosWalletCtx
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
 fun rootView(): View = LocalView.current
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-@Composable
-fun rootActivity(): AppCompatActivity = LocalActivity.current as AppCompatActivity
 
 @Composable
 fun rootScreen(): RootScreen = LocalContext.current as RootScreen

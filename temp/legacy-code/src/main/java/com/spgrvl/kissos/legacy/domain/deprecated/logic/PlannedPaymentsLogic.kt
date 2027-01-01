@@ -20,6 +20,7 @@ import com.spgrvl.kissos.legacy.datamodel.temp.toLegacyDomain
 import com.spgrvl.kissos.legacy.utils.ioThread
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.currency.ExchangeRatesLogic
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.currency.sumByDoublePlannedInBaseCurrency
+import java.time.Instant
 import javax.inject.Inject
 
 @Deprecated("Migrate to FP Style")
@@ -38,27 +39,45 @@ class PlannedPaymentsLogic @Inject constructor(
         private const val AVG_DAYS_IN_MONTH = 30.436875
     }
 
-    suspend fun plannedPaymentsAmountFor(range: com.spgrvl.kissos.legacy.data.model.FromToTimeRange): Double {
+    /** What's still to pay and to receive up to [end], late ones too, from the accounts that count in the balance. */
+    suspend fun waitingUntil(end: Instant): List<WaitingAmount> {
         val baseCurrency = settingsDao.findFirst().currency
-        val accounts = accountDao.findAll()
-
-        return transactionDao.findAllDueToBetween(
-            startDate = range.from(),
-            endDate = range.to()
-        ).sumOf {
-            val amount = exchangeRatesLogic.amountBaseCurrency(
-                transaction = it.toLegacyDomain(),
-                baseCurrency = baseCurrency,
-                accounts = accounts.map { it.toLegacyDomain() }
-            )
-
-            when (it.type) {
-                TransactionType.INCOME -> amount
-                TransactionType.EXPENSE -> -amount
-                TransactionType.TRANSFER -> 0.0
+        val accounts = accountDao.findAll().map { it.toLegacyDomain() }
+        val counted = accounts.filter { it.includeInBalance }.map { it.id }.toSet()
+        val now = timeProvider.utcNow()
+        val made = transactionDao.findAllDueToBetween(startDate = Instant.EPOCH, endDate = end)
+            .filter { it.dateTime == null }
+            .map { WaitingAmount(it.toLegacyDomain(), isMade = true, amount = 0.0) }
+        val later = recurring().flatMap { rule ->
+            val waiting = transactionDao.findAllByRecurringRuleId(rule.id)
+                .filter { it.dateTime == null }
+                .mapNotNull { it.dueDate }
+            rule.laterDueDates(waiting = waiting, now = now, end = end).map {
+                WaitingAmount(rule.payment(dueDate = it), isMade = false, amount = 0.0)
             }
         }
+        return (made + later)
+            .filter { it.transaction.accountId in counted && it.transaction.type != TransactionType.TRANSFER }
+            .map {
+                val amount = exchangeRatesLogic.amountBaseCurrency(
+                    transaction = it.transaction,
+                    baseCurrency = baseCurrency,
+                    accounts = accounts,
+                )
+                it.copy(amount = if (it.transaction.type == TransactionType.INCOME) amount else -amount)
+            }
+            .sortedBy { it.transaction.dueDate }
     }
+
+    private fun PlannedPaymentRule.payment(dueDate: Instant): Transaction = Transaction(
+        type = type,
+        accountId = accountId,
+        recurringRuleId = id,
+        categoryId = categoryId,
+        amount = amount.toBigDecimal(),
+        title = title,
+        dueDate = dueDate,
+    )
 
     suspend fun oneTime(): List<PlannedPaymentRule> {
         return plannedPaymentRuleDao.findAllByOneTime(oneTime = true).map { it.toLegacyDomain() }
@@ -326,3 +345,10 @@ class PlannedPaymentsLogic @Inject constructor(
         onUpdateUI(paidTransactions)
     }
 }
+
+/**
+ * Something to pay or to receive.
+ * @param isMade false for one that's only expected from its rule, so it can't be opened yet
+ * @param amount in the base currency, negative when it's paid
+ */
+data class WaitingAmount(val transaction: Transaction, val isMade: Boolean, val amount: Double)

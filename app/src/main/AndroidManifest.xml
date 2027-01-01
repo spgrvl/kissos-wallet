@@ -34,6 +34,7 @@
             </intent-filter>
             <intent-filter>
                 <action android:name="com.spgrvl.kissos.intent.action.add_transaction" />
+                <action android:name="com.spgrvl.kissos.wallet.ACTION_SCAN_RECEIPT" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
             <!-- Receipt QR links, so a receipt scanned with the camera app can open in Kissos -->
@@ -225,8 +226,45 @@
             tools:node="remove" />
 
         <receiver
+            android:name="com.spgrvl.kissos.widget.balance.WalletBalanceWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_month">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/wallet_balance_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.spgrvl.kissos.widget.balance.AccountsWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_accounts">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/accounts_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.spgrvl.kissos.widget.balance.LimitWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_limit">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/limit_widget_info" />
+        </receiver>
+
+        <receiver
             android:name="com.spgrvl.kissos.widget.transaction.AddTransactionWidget"
-            android:exported="true">
+            android:exported="true"
+            android:label="@string/widget_quick_add">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -237,7 +275,8 @@
 
         <receiver
             android:name="com.spgrvl.kissos.widget.transaction.AddTransactionWidgetCompact"
-            android:exported="true">
+            android:exported="true"
+            android:label="@string/widget_quick_add_small">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -247,24 +286,70 @@
         </receiver>
 
         <receiver
-            android:name="com.spgrvl.kissos.widget.balance.WalletBalanceWidgetReceiver"
-            android:enabled="@bool/glance_appwidget_available"
+            android:name="com.spgrvl.kissos.widget.transaction.ReceiptButtonWidget"
             android:exported="true"
-            android:label="@string/wallet_balance"
-            tools:ignore="instantiatable">
+            android:label="@string/receipt">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/wallet_balance_widget_info" />
+                android:resource="@xml/receipt_button_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.spgrvl.kissos.widget.transaction.ExpenseButtonWidget"
+            android:exported="true"
+            android:label="@string/expense">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/expense_button_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.spgrvl.kissos.widget.balance.UsualExpensesWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_usual">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/usual_expenses_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.spgrvl.kissos.widget.balance.NextPaymentsWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_next_payments">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/next_payments_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.spgrvl.kissos.widget.balance.LatestTransactionsWidgetReceiver"
+            android:exported="true"
+            android:label="@string/latest_transactions">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/latest_transactions_widget_info" />
         </receiver>
 
         <service
             android:name=".PaymentTileService"
             android:exported="true"
             android:icon="@drawable/ic_launcher_monochrome"
-            android:label="Add Payment"
+            android:label="@string/new_expense"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />

@@ -1,18 +1,10 @@
 package com.spgrvl.kissos.features
 
-import kotlinx.collections.immutable.ImmutableList
+import androidx.compose.runtime.Immutable
+import kotlinx.collections.immutable.ImmutableSet
 
+@Immutable
 data class FeaturesUiState(
-    val featureItemViewStates: ImmutableList<FeatureItemViewState>,
+    /** The keys of the settings that are on. */
+    val enabled: ImmutableSet<String>,
 )
-
-sealed interface FeatureItemViewState {
-    data class FeatureToggleViewState(
-        val key: String,
-        val name: String,
-        val enabled: Boolean,
-        val description: String?,
-    ) : FeatureItemViewState
-
-    data class FeatureHeaderViewState(val name: String) : FeatureItemViewState
-}

@@ -5,7 +5,7 @@ import com.spgrvl.kissos.base.legacy.stringRes
 import com.spgrvl.kissos.base.time.TimeConverter
 import com.spgrvl.kissos.base.time.TimeProvider
 import com.spgrvl.kissos.legacy.utils.atEndOfDay
-import com.spgrvl.kissos.legacy.utils.dateNowUTC
+import com.spgrvl.kissos.legacy.utils.dateNowLocal
 import com.spgrvl.kissos.legacy.utils.endOfMonth
 import com.spgrvl.kissos.legacy.utils.startOfMonth
 import com.spgrvl.kissos.legacy.utils.withDayOfMonthSafe
@@ -14,18 +14,24 @@ import com.spgrvl.kissos.ui.time.TimeFormatter
 import java.time.Instant
 import java.time.LocalDate
 import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 private const val MonthNameAbbreviationLength = 3
 
-@Suppress("DataClassFunctions")
+@Suppress("DataClassFunctions", "DataClassDefaultValues")
 @Immutable
 data class TimePeriod(
     val month: Month? = null,
     val year: Int? = null,
     val fromToRange: FromToTimeRange? = null,
     val lastNRange: LastNTimeRange? = null,
+    val isAllTime: Boolean = false,
 ) {
+    /** A [year] without a month. */
+    val isWholeYear: Boolean
+        get() = year != null && month == null
+
     companion object {
         /**
          * Examples:
@@ -39,8 +45,8 @@ data class TimePeriod(
          * return Nov. 10 - Dec. 9
          */
         fun currentMonth(startDayOfMonth: Int): TimePeriod {
-            val dateNowUTC = dateNowUTC()
-            val dayToday = dateNowUTC.dayOfMonth
+            val today = dateNowLocal()
+            val dayToday = today.dayOfMonth
 
             // Examples month = Nov. startDate = 7; Period = from Nov (7) till Dec (6)
             // => new period starts if today => startDayOfMonth
@@ -48,10 +54,10 @@ data class TimePeriod(
 
             val periodDate = if (newPeriodStarted) {
                 // new monthly period has already started then observe it => current month
-                dateNowUTC
+                today
             } else {
                 // new monthly period hasn't yet started then observe the ongoing one => previous month
-                dateNowUTC.minusMonths(1)
+                today.minusMonths(1)
             }
 
             return TimePeriod(
@@ -64,7 +70,7 @@ data class TimePeriod(
     }
 
     fun isValid(): Boolean =
-        month != null || fromToRange != null || lastNRange != null
+        month != null || fromToRange != null || lastNRange != null || isAllTime || isWholeYear
 
     fun toRange(
         startDateOfMonth: Int,
@@ -101,8 +107,19 @@ data class TimePeriod(
                 )
             }
 
+            isAllTime -> FromToTimeRange(
+                from = null,
+                // With what's due until tomorrow
+                to = timeProvider.utcNow().plus(1, ChronoUnit.DAYS)
+            )
+
+            year != null -> FromToTimeRange(
+                from = LocalDate.of(year, 1, 1).atStartOfDay().toUTC(),
+                to = LocalDate.of(year + 1, 1, 1).atStartOfDay().minusNanos(1).toUTC()
+            )
+
             else -> {
-                val date = dateNowUTC()
+                val date = dateNowLocal()
                 FromToTimeRange(
                     from = startOfMonth(date, timeConverter),
                     to = endOfMonth(date, timeConverter)
@@ -162,6 +179,10 @@ data class TimePeriod(
                 lastNRange.forDisplay()
             }
 
+            isAllTime -> stringRes(R.string.period_everything)
+
+            year != null -> stringRes(R.string.period_whole_year, year.toString())
+
             else -> stringRes(R.string.custom_period)
         }
     }
@@ -209,6 +230,10 @@ data class TimePeriod(
             lastNRange != null -> {
                 lastNRange.forDisplay(inSentence = true)
             }
+
+            isAllTime -> stringRes(R.string.period_everything_in_sentence)
+
+            year != null -> stringRes(R.string.period_whole_year_in_sentence, year.toString())
 
             else -> {
                 toRange(

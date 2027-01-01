@@ -10,12 +10,3 @@ suspend fun <A> List<A>.sumOfSuspend(
     }
     return sum
 }
-
-@Deprecated("Legacy code. Don't use it, please.")
-suspend fun <A> Collection<A>.filterSuspend(
-    predicate: suspend (A) -> Boolean
-): Collection<A> {
-    return this.filter { a ->
-        predicate(a)
-    }
-}

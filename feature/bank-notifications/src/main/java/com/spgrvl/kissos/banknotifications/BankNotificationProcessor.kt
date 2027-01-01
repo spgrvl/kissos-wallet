@@ -12,6 +12,7 @@ import com.spgrvl.kissos.data.db.entity.UnparsedNotificationEntity
 import com.spgrvl.kissos.domain.banknotification.BankNotificationPrefs
 import com.spgrvl.kissos.domain.banknotification.DetectedPaymentRefresher
 import com.spgrvl.kissos.domain.banknotification.DetectedPayments
+import com.spgrvl.kissos.domain.banknotification.EmailCards
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -29,16 +30,17 @@ class BankNotificationProcessor @Inject constructor(
     private val refresher: DetectedPaymentRefresher,
     private val timeProvider: TimeProvider,
 ) {
-    suspend fun process(packageName: String, notificationKey: String, postedAt: Instant, text: NotificationText) {
-        val parsed = BankNotificationParsers.parse(packageName, text)
+    /** @param source the bank app's package, or the id of the card an email is about. */
+    suspend fun process(source: String, notificationKey: String, postedAt: Instant, text: NotificationText) {
+        val parsed = BankNotificationParsers.parse(source, text)
         if (parsed == null) {
-            keepIfAsked(packageName, postedAt, text)
+            keepIfAsked(source, postedAt, text)
             return
         }
         val detected = DetectedPaymentEntity(
             id = UUID.randomUUID(),
-            dedupKey = "$packageName|$notificationKey|${postedAt.toEpochMilli()}|${parsed.amount}",
-            sourcePackage = packageName,
+            dedupKey = "$source|$notificationKey|${postedAt.toEpochMilli()}|${parsed.amount}",
+            sourcePackage = source,
             postedAt = postedAt,
             amount = parsed.amount.toDouble(),
             currency = parsed.currency,
@@ -56,7 +58,7 @@ class BankNotificationProcessor @Inject constructor(
         )
         announcing.withLock {
             val payment = payments.receive(detected) ?: return
-            val autoAdd = prefs.apps.first().find { it.packageName == packageName }?.autoAdd == true
+            val autoAdd = prefs.apps.first().find { it.packageName == source }?.autoAdd == true
             val added = autoAdd && payments.add(payment.id)
             val draft = payments.draft(payment)
             if (added) notifier.showAdded(draft) else notifier.showDetected(draft)
@@ -82,13 +84,15 @@ class BankNotificationProcessor @Inject constructor(
         dao.deleteOrphanOrigins()
     }
 
-    private suspend fun keepIfAsked(packageName: String, postedAt: Instant, text: NotificationText) {
+    private suspend fun keepIfAsked(source: String, postedAt: Instant, text: NotificationText) {
+        // Emails are never kept, whatever they say
+        if (EmailCards.isEmailCard(source)) return
         val body = text.lines.joinToString("\n")
-        if (body.isEmpty() || !prefs.keepUnparsed.first() || dao.hasUnparsed(packageName, postedAt, body)) return
+        if (body.isEmpty() || !prefs.keepUnparsed.first() || dao.hasUnparsed(source, postedAt, body)) return
         dao.insertUnparsed(
             UnparsedNotificationEntity(
                 id = UUID.randomUUID(),
-                sourcePackage = packageName,
+                sourcePackage = source,
                 title = text.title,
                 text = body,
                 postedAt = postedAt,

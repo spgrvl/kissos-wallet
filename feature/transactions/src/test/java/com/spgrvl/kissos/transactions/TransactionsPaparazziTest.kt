@@ -13,9 +13,23 @@ class TransactionsPaparazziTest(
     private val theme: PaparazziTheme,
 ) : PaparazziScreenshotTest() {
     @Test
-    fun `snapshot Transactions Screen`() {
+    fun account() {
         snapshot(theme) {
-            TransactionsUiTest(theme == PaparazziTheme.Dark)
+            AccountDetailsUiTest(dark = theme == PaparazziTheme.Dark)
+        }
+    }
+
+    @Test
+    fun category() {
+        snapshot(theme) {
+            CategoryDetailsUiTest(dark = theme == PaparazziTheme.Dark)
+        }
+    }
+
+    @Test
+    fun uncategorised() {
+        snapshot(theme) {
+            UncategorisedUiTest(dark = theme == PaparazziTheme.Dark)
         }
     }
 }

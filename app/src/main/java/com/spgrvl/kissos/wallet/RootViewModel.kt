@@ -9,6 +9,7 @@ import com.spgrvl.kissos.base.legacy.SharedPrefs
 import com.spgrvl.kissos.base.legacy.Theme
 import com.spgrvl.kissos.base.legacy.stringRes
 import com.spgrvl.kissos.base.model.TransactionType
+import com.spgrvl.kissos.base.time.TimeProvider
 import com.spgrvl.kissos.data.db.dao.read.SettingsDao
 import com.spgrvl.kissos.data.receipt.ReceiptCode
 import com.spgrvl.kissos.data.repository.LegalRepository
@@ -17,12 +18,16 @@ import com.spgrvl.kissos.frp.test.TestIdlingResource
 import com.spgrvl.kissos.legacy.KissosWalletCtx
 import com.spgrvl.kissos.legacy.utils.ioThread
 import com.spgrvl.kissos.legacy.utils.readOnly
+import com.spgrvl.kissos.navigation.BudgetScreen
 import com.spgrvl.kissos.navigation.DisclaimerScreen
 import com.spgrvl.kissos.navigation.EditTransactionScreen
 import com.spgrvl.kissos.navigation.MainScreen
 import com.spgrvl.kissos.navigation.Navigation
 import com.spgrvl.kissos.navigation.OnboardingScreen
+import com.spgrvl.kissos.navigation.PlannedPaymentsScreen
+import com.spgrvl.kissos.navigation.Screen
 import com.spgrvl.kissos.ui.R
+import com.spgrvl.kissos.wallet.domain.deprecated.logic.PlannedPaymentsGenerator
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.notification.TransactionReminderLogic
 import com.spgrvl.kissos.wallet.migrations.MigrationsManager
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -48,11 +53,16 @@ class RootViewModel @Inject constructor(
     private val receiptLookupScheduler: ReceiptLookupScheduler,
     private val migrationsManager: MigrationsManager,
     private val legalRepo: LegalRepository,
+    private val plannedPaymentsGenerator: PlannedPaymentsGenerator,
+    private val timeProvider: TimeProvider,
 ) : ViewModel() {
 
     companion object {
         const val EXTRA_ADD_TRANSACTION_TYPE = "add_transaction_type_extra"
         const val ACTION_SCAN_RECEIPT = "com.spgrvl.kissos.wallet.ACTION_SCAN_RECEIPT"
+        const val ACTION_LIMITS = "com.spgrvl.kissos.wallet.ACTION_LIMITS"
+        const val ACTION_PLANNED_PAYMENTS = "com.spgrvl.kissos.wallet.ACTION_PLANNED_PAYMENTS"
+        const val EXTRA_CATEGORY_ID = "categoryId"
 
         const val USER_INACTIVITY_TIME_LIMIT = 60 // Time in seconds
     }
@@ -67,6 +77,7 @@ class RootViewModel @Inject constructor(
             TestIdlingResource.increment()
 
             ioThread {
+                kissosContext.loadColors(sharedPrefs)
                 // Before onboarding saves the settings, follow the phone
                 val theme = settingsDao.findAll().firstOrNull()?.theme ?: Theme.AUTO
                 kissosContext.switchTheme(theme)
@@ -93,7 +104,8 @@ class RootViewModel @Inject constructor(
                 // new one: the navigation, which outlives it, says whether the user is in already
                 if (recreated && nav.currentScreen != null) return@ioThread
 
-                if (isOnboardingCompleted()) {
+                // Without settings, e.g. after an interrupted reset, no page can open
+                if (isOnboardingCompleted() && settingsDao.findFirstOrNull() != null) {
                     navigateOnboardedUser(intent)
                     if (!legalRepo.isDisclaimerAccepted()) {
                         nav.navigateTo(DisclaimerScreen)
@@ -109,6 +121,7 @@ class RootViewModel @Inject constructor(
 
         viewModelScope.launch {
             migrationsManager.executeMigrations()
+            ioThread { plannedPaymentsGenerator.addMore(timeProvider.utcNow()) }
         }
     }
 
@@ -133,8 +146,16 @@ class RootViewModel @Inject constructor(
             scannedReceiptScreen(intent)
                 ?: scanReceiptScreen(intent)
                 ?: detectedPaymentScreen(intent)
+                ?: widgetPage(intent)
                 ?: addTransactionScreen(intent)
             )?.let(nav::navigateTo)
+    }
+
+    /** What a widget's numbers are about. */
+    private fun widgetPage(intent: Intent): Screen? = when (intent.action) {
+        ACTION_LIMITS -> BudgetScreen
+        ACTION_PLANNED_PAYMENTS -> PlannedPaymentsScreen
+        else -> null
     }
 
     /** The widgets' scan button: a new expense with the receipt scanner open. */
@@ -184,7 +205,9 @@ class RootViewModel @Inject constructor(
         return addTrnType?.let {
             EditTransactionScreen(
                 initialTransactionId = null,
-                type = it
+                type = it,
+                categoryId = intent.getStringExtra(EXTRA_CATEGORY_ID)
+                    ?.let { id -> runCatching { UUID.fromString(id) }.getOrNull() },
             )
         }
     }

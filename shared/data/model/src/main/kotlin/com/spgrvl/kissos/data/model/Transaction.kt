@@ -63,7 +63,7 @@ data class Transfer(
     val toValue: PositiveValue,
 ) : Transaction
 
-@Suppress("DataClassTypedIDs")
+@Suppress("DataClassTypedIDs", "DataClassDefaultValues")
 data class TransactionMetadata(
     val recurringRuleId: UUID?,
     val paidForDateTime: Instant?,
@@ -71,6 +71,8 @@ data class TransactionMetadata(
     val loanId: UUID? = null,
     // This refers to the loan record id that is linked with a transaction
     val loanRecordId: UUID?,
+    /** What the account already had when it was added: part of its balance, but not money received or spent. */
+    val isStartingAmount: Boolean = false,
 )
 
 fun Transaction.getFromValue(): PositiveValue = when (this) {

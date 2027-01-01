@@ -1,541 +1,350 @@
 package com.spgrvl.kissos.reports
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.spgrvl.kissos.base.legacy.Theme
-import com.spgrvl.kissos.base.legacy.stringRes
 import com.spgrvl.kissos.base.model.TransactionType
-import com.spgrvl.kissos.data.model.Category
-import com.spgrvl.kissos.data.model.CategoryId
-import com.spgrvl.kissos.data.model.primitive.ColorInt
-import com.spgrvl.kissos.data.model.primitive.IconAsset
-import com.spgrvl.kissos.data.model.primitive.NotBlankTrimmedString
 import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
-import com.spgrvl.kissos.legacy.KissosWalletPreview
 import com.spgrvl.kissos.legacy.data.AppBaseData
-import com.spgrvl.kissos.legacy.data.LegacyDueSection
-import com.spgrvl.kissos.legacy.datamodel.Account
-import com.spgrvl.kissos.legacy.ui.component.IncomeExpensesCards
-import com.spgrvl.kissos.legacy.ui.component.transaction.TransactionsDividerLine
-import com.spgrvl.kissos.legacy.ui.component.transaction.transactions
-import com.spgrvl.kissos.legacy.utils.clickableNoIndication
-import com.spgrvl.kissos.legacy.utils.rememberInteractionSource
 import com.spgrvl.kissos.navigation.PieChartStatisticScreen
 import com.spgrvl.kissos.navigation.ReportScreen
 import com.spgrvl.kissos.navigation.navigation
+import com.spgrvl.kissos.ui.CurrencyDisplay
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.ui.rememberScrollPositionListState
-import com.spgrvl.kissos.wallet.domain.pure.data.IncomeExpensePair
-import com.spgrvl.kissos.wallet.ui.theme.Gray
-import com.spgrvl.kissos.wallet.ui.theme.Green
-import com.spgrvl.kissos.wallet.ui.theme.GreenDark
-import com.spgrvl.kissos.wallet.ui.theme.GreenLight
-import com.spgrvl.kissos.wallet.ui.theme.KissosDark
-import com.spgrvl.kissos.wallet.ui.theme.Orange
-import com.spgrvl.kissos.wallet.ui.theme.Purple1Dark
-import com.spgrvl.kissos.wallet.ui.theme.Red3Light
-import com.spgrvl.kissos.wallet.ui.theme.components.BackButtonType
-import com.spgrvl.kissos.wallet.ui.theme.components.BalanceRow
-import com.spgrvl.kissos.wallet.ui.theme.components.CircleButtonFilled
-import com.spgrvl.kissos.wallet.ui.theme.components.KissosButton
-import com.spgrvl.kissos.wallet.ui.theme.components.KissosCheckboxWithText
-import com.spgrvl.kissos.wallet.ui.theme.components.KissosIcon
-import com.spgrvl.kissos.wallet.ui.theme.components.KissosOutlinedButton
+import com.spgrvl.kissos.wallet.ui.theme.components.ActionButton
+import com.spgrvl.kissos.wallet.ui.theme.components.BigMessage
+import com.spgrvl.kissos.wallet.ui.theme.components.ButtonsRow
+import com.spgrvl.kissos.wallet.ui.theme.components.IconChip
+import com.spgrvl.kissos.wallet.ui.theme.components.IncomeAndExpenses
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
-import com.spgrvl.kissos.wallet.ui.theme.pureBlur
-import kotlinx.collections.immutable.persistentListOf
+import com.spgrvl.kissos.wallet.ui.theme.components.LoadingText
+import com.spgrvl.kissos.wallet.ui.theme.components.PageTitle
+import com.spgrvl.kissos.wallet.ui.theme.components.RemovableChip
+import com.spgrvl.kissos.wallet.ui.theme.components.SecondButton
+import com.spgrvl.kissos.wallet.ui.theme.components.periodText
+import com.spgrvl.kissos.wallet.ui.theme.components.transactionDays
+import com.spgrvl.kissos.wallet.ui.theme.components.waitingTransactions
+import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModal
+import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModalData
+import com.spgrvl.kissos.wallet.ui.theme.modal.QuestionModal
 import kotlinx.collections.immutable.toImmutableList
-import java.util.UUID
 
-@ExperimentalFoundationApi
+/** The report, or one of the pages where its filters are set. */
+internal enum class ReportPage { Report, Filters, Accounts, Categories }
+
 @Composable
-fun BoxWithConstraintsScope.ReportScreen(
-    screen: ReportScreen
-) {
+fun BoxWithConstraintsScope.ReportScreen(screen: ReportScreen) {
     val viewModel: ReportViewModel = viewModel()
-    val state = viewModel.uiState()
-
-    UI(
-        state = state,
-        onEventHandler = viewModel::onEvent
-    )
+    val nav = navigation()
+    var page by rememberSaveable { mutableStateOf(ReportPage.Report) }
+    LaunchedEffect(screen, page) {
+        nav.onBackPressed[screen] = {
+            when (page) {
+                ReportPage.Report -> {
+                    viewModel.onEvent(ReportScreenEvent.Leave)
+                    false
+                }
+                ReportPage.Filters -> {
+                    viewModel.onEvent(ReportScreenEvent.SetDraft(null))
+                    page = ReportPage.Report
+                    true
+                }
+                ReportPage.Accounts, ReportPage.Categories -> {
+                    page = ReportPage.Filters
+                    true
+                }
+            }
+        }
+    }
+    ReportPages(page = page, state = viewModel.uiState(), onEvent = viewModel::onEvent, onOpen = { page = it })
 }
 
-@ExperimentalFoundationApi
 @Composable
-private fun BoxWithConstraintsScope.UI(
-    state: ReportScreenState = ReportScreenState(),
-    onEventHandler: (ReportScreenEvent) -> Unit = {}
+internal fun BoxWithConstraintsScope.ReportPages(
+    page: ReportPage,
+    state: ReportScreenState,
+    onEvent: (ReportScreenEvent) -> Unit,
+    onOpen: (ReportPage) -> Unit,
 ) {
-    val legacyTransactions = state.transactions
+    val filter = state.filter
+    val draft = state.draft
+    when {
+        filter == null -> Column(Modifier.fillMaxSize().systemBarsPadding()) {
+            KissosToolbar(onBack = navigation()::onBackPressed, paddingBottom = 8.dp)
+            PageTitle(stringResource(R.string.report))
+        }
+        page == ReportPage.Report || draft == null -> ReportContent(
+            state = state,
+            filter = filter,
+            onEvent = onEvent,
+            onOpenFilters = {
+                onEvent(ReportScreenEvent.SetDraft(filter))
+                onOpen(ReportPage.Filters)
+            },
+        )
+        else -> FilterPages(page = page, state = state, filter = draft, onEvent = onEvent, onOpen = onOpen)
+    }
+}
+
+@Composable
+private fun BoxWithConstraintsScope.ReportContent(
+    state: ReportScreenState,
+    filter: ReportFilter,
+    onEvent: (ReportScreenEvent) -> Unit,
+    onOpenFilters: () -> Unit,
+) {
     val nav = navigation()
     val context = LocalContext.current
-
+    val report = state.report
+    var period by remember { mutableStateOf<ChoosePeriodModalData?>(null) }
+    var skipping by remember { mutableStateOf(false) }
     val listState = rememberScrollPositionListState(key = "reports")
-
-    if (state.loading) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .zIndex(1000f)
-                .background(pureBlur())
-                .clickableNoIndication(rememberInteractionSource()) {
-                    // consume clicks
-                },
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = stringResource(R.string.generating_report),
-                style = UI.typo.b1.style(
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Orange
-                )
-            )
-        }
-    }
-
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .systemBarsPadding(),
-        state = listState
-    ) {
-        stickyHeader {
-            Toolbar(
-                onExport = {
-                    onEventHandler.invoke(ReportScreenEvent.OnExport(context = context))
-                },
-                onFilter = {
-                    onEventHandler.invoke(
-                        ReportScreenEvent.OnFilterOverlayVisible(
-                            filterOverlayVisible = true
-                        )
-                    )
-                }
-            )
-        }
-
-        item {
-            Text(
-                modifier = Modifier.padding(
-                    start = 32.dp
-                ),
-                text = stringResource(R.string.reports),
-                style = UI.typo.h2.style(
-                    fontWeight = FontWeight.ExtraBold
-                )
-            )
-
-            Spacer(Modifier.height(8.dp))
-
-            BalanceRow(
-                modifier = Modifier
-                    .padding(start = 32.dp),
-                textColor = UI.colors.pureInverse,
-                currency = state.baseCurrency,
-                balance = state.balance,
-                balanceAmountPrefix = when {
-                    state.balance > 0 -> "+"
-                    else -> null
-                }
-            )
-
-            Spacer(Modifier.height(20.dp))
-
-            IncomeExpensesCards(
-                history = state.history,
-                currency = state.baseCurrency,
-                income = state.income,
-                expenses = state.expenses,
-                hasAddButtons = false,
-                itemColor = UI.colors.pure,
-                incomeHeaderCardClicked = {
-                    if (state.transactions.isNotEmpty()) {
-                        nav.navigateTo(
-                            PieChartStatisticScreen(
-                                type = TransactionType.INCOME,
-                                transactions = legacyTransactions.toImmutableList(),
-                                accountList = state.accountIdFilters,
-                                treatTransfersAsIncomeExpense = state.treatTransfersAsIncExp
-                            )
-                        )
-                    }
-                },
-                expenseHeaderCardClicked = {
-                    if (state.transactions.isNotEmpty()) {
-                        nav.navigateTo(
-                            PieChartStatisticScreen(
-                                type = TransactionType.EXPENSE,
-                                transactions = legacyTransactions.toImmutableList(),
-                                accountList = state.accountIdFilters,
-                                treatTransfersAsIncomeExpense = state.treatTransfersAsIncExp
-                            )
-                        )
-                    }
-                }
-            )
-
-            if (state.showTransfersAsIncExpCheckbox) {
-                KissosCheckboxWithText(
-                    modifier = Modifier
-                        .padding(16.dp),
-                    text = stringResource(R.string.transfers_as_income_expense),
-                    checked = state.treatTransfersAsIncExp
-                ) {
-                    onEventHandler.invoke(
-                        ReportScreenEvent.OnTreatTransfersAsIncomeExpense(
-                            transfersAsIncomeExpense = it
-                        )
-                    )
-                }
-            } else {
-                Spacer(Modifier.height(32.dp))
-            }
-
-            TransactionsDividerLine(
-                paddingHorizontal = 0.dp
-            )
-
-            Spacer(Modifier.height(4.dp))
-        }
-
-        if (state.filter != null) {
-            transactions(
-                baseData = AppBaseData(
-                    baseCurrency = state.baseCurrency,
-                    categories = state.categories,
-                    accounts = state.accounts,
-                ),
-
-                upcoming = LegacyDueSection(
-                    trns = state.upcomingTransactions,
-                    stats = IncomeExpensePair(
-                        income = state.upcomingIncome.toBigDecimal(),
-                        expense = state.upcomingExpenses.toBigDecimal()
-                    ),
-                    expanded = state.upcomingExpanded
-                ),
-
-                setUpcomingExpanded = {
-                    onEventHandler.invoke(ReportScreenEvent.OnUpcomingExpanded(upcomingExpanded = it))
-                },
-
-                overdue = LegacyDueSection(
-                    trns = state.overdueTransactions,
-                    stats = IncomeExpensePair(
-                        income = state.overdueIncome.toBigDecimal(),
-                        expense = state.overdueExpenses.toBigDecimal()
-                    ),
-                    expanded = state.overdueExpanded
-                ),
-                setOverdueExpanded = {
-                    onEventHandler.invoke(ReportScreenEvent.OnOverdueExpanded(overdueExpanded = it))
-                },
-
-                history = state.history,
-                lastItemSpacer = 48.dp,
-
-                onPayOrGet = {
-                    onEventHandler.invoke(ReportScreenEvent.OnPayOrGetLegacy(transaction = it))
-                },
-                emptyStateTitle = stringRes(R.string.no_transactions),
-                emptyStateText = stringRes(R.string.no_transactions_for_your_filter),
-                shouldShowAccountSpecificColorInTransactions = state.showAccountColorsInTransactions,
-                onSkipTransaction = {
-                    onEventHandler.invoke(ReportScreenEvent.SkipTransactionLegacy(transaction = it))
-                },
-                onSkipAllTransactions = {
-                    onEventHandler.invoke(ReportScreenEvent.SkipTransactionsLegacy(transactions = it))
-                }
-            )
-        } else {
+    Column(Modifier.fillMaxSize().systemBarsPadding()) {
+        KissosToolbar(onBack = { nav.onBackPressed() }, paddingBottom = 8.dp)
+        LazyColumn(Modifier.weight(1f).testTag("report"), state = listState) {
+            item { PageTitle(stringResource(R.string.report)) }
             item {
-                NoFilterEmptyState(
-                    setFilterOverlayVisible = {
-                        onEventHandler.invoke(
-                            ReportScreenEvent.OnFilterOverlayVisible(
-                                filterOverlayVisible = it
-                            )
-                        )
-                    }
+                Tools(
+                    filter = filter,
+                    onPeriodClick = { period = ChoosePeriodModalData(period = filter.period) },
+                    onFiltersClick = onOpenFilters,
+                )
+            }
+            if (filter.isChanged) {
+                item { ActiveFilters(filter, state) { onEvent(ReportScreenEvent.SetFilter(it)) } }
+            }
+            if (report == null) {
+                item { LoadingText(Modifier.padding(horizontal = 24.dp, vertical = 16.dp), isBig = true) }
+            } else {
+                report(
+                    report = report,
+                    filter = filter,
+                    baseData = state.baseData,
+                    onExport = { onEvent(ReportScreenEvent.Export(context)) },
+                    onSkipAll = { skipping = true },
+                    onClear = { onEvent(ReportScreenEvent.SetFilter(ReportFilter(filter.period))) },
+                )
+            }
+            item { Spacer(Modifier.height(32.dp)) }
+        }
+    }
+    ChoosePeriodModal(modal = period, dismiss = { period = null }) {
+        onEvent(ReportScreenEvent.SetFilter(filter.copy(period = it)))
+    }
+    QuestionModal(
+        visible = skipping,
+        title = stringResource(R.string.confirm_skip_all),
+        description = stringResource(R.string.confirm_skip_all_description),
+        yes = stringResource(R.string.skip_them),
+        no = stringResource(R.string.keep_those),
+        dismiss = { skipping = false },
+    ) {
+        onEvent(ReportScreenEvent.SkipAll(report?.overdue.orEmpty()))
+        skipping = false
+    }
+}
+
+@Suppress("LongParameterList")
+private fun LazyListScope.report(
+    report: Report,
+    filter: ReportFilter,
+    baseData: AppBaseData,
+    onExport: () -> Unit,
+    onSkipAll: () -> Unit,
+    onClear: () -> Unit,
+) {
+    val isEmpty = report.count == 0 && report.overdue.isEmpty() && report.upcoming.isEmpty()
+    if (isEmpty) {
+        item {
+            BigMessage(
+                icon = R.drawable.ic_search,
+                title = stringResource(R.string.search_nothing_found),
+                text = stringResource(
+                    if (filter.isChanged) R.string.report_nothing_matches else R.string.report_nothing_in_period
+                ),
+                modifier = Modifier.padding(top = 48.dp),
+            )
+        }
+        if (filter.isChanged) {
+            item {
+                SecondButton(
+                    text = stringResource(R.string.report_clear_filters),
+                    onClick = onClear,
+                    modifier = Modifier.padding(horizontal = 20.dp).testTag("clear_filters"),
                 )
             }
         }
+        return
     }
-
-    FilterOverlay(
-        visible = state.filterOverlayVisible,
-        baseCurrency = state.baseCurrency,
-        accounts = state.accounts,
-        categories = state.categories,
-        filter = state.filter,
-        allTags = state.allTags,
-        onClose = {
-            onEventHandler.invoke(
-                ReportScreenEvent.OnFilterOverlayVisible(
-                    filterOverlayVisible = false
-                )
-            )
-        },
-        onSetFilter = {
-            onEventHandler.invoke(ReportScreenEvent.OnFilter(filter = it))
-        },
-        onTagSearch = {
-            onEventHandler.invoke(ReportScreenEvent.OnTagSearch(data = it))
-        }
+    item { Sums(report = report, filter = filter, currency = baseData.baseCurrency) }
+    item { ReportButtons(report = report, filter = filter, onExport = onExport) }
+    waitingTransactions(
+        overdue = report.overdue,
+        upcoming = report.upcoming,
+        baseData = baseData,
+        onSkipAll = onSkipAll,
     )
+    transactionDays(days = report.days, baseData = baseData)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun NoFilterEmptyState(
-    setFilterOverlayVisible: (Boolean) -> Unit
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally
+private fun Tools(filter: ReportFilter, onPeriodClick: () -> Unit, onFiltersClick: () -> Unit) {
+    FlowRow(
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Spacer(Modifier.height(16.dp))
-
-        KissosIcon(
-            icon = R.drawable.ic_filter_l,
-            tint = Gray
+        IconChip(
+            icon = R.drawable.ic_vue_main_calendar,
+            text = periodText(filter.period),
+            onClick = onPeriodClick,
+            modifier = Modifier.testTag("report_period"),
         )
-
-        Spacer(Modifier.height(8.dp))
-
-        Text(
-            text = stringResource(R.string.no_filter),
-            style = UI.typo.b1.style(
-                color = Gray,
-                fontWeight = FontWeight.ExtraBold
-            )
+        IconChip(
+            icon = R.drawable.ic_filter_xs,
+            text = stringResource(R.string.report_filters),
+            onClick = onFiltersClick,
+            modifier = Modifier.testTag("report_filters"),
         )
-
-        Spacer(Modifier.height(8.dp))
-
-        Text(
-            modifier = Modifier.padding(horizontal = 32.dp),
-            text = stringResource(R.string.invalid_filter_warning),
-            style = UI.typo.b2.style(
-                color = Gray,
-                fontWeight = FontWeight.Medium,
-                textAlign = TextAlign.Center
-            )
-        )
-
-        Spacer(Modifier.height(32.dp))
-
-        KissosButton(
-            iconStart = R.drawable.ic_filter_xs,
-            text = stringResource(R.string.set_filter)
-        ) {
-            setFilterOverlayVisible(true)
-        }
-
-        Spacer(Modifier.height(96.dp))
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Toolbar(
-    onExport: () -> Unit,
-    onFilter: () -> Unit
-) {
+private fun ActiveFilters(filter: ReportFilter, state: ReportScreenState, onChange: (ReportFilter) -> Unit) {
+    FlowRow(
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        activeFilters(filter, state).forEach {
+            RemovableChip(text = it.text, onRemove = { onChange(it.without) })
+        }
+    }
+}
+
+/** What was left, or only what was spent, received or moved when the report is about just that. */
+@Composable
+private fun Sums(report: Report, filter: ReportFilter, currency: String) {
+    val context = LocalContext.current
     val nav = navigation()
-    KissosToolbar(
-        backButtonType = BackButtonType.CLOSE,
-        onBack = {
-            nav.back()
-        }
+    val left = report.income - report.expenses
+    val onlyExpenses = filter.types == setOf(TransactionType.EXPENSE)
+    val onlyIncome = filter.types == setOf(TransactionType.INCOME)
+    val onlyTransfers = filter.types == setOf(TransactionType.TRANSFER) && !filter.countTransfers
+    Column(
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Spacer(Modifier.weight(1f))
-
-        // Export CSV
-        KissosOutlinedButton(
-            text = stringResource(R.string.export),
-            iconTint = Green,
-            textColor = Green,
-            solidBackground = true,
-            padding = 8.dp,
-            iconStart = R.drawable.ic_export_csv
-        ) {
-            onExport()
+        val (label, amount) = when {
+            onlyExpenses -> R.string.home_spent to report.expenses
+            onlyIncome -> R.string.home_received to report.income
+            onlyTransfers -> R.string.report_transferred to report.transferred
+            left < 0 -> R.string.home_over to -left
+            else -> R.string.home_left to left
         }
-
-        Spacer(Modifier.width(16.dp))
-
-        // Filter
-        CircleButtonFilled(
-            icon = R.drawable.ic_filter_xs
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(UI.colors.primaryFill, RoundedCornerShape(24.dp))
+                .padding(horizontal = 20.dp, vertical = 14.dp),
         ) {
-            onFilter()
+            Text(
+                text = stringResource(label),
+                style = UI.typo.nB2.style(color = UI.colors.onPrimary, fontWeight = FontWeight.Bold)
+            )
+            Text(
+                modifier = Modifier.testTag("report_total"),
+                text = CurrencyDisplay.money(context, amount, currency),
+                style = UI.typo.nH1.style(color = UI.colors.onPrimary, fontWeight = FontWeight.ExtraBold)
+            )
+            Text(
+                text = countText(report),
+                style = UI.typo.nB2.style(color = UI.colors.onPrimary, fontWeight = FontWeight.Medium)
+            )
         }
-
-        Spacer(Modifier.width(24.dp))
+        if (!onlyExpenses && !onlyIncome && !onlyTransfers) {
+            IncomeAndExpenses(
+                income = CurrencyDisplay.money(context, report.income, currency),
+                spent = CurrencyDisplay.money(context, report.expenses, currency),
+                onIncomeClick = { nav.navigateTo(chart(TransactionType.INCOME, report, filter)) },
+                onSpentClick = { nav.navigateTo(chart(TransactionType.EXPENSE, report, filter)) },
+            )
+        }
     }
 }
 
-@ExperimentalFoundationApi
-@Preview
 @Composable
-private fun Preview(theme: Theme = Theme.LIGHT) {
-    KissosWalletPreview(theme) {
-        val acc1 = Account("Cash", color = Green.toArgb())
-        val acc2 = Account("DSK", color = GreenDark.toArgb())
-        val cat1 = Category(
-            name = NotBlankTrimmedString.unsafe("Science"),
-            color = ColorInt(Purple1Dark.toArgb()),
-            icon = IconAsset.unsafe("atom"),
-            id = CategoryId(UUID.randomUUID()),
-            orderNum = 0.0,
+private fun ReportButtons(report: Report, filter: ReportFilter, onExport: () -> Unit) {
+    val nav = navigation()
+    ButtonsRow {
+        if (report.income > 0 || report.expenses > 0) {
+            ActionButton(
+                icon = R.drawable.ic_vue_chart_chart,
+                text = stringResource(R.string.report_see_chart),
+                onClick = {
+                    val type = if (report.expenses > 0) TransactionType.EXPENSE else TransactionType.INCOME
+                    nav.navigateTo(chart(type, report, filter))
+                },
+                modifier = it.testTag("report_chart"),
+            )
+        }
+        ActionButton(
+            icon = R.drawable.ic_export_csv,
+            text = stringResource(R.string.export_to_file),
+            onClick = onExport,
+            modifier = it.testTag("report_export"),
         )
-        val state = ReportScreenState(
-            baseCurrency = "BGN",
-            balance = -6405.66,
-            income = 2000.0,
-            expenses = 8405.66,
-            upcomingIncome = 4800.23,
-            upcomingExpenses = 0.0,
-            overdueIncome = 2335.12,
-            overdueExpenses = 0.0,
-            history =
-            persistentListOf(),
-            upcomingTransactions = persistentListOf(),
-            overdueTransactions = persistentListOf(),
-
-            upcomingExpanded = true,
-            overdueExpanded = true,
-            filter = ReportFilter.emptyFilter("BGN"),
-            loading = false,
-            accounts = persistentListOf(
-                acc1,
-                acc2,
-                Account("phyre", color = GreenLight.toArgb(), icon = "cash"),
-                Account("Revolut", color = KissosDark.toArgb()),
-            ),
-            categories = persistentListOf(
-                cat1,
-                Category(
-                    name = NotBlankTrimmedString.unsafe("Pet"),
-                    color = ColorInt(Red3Light.toArgb()),
-                    icon = IconAsset.unsafe("pet"),
-                    id = CategoryId(UUID.randomUUID()),
-                    orderNum = 0.0,
-                ),
-                Category(
-                    name = NotBlankTrimmedString.unsafe("Home"),
-                    color = ColorInt(Green.toArgb()),
-                    icon = null,
-                    id = CategoryId(UUID.randomUUID()),
-                    orderNum = 0.0,
-                ),
-            ),
-        )
-
-        UI(state = state)
     }
 }
 
-@ExperimentalFoundationApi
-@Preview
+private fun chart(type: TransactionType, report: Report, filter: ReportFilter): PieChartStatisticScreen =
+    PieChartStatisticScreen(
+        type = type,
+        transactions = report.transactions,
+        accountList = filter.accounts.toImmutableList(),
+        treatTransfersAsIncomeExpense = filter.countTransfers,
+    )
+
+/** Those that wait aren't in the amount, so they're counted apart. */
 @Composable
-private fun Preview_NO_FILTER(theme: Theme = Theme.LIGHT) {
-    KissosWalletPreview(theme) {
-        val acc1 = Account("Cash", color = Green.toArgb())
-        val acc2 = Account("DSK", color = GreenDark.toArgb())
-        val cat1 = Category(
-            name = NotBlankTrimmedString.unsafe("Science"),
-            color = ColorInt(Purple1Dark.toArgb()),
-            icon = IconAsset.unsafe("atom"),
-            id = CategoryId(UUID.randomUUID()),
-            orderNum = 0.0,
-        )
-        val state = ReportScreenState(
-            baseCurrency = "BGN",
-            balance = 0.0,
-            income = 0.0,
-            expenses = 0.0,
-            upcomingIncome = 0.0,
-            upcomingExpenses = 0.0,
-            overdueIncome = 0.0,
-            overdueExpenses = 0.0,
-
-            history = persistentListOf(),
-            upcomingTransactions = persistentListOf(),
-            overdueTransactions = persistentListOf(),
-
-            upcomingExpanded = true,
-            overdueExpanded = true,
-
-            filter = null,
-            loading = false,
-
-            accounts = persistentListOf(
-                acc1,
-                acc2,
-                Account("phyre", color = GreenLight.toArgb(), icon = "cash"),
-                Account("Revolut", color = KissosDark.toArgb()),
-            ),
-            categories = persistentListOf(
-                cat1,
-                Category(
-                    name = NotBlankTrimmedString.unsafe("Pet"),
-                    color = ColorInt(Red3Light.toArgb()),
-                    icon = IconAsset.unsafe("pet"),
-                    id = CategoryId(UUID.randomUUID()),
-                    orderNum = 0.0,
-                ),
-                Category(
-                    name = NotBlankTrimmedString.unsafe("Home"),
-                    color = ColorInt(Green.toArgb()),
-                    icon = null,
-                    id = CategoryId(UUID.randomUUID()),
-                    orderNum = 0.0,
-                ),
-            ),
-        )
-
-        UI(state = state)
+private fun countText(report: Report): String {
+    val done = pluralStringResource(R.plurals.report_count, report.count, report.count)
+    val waiting = report.overdue.size + report.upcoming.size
+    return if (waiting == 0) {
+        done
+    } else {
+        pluralStringResource(R.plurals.report_count_and_waiting, waiting, done, waiting)
     }
-}
-
-/** For screenshot testing */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-fun ReportUiTest(isDark: Boolean) {
-    val theme = if (isDark) Theme.DARK else Theme.LIGHT
-    Preview(theme)
-}
-
-/** For screenshot testing */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-fun ReportNoFilterUiTest(isDark: Boolean) {
-    val theme = if (isDark) Theme.DARK else Theme.LIGHT
-    Preview_NO_FILTER(theme)
 }

@@ -1,489 +1,247 @@
 package com.spgrvl.kissos.home
 
-import com.spgrvl.kissos.ui.CurrencyDisplay
-import androidx.annotation.DrawableRes
-import androidx.compose.animation.ExperimentalAnimationApi
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.spgrvl.kissos.base.model.TransactionType
-import com.spgrvl.kissos.design.api.LocalTimeConverter
-import com.spgrvl.kissos.design.api.LocalTimeFormatter
 import com.spgrvl.kissos.design.api.LocalTimeProvider
 import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.design.utils.thenIf
 import com.spgrvl.kissos.legacy.data.model.TimePeriod
 import com.spgrvl.kissos.legacy.kissosWalletCtx
-import com.spgrvl.kissos.legacy.ui.component.transaction.TransactionsDividerLine
-import com.spgrvl.kissos.legacy.utils.clickableNoIndication
-import com.spgrvl.kissos.legacy.utils.drawColoredShadow
-import com.spgrvl.kissos.legacy.utils.format
 import com.spgrvl.kissos.legacy.utils.horizontalSwipeListener
 import com.spgrvl.kissos.legacy.utils.isNotNullOrBlank
-import com.spgrvl.kissos.legacy.utils.rememberInteractionSource
 import com.spgrvl.kissos.legacy.utils.rememberSwipeListenerState
-import com.spgrvl.kissos.legacy.utils.shortenAmount
-import com.spgrvl.kissos.legacy.utils.shouldShortAmount
-import com.spgrvl.kissos.legacy.utils.springBounce
-import com.spgrvl.kissos.legacy.utils.toDensityPx
-import com.spgrvl.kissos.legacy.utils.verticalSwipeListener
 import com.spgrvl.kissos.navigation.PieChartStatisticScreen
 import com.spgrvl.kissos.navigation.navigation
+import com.spgrvl.kissos.ui.CurrencyDisplay
 import com.spgrvl.kissos.ui.R
-import com.spgrvl.kissos.wallet.ui.theme.Gradient
-import com.spgrvl.kissos.wallet.ui.theme.GradientGreen
-import com.spgrvl.kissos.wallet.ui.theme.Gray
-import com.spgrvl.kissos.wallet.ui.theme.Green
-import com.spgrvl.kissos.wallet.ui.theme.White
-import com.spgrvl.kissos.wallet.ui.theme.components.BalanceRow
-import com.spgrvl.kissos.wallet.ui.theme.components.BalanceRowMini
+import com.spgrvl.kissos.wallet.ui.theme.components.IncomeAndExpenses
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosIcon
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosOutlinedButton
-import com.spgrvl.kissos.wallet.ui.theme.wallet.AmountCurrencyB1
+import com.spgrvl.kissos.wallet.ui.theme.components.monthInSentence
+import com.spgrvl.kissos.wallet.ui.theme.components.periodText
+import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
 import kotlin.math.absoluteValue
+import kotlin.math.roundToInt
 
-private val HeaderGap = 8.dp
+/** From this text size the month is abbreviated, so there's room for the greeting beside it. */
+private const val LargeText = 1.3f
+private const val Hidden = "****"
+private const val BarAlpha = 0.28f
+private const val Percent = 100
 
-// Font size of BalanceRowMini's amount
-private val HeaderBalanceFontSize = 22.sp
-
-// Everything in the row except the texts: its paddings (48), the gap (8), the period button's
-// icon and paddings (80) and the space for the menu button (52)
-private val HeaderFixedWidth = 48.dp + HeaderGap + 80.dp + 52.dp
-
-@ExperimentalAnimationApi
+/** The greeting, and the month that Home shows. */
 @Composable
-internal fun HomeHeader(
-    expanded: Boolean,
+internal fun HomeTopRow(
     name: String,
     period: TimePeriod,
-    currency: String,
-    balance: Double,
     onShowMonthModal: () -> Unit,
-    onBalanceClick: () -> Unit,
     onSelectNextMonth: () -> Unit,
-    hideBalance: Boolean,
-    onHiddenBalanceClick: () -> Unit,
-    onSelectPreviousMonth: () -> Unit,
-) {
-    Column {
-        val percentExpanded by animateFloatAsState(
-            targetValue = if (expanded) 1f else 0f,
-            animationSpec = springBounce(
-                stiffness = Spring.StiffnessLow
-            ),
-            label = "Home Header Expand Collapse"
-        )
-
-        Spacer(Modifier.height(20.dp))
-
-        HeaderStickyRow(
-            percentExpanded = percentExpanded,
-            name = name,
-            period = period,
-            currency = currency,
-            balance = balance,
-            hideBalance = hideBalance,
-
-            onShowMonthModal = onShowMonthModal,
-            onBalanceClick = onBalanceClick,
-            onHiddenBalanceClick = onHiddenBalanceClick,
-            onSelectNextMonth = onSelectNextMonth,
-            onSelectPreviousMonth = onSelectPreviousMonth,
-        )
-
-        Spacer(Modifier.height(16.dp))
-
-        if (percentExpanded < 0.5f) {
-            TransactionsDividerLine(
-                modifier = Modifier.alpha(1f - percentExpanded),
-                paddingHorizontal = 0.dp
-            )
-        }
-    }
-}
-
-@Composable
-private fun HeaderStickyRow(
-    percentExpanded: Float,
-    name: String,
-    period: TimePeriod,
-    currency: String,
-    balance: Double,
-    onShowMonthModal: () -> Unit,
-    onBalanceClick: () -> Unit,
-    onSelectNextMonth: () -> Unit,
-    hideBalance: Boolean,
-    onHiddenBalanceClick: () -> Unit,
     onSelectPreviousMonth: () -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp),
+            .padding(start = 24.dp, end = 20.dp, top = 16.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.End,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(
+        Text(
             modifier = Modifier
                 .weight(1f)
-                .padding(end = HeaderGap),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            Text(
-                modifier = Modifier
-                    .alpha(percentExpanded)
-                    .testTag("home_greeting_text"),
-                text = if (name.isNotNullOrBlank()) {
-                    stringResource(
-                        R.string.hi_name,
-                        name,
-                    )
-                } else {
-                    stringResource(R.string.hi)
-                },
-                style = UI.typo.b1.style(
-                    fontWeight = FontWeight.ExtraBold,
-                    color = UI.colors.pureInverse,
-                ),
-                // A long name or month label wraps the greeting onto a second line instead of cutting it
-                overflow = TextOverflow.Ellipsis,
-                maxLines = 2,
-            )
-
-            // Balance mini row
-            if (percentExpanded < 1f) {
-                BalanceRowMini(
-                    modifier = Modifier
-                        .alpha(alpha = 1f - percentExpanded)
-                        .clickableNoIndication(rememberInteractionSource()) {
-                            if (hideBalance) {
-                                onHiddenBalanceClick()
-                            } else {
-                                onBalanceClick()
-                            }
-                        },
-                    currency = currency,
-                    balance = balance,
-                    shortenBigNumbers = true,
-                    hiddenMode = hideBalance,
-                    doubleRowDisplay = true,
-                )
-            }
-        }
-
+                .testTag("home_greeting_text"),
+            text = if (name.isNotNullOrBlank()) {
+                stringResource(R.string.hi_name, name)
+            } else {
+                stringResource(R.string.hi)
+            },
+            style = UI.typo.b1.style(fontWeight = FontWeight.ExtraBold, color = UI.colors.pureInverse),
+            // A long name wraps onto a second line instead of being cut
+            overflow = TextOverflow.Ellipsis,
+            maxLines = 2,
+        )
         KissosOutlinedButton(
             modifier = Modifier.horizontalSwipeListener(
                 sensitivity = 75,
                 state = rememberSwipeListenerState(),
-                onSwipeLeft = {
-                    onSelectNextMonth()
-                },
-                onSwipeRight = {
-                    onSelectPreviousMonth()
-                },
+                onSwipeLeft = onSelectNextMonth,
+                onSwipeRight = onSelectPreviousMonth,
             ),
             iconStart = R.drawable.ic_calendar,
-            text = headerPeriodText(
-                period = period,
-                currency = currency,
-                balance = balance,
-                hideBalance = hideBalance,
-            ),
+            text = periodText(period),
             minWidth = 130.dp,
         ) {
             onShowMonthModal()
         }
-
-        Spacer(Modifier.width(12.dp))
-
-        Spacer(Modifier.width(40.dp)) // settings menu button spacer
     }
 }
 
-/**
- * The period next to the balance: the month's full name, or its abbreviation when the balance
- * wouldn't fit beside it (large system font, small screen).
- */
+/** What Home is about: what's left of the month's income, or only the spending for those who don't add any income. */
+@Suppress("LongParameterList")
 @Composable
-private fun headerPeriodText(
+internal fun MonthSummary(
     period: TimePeriod,
     currency: String,
-    balance: Double,
-    hideBalance: Boolean,
-): String {
-    val context = kissosWalletCtx()
-    val fullText = period.toDisplayShort(
-        startDateOfMonth = context.startDayOfMonth,
-        timeConverter = LocalTimeConverter.current,
-        timeProvider = LocalTimeProvider.current,
-        timeFormatter = LocalTimeFormatter.current,
-    )
-    val balanceText = when {
-        hideBalance -> "****"
-        shouldShortAmount(balance) -> shortenAmount(balance)
-        else -> balance.format(currency)
-    }
-    val textMeasurer = rememberTextMeasurer()
-    val balanceWidth = textMeasurer.measure(
-        text = balanceText,
-        style = UI.typo.nH1.style(fontWeight = FontWeight.ExtraBold).copy(fontSize = HeaderBalanceFontSize),
-    ).size.width
-    val periodWidth = textMeasurer.measure(
-        text = fullText,
-        style = UI.typo.b2.style(fontWeight = FontWeight.Bold),
-    ).size.width
-    val fits = balanceWidth + periodWidth + HeaderFixedWidth.toDensityPx() <= context.screenWidth
-    // screenWidth is 0 until the first layout
-    return if (fits || context.screenWidth <= 0) {
-        fullText
-    } else {
-        period.toDisplayCompact(
-            startDateOfMonth = context.startDayOfMonth,
-            timeConverter = LocalTimeConverter.current,
-            timeProvider = LocalTimeProvider.current,
-            timeFormatter = LocalTimeFormatter.current,
-        )
-    }
-}
-
-@ExperimentalAnimationApi
-@Composable
-fun CashFlowInfo(
-    currency: String,
-    balance: Double,
-    monthlyIncome: Double,
-    monthlyExpenses: Double,
-    hideBalance: Boolean,
-    hideIncome: Boolean,
-    onHiddenIncomeClick: () -> Unit,
-    onOpenMoreMenu: () -> Unit,
-    onBalanceClick: () -> Unit,
-    percentExpanded: Float,
-    onHiddenBalanceClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier
-            .verticalSwipeListener(
-                sensitivity = Constants.SWIPE_DOWN_THRESHOLD_OPEN_MORE_MENU,
-                state = rememberSwipeListenerState(),
-                onSwipeDown = {
-                    onOpenMoreMenu()
-                },
-            ),
-    ) {
-        BalanceRow(
-            modifier = Modifier
-                .padding(horizontal = 20.dp)
-                .clickableNoIndication(rememberInteractionSource()) {
-                    if (hideBalance) {
-                        onHiddenBalanceClick()
-                    } else {
-                        onBalanceClick()
-                    }
-                }
-                .testTag("home_balance"),
-            currency = currency,
-            balance = balance,
-            shortenBigNumbers = true,
-            hiddenMode = hideBalance
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        IncomeExpenses(
-            percentExpanded = percentExpanded,
-            currency = currency,
-            monthlyIncome = monthlyIncome,
-            monthlyExpenses = monthlyExpenses,
-            hideIncome = hideIncome,
-            onHiddenIncomeClick = onHiddenIncomeClick
-        )
-
-        val cashflow = monthlyIncome - monthlyExpenses
-        if (cashflow != 0.0 && !hideBalance) {
-            Spacer(Modifier.height(12.dp))
-
-            Text(
-                modifier = Modifier.padding(
-                    start = 24.dp,
-                ),
-                text = stringResource(
-                    R.string.cashflow,
-                    CurrencyDisplay.format(
-                        (if (cashflow > 0) "+" else "") + cashflow.format(currency),
-                        currency
-                    ),
-                ),
-                style = UI.typo.nB2.style(
-                    color = if (cashflow < 0) Gray else Green,
-                ),
-            )
-
-            Spacer(Modifier.height(4.dp))
-        } else {
-            Spacer(Modifier.height(16.dp))
-        }
-    }
-}
-
-@Composable
-private fun IncomeExpenses(
-    percentExpanded: Float,
-    currency: String,
-    monthlyIncome: Double,
-    monthlyExpenses: Double,
+    spent: Double,
+    income: Double,
     hideIncome: Boolean,
     onHiddenIncomeClick: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Spacer(Modifier.width(16.dp))
-
-        val nav = navigation()
-
-        HeaderCard(
-            percentVisible = percentExpanded,
-            icon = R.drawable.ic_income,
-            backgroundGradient = GradientGreen,
-            textColor = White,
-            label = stringResource(R.string.income),
-            currency = currency,
-            amount = monthlyIncome,
-            testTag = "home_card_income"
-        ) {
-            if (hideIncome) {
-                onHiddenIncomeClick()
-            } else {
-                nav.navigateTo(
-                    PieChartStatisticScreen(
-                        type = TransactionType.INCOME,
-                    ),
-                )
-            }
-        }
-
-        Spacer(Modifier.width(12.dp))
-
-        HeaderCard(
-            percentVisible = percentExpanded,
-            icon = R.drawable.ic_expense,
-            backgroundGradient = Gradient(UI.colors.pureInverse, UI.colors.gray),
-            textColor = UI.colors.pure,
-            label = stringResource(R.string.expenses),
-            currency = currency,
-            amount = monthlyExpenses.absoluteValue,
-            testTag = "home_card_expense",
-        ) {
-            nav.navigateTo(
-                PieChartStatisticScreen(
-                    type = TransactionType.EXPENSE,
-                ),
-            )
-        }
-
-        Spacer(Modifier.width(16.dp))
-    }
-}
-
-@Composable
-private fun RowScope.HeaderCard(
-    @DrawableRes icon: Int,
-    backgroundGradient: Gradient,
-    percentVisible: Float,
-    textColor: Color,
-    label: String,
-    currency: String,
-    amount: Double,
-    testTag: String,
-    onClick: () -> Unit,
-) {
+    val nav = navigation()
+    val context = LocalContext.current
+    val onSpentClick = { nav.navigateTo(PieChartStatisticScreen(type = TransactionType.EXPENSE)) }
+    // What's left would give a hidden income away
+    val showLeft = income > 0 && !hideIncome
     Column(
         modifier = Modifier
-            .weight(1f)
-            .thenIf(percentVisible == 1f) {
-                drawColoredShadow(backgroundGradient.startColor)
-            }
-            .clip(UI.shapes.r4)
-            .background(backgroundGradient.asHorizontalBrush())
-            .testTag(testTag)
-            .clickable(
-                onClick = onClick,
-            ),
+            .padding(horizontal = 16.dp)
+            .testTag("home_month"),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Spacer(Modifier.height(12.dp))
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Spacer(Modifier.width(16.dp))
-
-            KissosIcon(
-                icon = icon,
-                tint = textColor,
-            )
-
-            Spacer(Modifier.width(4.dp))
-
-            Text(
-                text = label,
-                style = UI.typo.c.style(
-                    color = textColor,
-                    fontWeight = FontWeight.ExtraBold,
-                ),
-            )
-        }
-
-        Spacer(Modifier.height(4.dp))
-
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .align(Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
+                .clip(RoundedCornerShape(28.dp))
+                .background(UI.colors.primaryFill)
+                .thenIf(income <= 0) { clickable(role = Role.Button, onClick = onSpentClick) }
+                .padding(horizontal = 24.dp, vertical = 20.dp),
         ) {
-            Spacer(Modifier.width(20.dp))
-
-            AmountCurrencyB1(
-                amount = amount,
-                currency = currency,
-                textColor = textColor,
-                shortenBigNumbers = true,
+            Text(
+                text = monthLabel(
+                    period = period,
+                    inMonth = when {
+                        !showLeft -> R.string.home_spent_in
+                        income >= spent -> R.string.home_left_in
+                        else -> R.string.home_over_in
+                    },
+                    otherwise = when {
+                        !showLeft -> R.string.home_spent
+                        income >= spent -> R.string.home_left
+                        else -> R.string.home_over
+                    },
+                ),
+                style = UI.typo.b2.style(color = UI.colors.onPrimary, fontWeight = FontWeight.Bold)
             )
-
-            Spacer(Modifier.width(4.dp))
+            Text(
+                text = CurrencyDisplay.money(
+                    context = context,
+                    amount = if (showLeft) (income - spent).absoluteValue else spent,
+                    code = currency,
+                ),
+                style = UI.typo.nH1.style(color = UI.colors.onPrimary, fontWeight = FontWeight.ExtraBold)
+            )
+            if (showLeft) SpentPart(spent / income)
         }
-
-        Spacer(Modifier.height(20.dp))
+        if (income > 0) {
+            IncomeAndExpenses(
+                income = if (hideIncome) Hidden else CurrencyDisplay.money(context, income, currency),
+                spent = CurrencyDisplay.money(context, spent, currency),
+                onIncomeClick = {
+                    if (hideIncome) {
+                        onHiddenIncomeClick()
+                    } else {
+                        nav.navigateTo(PieChartStatisticScreen(type = TransactionType.INCOME))
+                    }
+                },
+                onSpentClick = onSpentClick,
+            )
+        }
     }
+}
+
+/** How much of the income is spent, as a bar and in words. */
+@Composable
+private fun SpentPart(part: Double) {
+    Column {
+        Box(
+            modifier = Modifier
+                .padding(top = 10.dp, bottom = 8.dp)
+                .fillMaxWidth()
+                .height(12.dp)
+                .background(UI.colors.onPrimary.copy(alpha = BarAlpha), CircleShape)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(part.toFloat().coerceIn(0f, 1f))
+                    .fillMaxHeight()
+                    .background(UI.colors.onPrimary, CircleShape)
+            )
+        }
+        Text(
+            text = stringResource(R.string.home_spent_part, (part * Percent).roundToInt().toString()),
+            style = UI.typo.nB2.style(color = UI.colors.onPrimary, fontWeight = FontWeight.Medium)
+        )
+    }
+}
+
+/** All the user's money, whichever month Home shows. */
+@Composable
+internal fun BalanceRow(balance: String?, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 24.dp, vertical = 8.dp)
+            .testTag("home_balance"),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        KissosIcon(
+            modifier = Modifier.size(20.dp),
+            icon = R.drawable.ic_vue_money_wallet,
+            tint = secondaryTextColor,
+        )
+        val largeText = LocalDensity.current.fontScale >= LargeText
+        val amount = @Composable {
+            Text(text = balance ?: Hidden, style = UI.typo.nB2.style(fontWeight = FontWeight.ExtraBold))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.home_balance),
+                style = UI.typo.nB2.style(color = secondaryTextColor, fontWeight = FontWeight.Medium)
+            )
+            if (largeText) amount()
+        }
+        if (!largeText) amount()
+    }
+}
+
+/** [inMonth] with the month's name, or [otherwise] when the period isn't a whole month: the button says which. */
+@Composable
+private fun monthLabel(period: TimePeriod, @StringRes inMonth: Int, @StringRes otherwise: Int): String {
+    val month = period.month?.takeIf { kissosWalletCtx().startDayOfMonth == 1 }
+        ?: return stringResource(otherwise)
+    val inSentence = monthInSentence(month.monthValue)
+    val year = period.year?.takeIf { it != LocalTimeProvider.current.localDateNow().year }
+    return stringResource(inMonth, if (year == null) inSentence else "$inSentence $year")
 }
