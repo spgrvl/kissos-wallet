@@ -16,6 +16,9 @@ import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuSection
 import com.spgrvl.kissos.wallet.ui.theme.components.QuietButton
 import com.spgrvl.kissos.wallet.ui.theme.components.TransactionRow
+import com.spgrvl.kissos.wallet.ui.theme.components.byDay
+import com.spgrvl.kissos.wallet.ui.theme.components.showLess
+import com.spgrvl.kissos.wallet.ui.theme.components.transactionDays
 
 private const val LatestShown = 8
 
@@ -43,4 +46,15 @@ internal fun LazyListScope.latestTransactions(
             )
         }
     }
+}
+
+/** The whole month, with each day's total. */
+internal fun LazyListScope.allTransactions(
+    history: List<TransactionHistoryItem>,
+    baseData: AppBaseData,
+    onShowLess: () -> Unit,
+) {
+    transactionDays(days = history.byDay(), baseData = baseData)
+    // A month with few already shows all of them
+    if (history.count { it is Transaction } > LatestShown) showLess(onShowLess)
 }

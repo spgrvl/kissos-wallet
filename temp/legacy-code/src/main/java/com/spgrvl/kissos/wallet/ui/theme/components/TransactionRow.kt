@@ -50,6 +50,7 @@ private val DotSize = 0.9.em
  * A transaction in one short row; a tap opens it.
  * @param showDay false where the day is already above it
  * @param accountId the account whose page it's on, so that it isn't named and a transfer to it counts as received
+ * @param isWaiting in the card of the ones that haven't happened yet, with how near each is
  * @param onClick instead of opening it
  */
 @Composable
@@ -59,6 +60,7 @@ fun TransactionRow(
     modifier: Modifier = Modifier,
     showDay: Boolean = true,
     accountId: UUID? = null,
+    isWaiting: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
     val nav = navigation()
@@ -96,7 +98,7 @@ fun TransactionRow(
                     )
                 }
             }
-            .padding(horizontal = 24.dp)
+            .padding(horizontal = if (isWaiting) 14.dp else 24.dp)
     ) {
         Row(
             modifier = Modifier.padding(vertical = 12.dp),
@@ -106,7 +108,7 @@ fun TransactionRow(
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .background(UI.colors.medium, CircleShape),
+                    .background(if (isWaiting) UI.colors.pure else UI.colors.medium, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 ItemIconSDefaultIcon(
@@ -122,12 +124,13 @@ fun TransactionRow(
                     baseData = baseData,
                     showDay = showDay,
                     showAccount = accountId == null,
+                    isWaiting = isWaiting,
                 )
                 if (largeText) amountText()
             }
             if (!largeText) amountText()
         }
-        HorizontalDivider(color = UI.colors.medium)
+        HorizontalDivider(color = if (isWaiting) UI.colors.primaryTint else UI.colors.medium)
     }
 }
 
@@ -138,6 +141,7 @@ private fun NameAndDetail(
     baseData: AppBaseData,
     showDay: Boolean,
     showAccount: Boolean,
+    isWaiting: Boolean,
 ) {
     val isTransfer = transaction.type == TransactionType.TRANSFER
     Column {
@@ -147,6 +151,10 @@ private fun NameAndDetail(
                 ?: stringResource(transaction.type.label),
             style = UI.typo.b2.style(fontWeight = FontWeight.Bold)
         )
+        if (isWaiting) {
+            DueText(transaction.dueDate)
+            return@Column
+        }
         Detail(
             text = when {
                 showDay -> dayText(transaction.dateTime ?: transaction.dueDate)
