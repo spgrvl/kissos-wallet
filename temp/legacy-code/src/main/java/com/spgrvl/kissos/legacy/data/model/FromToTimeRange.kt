@@ -5,14 +5,14 @@ import com.spgrvl.kissos.base.legacy.Transaction
 import com.spgrvl.kissos.base.legacy.stringRes
 import com.spgrvl.kissos.base.time.TimeConverter
 import com.spgrvl.kissos.base.time.TimeProvider
-import com.spgrvl.kissos.legacy.utils.dateNowUTC
+import com.spgrvl.kissos.legacy.utils.dateNowLocal
 import com.spgrvl.kissos.legacy.utils.kissosMaxTime
 import com.spgrvl.kissos.legacy.utils.kissosMinTime
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.ui.time.TimeFormatter
 import com.spgrvl.kissos.wallet.domain.pure.data.ClosedTimeRange
 import java.time.Instant
-import java.time.ZoneOffset
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 @Suppress("DataClassFunctions")
@@ -81,11 +81,11 @@ fun Iterable<Transaction>.filterUpcomingLegacy(
 
 fun Iterable<com.spgrvl.kissos.data.model.Transaction>.filterUpcoming():
     List<com.spgrvl.kissos.data.model.Transaction> {
-    val todayStartOfDayUTC = dateNowUTC().atStartOfDay().toInstant(ZoneOffset.UTC)
+    val todayStartOfDay = dateNowLocal().atStartOfDay(ZoneId.systemDefault()).toInstant()
 
     return filter {
         // make sure that it's in the future
-        !it.settled && !it.time.isBefore(todayStartOfDayUTC)
+        !it.settled && !it.time.isBefore(todayStartOfDay)
     }
 }
 
@@ -113,11 +113,11 @@ fun todayStartOfDayUtc(
 }
 
 fun Iterable<com.spgrvl.kissos.data.model.Transaction>.filterOverdue(): List<com.spgrvl.kissos.data.model.Transaction> {
-    val todayStartOfDayUTC = dateNowUTC().atStartOfDay().toInstant(ZoneOffset.UTC)
+    val todayStartOfDay = dateNowLocal().atStartOfDay(ZoneId.systemDefault()).toInstant()
 
     return filter {
         // make sure that it's in the past
-        !it.settled && it.time.isBefore(todayStartOfDayUTC)
+        !it.settled && it.time.isBefore(todayStartOfDay)
     }
 }
 

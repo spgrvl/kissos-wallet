@@ -40,7 +40,7 @@ import com.spgrvl.kissos.legacy.datamodel.temp.toImmutableLegacyTags
 import com.spgrvl.kissos.legacy.datamodel.temp.toLegacyDomain
 import com.spgrvl.kissos.legacy.domain.deprecated.logic.AccountCreator
 import com.spgrvl.kissos.legacy.utils.computationThread
-import com.spgrvl.kissos.legacy.utils.dateNowUTC
+import com.spgrvl.kissos.legacy.utils.dateNowLocal
 import com.spgrvl.kissos.legacy.utils.ioThread
 import com.spgrvl.kissos.legacy.utils.isNotNullOrBlank
 import com.spgrvl.kissos.legacy.utils.selectEndTextFieldValue
@@ -761,7 +761,7 @@ class TransactionsViewModel @Inject constructor(
 
     private fun nextMonth(screen: TransactionsScreen) {
         val month = period.value.month
-        val year = period.value.year ?: dateNowUTC().year
+        val year = period.value.year ?: dateNowLocal().year
         if (month != null) {
             start(
                 screen = screen,
@@ -773,7 +773,7 @@ class TransactionsViewModel @Inject constructor(
 
     private fun previousMonth(screen: TransactionsScreen) {
         val month = period.value.month
-        val year = period.value.year ?: dateNowUTC().year
+        val year = period.value.year ?: dateNowLocal().year
         if (month != null) {
             start(
                 screen = screen,
