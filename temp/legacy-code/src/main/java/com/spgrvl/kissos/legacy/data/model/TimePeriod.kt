@@ -5,7 +5,7 @@ import com.spgrvl.kissos.base.legacy.stringRes
 import com.spgrvl.kissos.base.time.TimeConverter
 import com.spgrvl.kissos.base.time.TimeProvider
 import com.spgrvl.kissos.legacy.utils.atEndOfDay
-import com.spgrvl.kissos.legacy.utils.dateNowUTC
+import com.spgrvl.kissos.legacy.utils.dateNowLocal
 import com.spgrvl.kissos.legacy.utils.endOfMonth
 import com.spgrvl.kissos.legacy.utils.startOfMonth
 import com.spgrvl.kissos.legacy.utils.withDayOfMonthSafe
@@ -45,8 +45,8 @@ data class TimePeriod(
          * return Nov. 10 - Dec. 9
          */
         fun currentMonth(startDayOfMonth: Int): TimePeriod {
-            val dateNowUTC = dateNowUTC()
-            val dayToday = dateNowUTC.dayOfMonth
+            val today = dateNowLocal()
+            val dayToday = today.dayOfMonth
 
             // Examples month = Nov. startDate = 7; Period = from Nov (7) till Dec (6)
             // => new period starts if today => startDayOfMonth
@@ -54,10 +54,10 @@ data class TimePeriod(
 
             val periodDate = if (newPeriodStarted) {
                 // new monthly period has already started then observe it => current month
-                dateNowUTC
+                today
             } else {
                 // new monthly period hasn't yet started then observe the ongoing one => previous month
-                dateNowUTC.minusMonths(1)
+                today.minusMonths(1)
             }
 
             return TimePeriod(
@@ -119,7 +119,7 @@ data class TimePeriod(
             )
 
             else -> {
-                val date = dateNowUTC()
+                val date = dateNowLocal()
                 FromToTimeRange(
                     from = startOfMonth(date, timeConverter),
                     to = endOfMonth(date, timeConverter)

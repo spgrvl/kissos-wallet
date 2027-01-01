@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -92,6 +90,7 @@ import com.spgrvl.kissos.wallet.ui.theme.findContrastTextColor
 import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModalData
 import com.spgrvl.kissos.wallet.ui.theme.modal.OrderRow
+import com.spgrvl.kissos.wallet.ui.theme.modal.ReorderButton
 import com.spgrvl.kissos.wallet.ui.theme.modal.ReorderPage
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.CategoryModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.CategoryModalData
@@ -129,7 +128,11 @@ private fun BoxWithConstraintsScope.UI(
     var reordering by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-        KissosToolbar(onBack = { nav.onBackPressed() }, paddingBottom = 8.dp)
+        KissosToolbar(onBack = { nav.onBackPressed() }, paddingBottom = 8.dp) {
+            if (state.categories.size > 1) {
+                ReorderButton(onClick = { sorting = true })
+            }
+        }
         LazyColumn(
             modifier = Modifier.weight(1f),
             state = if (state.categories.isEmpty()) {
@@ -140,11 +143,14 @@ private fun BoxWithConstraintsScope.UI(
         ) {
             item { PageTitle(stringResource(R.string.categories)) }
             item {
-                Tools(
-                    period = periodText(state.period),
-                    onPeriodClick = { periodModal = ChoosePeriodModalData(period = state.period) },
-                    onSortClick = { sorting = true },
-                )
+                Row(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp)) {
+                    IconChip(
+                        icon = R.drawable.ic_vue_main_calendar,
+                        text = periodText(state.period),
+                        onClick = { periodModal = ChoosePeriodModalData(period = state.period) },
+                        modifier = Modifier.testTag("categories_period"),
+                    )
+                }
             }
             if (state.showCategorySearchBar) {
                 item {
@@ -213,30 +219,6 @@ private val SortOrder.label: Int
         SortOrder.ALPHABETICAL -> R.string.sort_alphabetical
         SortOrder.DEFAULT -> R.string.sort_own_order
     }
-
-/** Which month it shows, and in what order. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun Tools(period: String, onPeriodClick: () -> Unit, onSortClick: () -> Unit) {
-    FlowRow(
-        modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        IconChip(
-            icon = R.drawable.ic_vue_main_calendar,
-            text = period,
-            onClick = onPeriodClick,
-            modifier = Modifier.testTag("categories_period"),
-        )
-        IconChip(
-            icon = R.drawable.ic_sort_by_alpha_24,
-            text = stringResource(R.string.order),
-            onClick = onSortClick,
-            modifier = Modifier.testTag("categories_sort"),
-        )
-    }
-}
 
 private fun LazyListScope.categories(state: CategoriesScreenState) {
     val query = state.searchQuery.trim()

@@ -3,7 +3,7 @@ package com.spgrvl.kissos.legacy.data.model
 import androidx.compose.runtime.Immutable
 import com.spgrvl.kissos.base.legacy.stringRes
 import com.spgrvl.kissos.legacy.KissosWalletCtx
-import com.spgrvl.kissos.legacy.utils.dateNowUTC
+import com.spgrvl.kissos.legacy.utils.dateNowLocal
 import com.spgrvl.kissos.ui.R
 import java.time.LocalDate
 
@@ -33,7 +33,7 @@ data class Month(
     }
 
     fun toDate(): LocalDate =
-        dateNowUTC()
+        dateNowLocal()
             .withMonth(monthValue)
 
     fun incrementMonthPeriod(

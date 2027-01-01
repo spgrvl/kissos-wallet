@@ -6,6 +6,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewModelScope
 import com.spgrvl.kissos.base.legacy.SharedPrefs
 import com.spgrvl.kissos.base.legacy.Transaction
@@ -27,7 +28,7 @@ import com.spgrvl.kissos.legacy.datamodel.Account
 import com.spgrvl.kissos.legacy.datamodel.Settings
 import com.spgrvl.kissos.legacy.datamodel.temp.toLegacyDomain
 import com.spgrvl.kissos.legacy.domain.action.viewmodel.home.ShouldHideIncomeAct
-import com.spgrvl.kissos.legacy.utils.dateNowUTC
+import com.spgrvl.kissos.legacy.utils.dateNowLocal
 import com.spgrvl.kissos.legacy.utils.ioThread
 import com.spgrvl.kissos.navigation.AccountsScreen
 import com.spgrvl.kissos.navigation.BalanceScreen
@@ -110,6 +111,10 @@ class HomeViewModel @Inject constructor(
     override fun uiState(): HomeState {
         LaunchedEffect(Unit) {
             start()
+        }
+        LifecycleResumeEffect(Unit) {
+            if (kissosContext.followNewMonth()) viewModelScope.launch { reload() }
+            onPauseOrDispose { }
         }
 
         return HomeState(
@@ -369,7 +374,7 @@ class HomeViewModel @Inject constructor(
 
     private suspend fun onSelectNextMonth() {
         val month = period.month
-        val year = period.year ?: dateNowUTC().year
+        val year = period.year ?: dateNowLocal().year
         val period = month?.incrementMonthPeriod(kissosContext, 1L, year = year)
         if (period != null) {
             setPeriod(period)
@@ -378,7 +383,7 @@ class HomeViewModel @Inject constructor(
 
     private suspend fun onSelectPreviousMonth() {
         val month = period.month
-        val year = period.year ?: dateNowUTC().year
+        val year = period.year ?: dateNowLocal().year
         val period = month?.incrementMonthPeriod(kissosContext, -1L, year = year)
         if (period != null) {
             setPeriod(period)

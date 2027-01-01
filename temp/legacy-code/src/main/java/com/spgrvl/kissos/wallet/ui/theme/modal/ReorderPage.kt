@@ -7,10 +7,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -40,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.spgrvl.kissos.design.l0_system.UI
 import com.spgrvl.kissos.design.l0_system.style
+import com.spgrvl.kissos.wallet.ui.theme.components.CircleButton
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.ui.theme.components.ItemIconSDefaultIcon
 import com.spgrvl.kissos.wallet.ui.theme.components.MainButton
@@ -49,6 +53,19 @@ import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
 /** What a row of the [ReorderPage] shows. */
 @Immutable
 data class OrderRow(val name: String, val icon: String?, @param:DrawableRes val defaultIcon: Int)
+
+/** Opens the [ReorderPage]. It sits across from the back button. */
+@Composable
+fun RowScope.ReorderButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Spacer(Modifier.weight(1f))
+    CircleButton(
+        modifier = modifier.testTag("reorder_button"),
+        icon = R.drawable.ic_reorder,
+        contentDescription = stringResource(R.string.reorder),
+        onClick = onClick,
+    )
+    Spacer(Modifier.width(20.dp))
+}
 
 /** Changes the order of [items] by dragging them. Nothing is kept until the button is tapped. */
 @Composable

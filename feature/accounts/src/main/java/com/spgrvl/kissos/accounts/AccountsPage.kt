@@ -59,7 +59,6 @@ import com.spgrvl.kissos.wallet.ui.theme.Green
 import com.spgrvl.kissos.wallet.ui.theme.Kissos
 import com.spgrvl.kissos.wallet.ui.theme.Orange
 import com.spgrvl.kissos.wallet.ui.theme.cardTextColor
-import com.spgrvl.kissos.wallet.ui.theme.components.IconChip
 import com.spgrvl.kissos.wallet.ui.theme.components.ItemIconSDefaultIcon
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
 import com.spgrvl.kissos.wallet.ui.theme.components.LargeText
@@ -70,6 +69,7 @@ import com.spgrvl.kissos.wallet.ui.theme.components.PageTitle
 import com.spgrvl.kissos.wallet.ui.theme.components.monthInSentence
 import com.spgrvl.kissos.wallet.ui.theme.components.periodText
 import com.spgrvl.kissos.wallet.ui.theme.modal.OrderRow
+import com.spgrvl.kissos.wallet.ui.theme.modal.ReorderButton
 import com.spgrvl.kissos.wallet.ui.theme.modal.ReorderPage
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AccountModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AccountModalData
@@ -90,7 +90,11 @@ private fun BoxWithConstraintsScope.UI(state: AccountsState, onEvent: (AccountsE
     val nav = navigation()
     var newAccount by remember { mutableStateOf<AccountModalData?>(null) }
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-        KissosToolbar(onBack = { nav.onBackPressed() }, paddingBottom = 8.dp)
+        KissosToolbar(onBack = { nav.onBackPressed() }, paddingBottom = 8.dp) {
+            if (state.accountsData.size > 1) {
+                ReorderButton(onClick = { onEvent(AccountsEvent.OnReorderModalVisible(true)) })
+            }
+        }
         LazyColumn(
             modifier = Modifier.weight(1f).testTag("accounts"),
             state = if (state.accountsData.isEmpty()) {
@@ -99,7 +103,7 @@ private fun BoxWithConstraintsScope.UI(state: AccountsState, onEvent: (AccountsE
                 rememberScrollPositionListState(key = "accounts_lazy_column")
             },
         ) {
-            accounts(state = state, onReorder = { onEvent(AccountsEvent.OnReorderModalVisible(true)) })
+            accounts(state)
         }
         MainButton(
             text = stringResource(R.string.add_card_or_cash),
@@ -127,23 +131,11 @@ private fun BoxWithConstraintsScope.UI(state: AccountsState, onEvent: (AccountsE
     )
 }
 
-private fun LazyListScope.accounts(state: AccountsState, onReorder: () -> Unit) {
+private fun LazyListScope.accounts(state: AccountsState) {
     val (counted, others) = state.accountsData.partition { it.account.includeInBalance }
     item { PageTitle(stringResource(R.string.more_accounts)) }
     if (!state.hideTotalBalance) {
         item { TotalCard(amount = state.totalBalanceWithoutExcluded.toDoubleOrNull() ?: 0.0, state.baseCurrency) }
-    }
-    if (state.accountsData.size > 1) {
-        item {
-            Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-                IconChip(
-                    icon = R.drawable.ic_reorder,
-                    text = stringResource(R.string.reorder),
-                    onClick = onReorder,
-                    modifier = Modifier.testTag("reorder_button"),
-                )
-            }
-        }
     }
     if (counted.isNotEmpty()) {
         item { ListHeader(period = state.period.takeUnless { state.compactAccountsModeEnabled }) }

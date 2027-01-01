@@ -21,8 +21,7 @@ fun timeNowLocal(): LocalDateTime = LocalDateTime.now()
 fun timeNowUTC(): LocalDateTime = LocalDateTime.now(ZoneOffset.UTC)
 
 @Deprecated("Use the TimeProvider interface via DI")
-@Total
-fun dateNowUTC(): LocalDate = LocalDate.now(ZoneOffset.UTC)
+fun dateNowLocal(): LocalDate = LocalDate.now()
 
 fun LocalDateTime.toEpochSeconds() = this.toEpochSecond(ZoneOffset.UTC)
 

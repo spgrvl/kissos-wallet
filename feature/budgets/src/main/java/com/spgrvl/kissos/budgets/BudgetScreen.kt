@@ -58,7 +58,6 @@ import com.spgrvl.kissos.navigation.screenScopedViewModel
 import com.spgrvl.kissos.ui.CurrencyDisplay
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.ui.theme.Kissos
-import com.spgrvl.kissos.wallet.ui.theme.components.IconChip
 import com.spgrvl.kissos.wallet.ui.theme.components.ItemIconSDefaultIcon
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
 import com.spgrvl.kissos.wallet.ui.theme.components.MainButton
@@ -70,6 +69,7 @@ import com.spgrvl.kissos.wallet.ui.theme.components.monthInSentence
 import com.spgrvl.kissos.wallet.ui.theme.components.part
 import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
 import com.spgrvl.kissos.wallet.ui.theme.modal.OrderRow
+import com.spgrvl.kissos.wallet.ui.theme.modal.ReorderButton
 import com.spgrvl.kissos.wallet.ui.theme.modal.ReorderPage
 import com.spgrvl.kissos.wallet.ui.theme.modal.edit.AmountSheet
 import kotlinx.collections.immutable.persistentListOf
@@ -104,13 +104,13 @@ private fun BoxWithConstraintsScope.UI(state: BudgetScreenState, onEvent: (Budge
     }
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-        KissosToolbar(onBack = { nav.onBackPressed() }, paddingBottom = 8.dp)
+        KissosToolbar(onBack = { nav.onBackPressed() }, paddingBottom = 8.dp) {
+            if (state.budgets.size > 1) {
+                ReorderButton(onClick = { onEvent(BudgetScreenEvent.OnReorderModalVisible(true)) })
+            }
+        }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).testTag("limits")) {
-            Limits(
-                state = state,
-                onOpen = { open(it) },
-                onReorder = { onEvent(BudgetScreenEvent.OnReorderModalVisible(true)) },
-            )
+            Limits(state = state, onOpen = { open(it) })
             state.savingsGoal?.let { goal ->
                 MenuSection(stringResource(R.string.savings_goal), Modifier.padding(bottom = 4.dp), spaceAbove = 20.dp)
                 GoalCard(savingsGoal = goal, currency = state.baseCurrency, onClick = { goalOpen = true })
@@ -162,12 +162,7 @@ private fun BoxWithConstraintsScope.LimitSheets(
 
 /** The limit for all expenses on a card of its own, and then the ones for categories. */
 @Composable
-private fun Limits(
-    state: BudgetScreenState,
-    onOpen: (Budget) -> Unit,
-    onReorder: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+private fun Limits(state: BudgetScreenState, onOpen: (Budget) -> Unit, modifier: Modifier = Modifier) {
     val main = state.budgets.firstOrNull { it.budget.parseCategoryIds().isEmpty() }
     val others = state.budgets.filter { it != main }
     Column(modifier) {
@@ -179,18 +174,8 @@ private fun Limits(
         if (main != null) {
             MainLimit(limit = main, state = state, onClick = { onOpen(main.budget) })
         }
-        if (state.budgets.size > 1) {
-            Row(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
-                IconChip(
-                    icon = R.drawable.ic_reorder,
-                    text = stringResource(R.string.reorder),
-                    onClick = onReorder,
-                    modifier = Modifier.testTag("reorder_button"),
-                )
-            }
-        }
         if (others.isNotEmpty()) {
-            MenuSection(stringResource(R.string.limits_by_category), spaceAbove = 8.dp)
+            MenuSection(stringResource(R.string.limits_by_category), spaceAbove = if (main == null) 8.dp else 20.dp)
             if (others.count { it.budget.parseCategoryIds().isNotEmpty() } > 1) {
                 val left = state.totalRemainingBudget
                 PageText(
