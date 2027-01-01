@@ -15,8 +15,9 @@ object SupportedBankApps {
     const val VIVA = "com.vivawallet.business"
     const val CURVE = "com.imaginecurve.curve.prd"
     const val NEXT = "gr.nbg.socialpay"
+    const val PIRAEUS = "gr.winbank.mobile.redesign"
 
-    val packages: Set<String> = setOf(REVOLUT, MAGENTA_PAY, EUROBANK, N26, VIVA, CURVE, NEXT)
+    val packages: Set<String> = setOf(REVOLUT, MAGENTA_PAY, EUROBANK, N26, VIVA, CURVE, NEXT, PIRAEUS)
 
     private val names = mapOf(
         REVOLUT to "Revolut",
@@ -26,6 +27,7 @@ object SupportedBankApps {
         VIVA to "Viva",
         CURVE to "Curve",
         NEXT to "Next",
+        PIRAEUS to "Piraeus",
     ) + EmailCards.all.associate { it.id to it.name }
 
     /** The app's known name, for one that isn't installed. */

@@ -290,4 +290,33 @@ class BankNotificationParsersTest {
             BankNotificationParsers.parse(EmailCards.UP_HELLAS, NotificationText("Up Hellas", it, null)).shouldBeNull()
         }
     }
+
+    private fun piraeus(title: String, text: String) =
+        BankNotificationParsers.parse(SupportedBankApps.PIRAEUS, NotificationText(title, text, bigText = null))
+
+    @Test
+    fun `reads Piraeus transfers without the account or the bank's phone`() {
+        val phone = "Τηλέφωνο επικοινωνίας Τράπεζας Πειραιώς: +302100000000 από σταθερό/κινητό."
+
+        piraeus(
+            "Εκτέλεση μεταφοράς χρημάτων",
+            "Εκτελέσατε με επιτυχία μία μεταφορά 12,50 EUR στο λογαριασμό ***123 με δικαιούχο: ΔΟΚΙΜΗ ΜΑΡΙΑ $phone",
+        ) shouldBe spent("12.50", "ΔΟΚΙΜΗ ΜΑΡΙΑ")
+        piraeus(
+            "Εκτέλεση εμβάσματος",
+            "Εκτελέσατε με επιτυχία ένα έμβασμα 1.234,56 EUR προς: TEST S.A. με δικαιούχο: Test Company Ltd. $phone",
+        ) shouldBe spent("1234.56", "Test Company Ltd")
+        piraeus(
+            "Εκτέλεση εμβάσματος",
+            "Εκτελέσατε με επιτυχία ένα έμβασμα 12,50 EUR\nπρος: TEST BANK\nμε δικαιούχο: Test Company.\n$phone",
+        ) shouldBe spent("12.50", "Test Company")
+    }
+
+    @Test
+    fun `other Piraeus notifications are not payments`() {
+        listOf(
+            "Η μεταφορά 12,50 EUR στο λογαριασμό ***123 με δικαιούχο: ΔΟΚΙΜΗ ΜΑΡΙΑ δεν εκτελέστηκε",
+            "Κωδικός 123456 για έμβασμα 12,50 EUR προς: TEST BANK με δικαιούχο: Test Company",
+        ).forEach { piraeus("Piraeus", it).shouldBeNull() }
+    }
 }
