@@ -56,10 +56,10 @@ data class OrderRow(val name: String, val icon: String?, @param:DrawableRes val 
 
 /** Opens the [ReorderPage]. It sits across from the back button. */
 @Composable
-fun RowScope.ReorderButton(onClick: () -> Unit) {
+fun RowScope.ReorderButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Spacer(Modifier.weight(1f))
     CircleButton(
-        modifier = Modifier.testTag("reorder_button"),
+        modifier = modifier.testTag("reorder_button"),
         icon = R.drawable.ic_reorder,
         contentDescription = stringResource(R.string.reorder),
         onClick = onClick,
