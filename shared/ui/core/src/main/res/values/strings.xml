@@ -662,7 +662,6 @@
     <string name="which_order">In what order?</string>
     <string name="sort_spent_most">Where you spend the most</string>
     <string name="sort_own_order">Your own order</string>
-    <string name="order">Order</string>
     <string name="spent_total">You spent %1$s</string>
     <string name="received_total">You received %1$s</string>
     <string name="categories_unused">Not used in this period</string>

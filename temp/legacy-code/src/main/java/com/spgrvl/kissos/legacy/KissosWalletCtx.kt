@@ -60,6 +60,8 @@ class KissosWalletCtx @Inject constructor() : KissosContext() {
     @Deprecated("Legacy code. Don't use it, please.")
     private var selectedPeriodInitialized = false
 
+    private var currentMonth = selectedPeriod
+
     @Deprecated("Legacy code. Don't use it, please.")
     fun initSelectedPeriodInMemory(
         startDayOfMonth: Int,
@@ -70,9 +72,23 @@ class KissosWalletCtx @Inject constructor() : KissosContext() {
                 startDayOfMonth = startDayOfMonth
             )
             selectedPeriodInitialized = true
+            currentMonth = selectedPeriod
         }
 
         return selectedPeriod
+    }
+
+    /**
+     * The app can stay in memory for days. When a new month has started, moves on to it, unless another period
+     * was picked. Returns whether it did.
+     */
+    fun followNewMonth(): Boolean {
+        val month = com.spgrvl.kissos.legacy.data.model.TimePeriod.currentMonth(startDayOfMonth)
+        if (!selectedPeriodInitialized || month == currentMonth) return false
+        val follows = selectedPeriod == currentMonth
+        currentMonth = month
+        if (follows) selectedPeriod = month
+        return follows
     }
 
     @Deprecated("Legacy code. Don't use it, please.")

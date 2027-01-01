@@ -59,7 +59,6 @@ import com.spgrvl.kissos.ui.rememberScrollPositionListState
 import com.spgrvl.kissos.wallet.ui.theme.Kissos
 import com.spgrvl.kissos.wallet.ui.theme.cardTextColor
 import com.spgrvl.kissos.wallet.ui.theme.components.ButtonsRow
-import com.spgrvl.kissos.wallet.ui.theme.components.IconChip
 import com.spgrvl.kissos.wallet.ui.theme.components.ItemIconSDefaultIcon
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
 import com.spgrvl.kissos.wallet.ui.theme.components.LargeText
@@ -72,6 +71,7 @@ import com.spgrvl.kissos.wallet.ui.theme.components.part
 import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
 import com.spgrvl.kissos.wallet.ui.theme.modal.LoanModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.OrderRow
+import com.spgrvl.kissos.wallet.ui.theme.modal.ReorderButton
 import com.spgrvl.kissos.wallet.ui.theme.modal.ReorderPage
 import com.spgrvl.kissos.wallet.ui.theme.toComposeColor
 import kotlinx.collections.immutable.persistentListOf
@@ -89,7 +89,11 @@ fun BoxWithConstraintsScope.LoansScreen(screen: LoansScreen) {
 private fun BoxWithConstraintsScope.UI(state: LoanScreenState, onEvent: (LoanScreenEvent) -> Unit) {
     val nav = navigation()
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-        KissosToolbar(onBack = { nav.onBackPressed() }, paddingBottom = 8.dp)
+        KissosToolbar(onBack = { nav.onBackPressed() }, paddingBottom = 8.dp) {
+            if (state.pendingLoans.size > 1) {
+                ReorderButton(onClick = { onEvent(LoanScreenEvent.OnReOrderModalShow(show = true)) })
+            }
+        }
         LazyColumn(
             modifier = Modifier.weight(1f).testTag("loans"),
             state = if (state.pendingLoans.isEmpty()) {
@@ -137,18 +141,6 @@ private fun LazyListScope.loans(state: LoanScreenState, onEvent: (LoanScreenEven
         item { PageText(stringResource(R.string.no_loans_description)) }
     } else {
         item { Totals(state) }
-    }
-    if (state.pendingLoans.size > 1) {
-        item {
-            Row(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
-                IconChip(
-                    icon = R.drawable.ic_reorder,
-                    text = stringResource(R.string.reorder),
-                    onClick = { onEvent(LoanScreenEvent.OnReOrderModalShow(show = true)) },
-                    modifier = Modifier.testTag("reorder_button"),
-                )
-            }
-        }
     }
     group(R.string.loans_owed_to_you, lent)
     group(R.string.loans_you_owe, borrowed)
