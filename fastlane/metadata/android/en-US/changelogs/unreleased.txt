@@ -1,2 +1,2 @@
-• Bank logos show up again
+• Pick its bank's logo for each card
 • Close a long list with "See less"
