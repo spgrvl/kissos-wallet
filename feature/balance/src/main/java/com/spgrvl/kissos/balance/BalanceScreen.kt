@@ -53,6 +53,7 @@ import com.spgrvl.kissos.ui.CurrencyDisplay
 import com.spgrvl.kissos.ui.R
 import com.spgrvl.kissos.wallet.domain.deprecated.logic.WaitingAmount
 import com.spgrvl.kissos.wallet.ui.theme.components.ChoiceDialog
+import com.spgrvl.kissos.wallet.ui.theme.components.FoldableSection
 import com.spgrvl.kissos.wallet.ui.theme.components.IconChip
 import com.spgrvl.kissos.wallet.ui.theme.components.ItemIconSDefaultIcon
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
@@ -62,6 +63,7 @@ import com.spgrvl.kissos.wallet.ui.theme.components.PageText
 import com.spgrvl.kissos.wallet.ui.theme.components.PageTitle
 import com.spgrvl.kissos.wallet.ui.theme.components.QuietButton
 import com.spgrvl.kissos.wallet.ui.theme.components.TransactionRow
+import com.spgrvl.kissos.wallet.ui.theme.components.showLess
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import java.time.LocalDate
@@ -123,19 +125,20 @@ private fun Content(state: BalanceState, onChoose: () -> Unit) {
         if (state.waiting.isEmpty()) {
             item { PageText(stringResource(R.string.balance_nothing_waits), Modifier.padding(vertical = 12.dp)) }
         } else {
-            waiting(state = state, showAll = showAll, onShowAll = { showAll = true })
+            waiting(state = state, showAll = showAll, onShowAll = { showAll = it })
         }
     }
 }
 
-private fun LazyListScope.waiting(state: BalanceState, showAll: Boolean, onShowAll: () -> Unit) {
+private fun LazyListScope.waiting(state: BalanceState, showAll: Boolean, onShowAll: (Boolean) -> Unit) {
     val baseData = AppBaseData(
         baseCurrency = state.currency,
         accounts = state.accounts,
         categories = state.categories,
         showAccountColors = state.showAccountColors,
     )
-    item { MenuSection(stringResource(R.string.balance_what_waits), spaceAbove = 16.dp) }
+    val onShowLess = { onShowAll(false) }.takeIf { showAll && state.waiting.size > FirstShown }
+    item { FoldableSection(stringResource(R.string.balance_what_waits), onShowLess, spaceAbove = 16.dp) }
     items(items = if (showAll) state.waiting else state.waiting.take(FirstShown), key = { it.transaction.id }) {
         val nav = navigation()
         TransactionRow(
@@ -149,12 +152,13 @@ private fun LazyListScope.waiting(state: BalanceState, showAll: Boolean, onShowA
         item {
             QuietButton(
                 text = stringResource(R.string.balance_all_waiting),
-                onClick = onShowAll,
+                onClick = { onShowAll(true) },
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
                 color = UI.colors.primary,
             )
         }
     }
+    onShowLess?.let { showLess(it) }
 }
 
 private fun Transaction.rule(): EditPlannedScreen =

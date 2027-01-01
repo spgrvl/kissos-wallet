@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -52,14 +53,13 @@ import com.spgrvl.kissos.wallet.domain.data.TransactionHistoryDateDivider
 import com.spgrvl.kissos.wallet.domain.pure.data.IncomeExpensePair
 import com.spgrvl.kissos.wallet.ui.theme.components.BigMessage
 import com.spgrvl.kissos.wallet.ui.theme.components.Loading
-import com.spgrvl.kissos.wallet.ui.theme.components.byDay
-import com.spgrvl.kissos.wallet.ui.theme.components.transactionDays
 import com.spgrvl.kissos.wallet.ui.theme.components.waitingTransactions
 import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModalData
 import com.spgrvl.kissos.wallet.ui.theme.modal.QuestionModal
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -67,6 +67,9 @@ import java.util.UUID
 import kotlin.math.absoluteValue
 
 private const val WaitingShown = 3
+
+/** The greeting, the month and the cards; the balance is one more. */
+private const val ItemsBeforeWaiting = 3
 
 @ExperimentalAnimationApi
 @ExperimentalFoundationApi
@@ -131,7 +134,7 @@ fun BoxWithConstraintsScope.HomeUi(
 
         HomeLazyColumn(
             showAll = uiState.showAll,
-            onShowAll = { onEvent(HomeEvent.ShowAll) },
+            onSetShowAll = { onEvent(HomeEvent.SetShowAll(it)) },
             name = uiState.name,
             onShowMonthModal = { choosePeriodModal = ChoosePeriodModalData(period = uiState.period) },
             onSelectNextMonth = { onEvent(HomeEvent.SelectNextMonth) },
@@ -201,7 +204,7 @@ fun BoxWithConstraintsScope.HomeUi(
 @Composable
 fun HomeLazyColumn(
     showAll: Boolean,
-    onShowAll: () -> Unit,
+    onSetShowAll: (Boolean) -> Unit,
     name: String,
     onShowMonthModal: () -> Unit,
     onSelectNextMonth: () -> Unit,
@@ -231,6 +234,8 @@ fun HomeLazyColumn(
     modifier: Modifier = Modifier
 ) {
     var allWaiting by rememberSaveable(period) { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val waitingIndex = if (showBalance) ItemsBeforeWaiting + 1 else ItemsBeforeWaiting
     val periodName = period.toDisplayLong(
         startDateOfMonth = kissosWalletCtx().startDayOfMonth,
         timeProvider = LocalTimeProvider.current,
@@ -286,16 +291,23 @@ fun HomeLazyColumn(
             onSkipAll = onSkipAllTransactions,
             shown = if (allWaiting) Int.MAX_VALUE else WaitingShown,
             onShowAll = { allWaiting = true },
+            onShowLess = {
+                allWaiting = false
+                // From the end of a long list, back to where it starts
+                if (listState.firstVisibleItemIndex > waitingIndex) {
+                    scope.launch { listState.scrollToItem(waitingIndex) }
+                }
+            }.takeIf { allWaiting && overdue.size + upcoming.size > WaitingShown },
         )
         if (showAll) {
-            transactionDays(days = history.byDay(), baseData = baseData)
+            allTransactions(history = history, baseData = baseData, onShowLess = { onSetShowAll(false) })
         } else {
             latestTransactions(
                 history = history,
                 baseData = baseData,
                 // The balance's row has its own space
                 spaceAbove = if (showBalance && customerJourneyCards.isEmpty()) 8.dp else 20.dp,
-                onShowAll = onShowAll,
+                onShowAll = { onSetShowAll(true) },
             )
         }
         if (history.isEmpty() && overdue.isEmpty() && upcoming.isEmpty()) {

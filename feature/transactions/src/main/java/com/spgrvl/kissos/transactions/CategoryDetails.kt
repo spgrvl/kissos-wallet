@@ -61,16 +61,17 @@ import com.spgrvl.kissos.wallet.ui.theme.Gray
 import com.spgrvl.kissos.wallet.ui.theme.cardTextColor
 import com.spgrvl.kissos.wallet.ui.theme.components.ActionButton
 import com.spgrvl.kissos.wallet.ui.theme.components.ButtonsRow
+import com.spgrvl.kissos.wallet.ui.theme.components.FoldableSection
 import com.spgrvl.kissos.wallet.ui.theme.components.IconChip
 import com.spgrvl.kissos.wallet.ui.theme.components.KissosToolbar
 import com.spgrvl.kissos.wallet.ui.theme.components.MainButton
-import com.spgrvl.kissos.wallet.ui.theme.components.MenuSection
 import com.spgrvl.kissos.wallet.ui.theme.components.PageText
 import com.spgrvl.kissos.wallet.ui.theme.components.PageTitle
 import com.spgrvl.kissos.wallet.ui.theme.components.QuietButton
 import com.spgrvl.kissos.wallet.ui.theme.components.TransactionRow
 import com.spgrvl.kissos.wallet.ui.theme.components.monthInSentence
 import com.spgrvl.kissos.wallet.ui.theme.components.periodText
+import com.spgrvl.kissos.wallet.ui.theme.components.showLess
 import com.spgrvl.kissos.wallet.ui.theme.components.waitingTransactions
 import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModalData
@@ -227,10 +228,12 @@ private fun CategoryContent(
             baseData = baseData,
             onSkipAll = onSkipAll,
         )
+        val onShowLess = { showAll = false }.takeIf { showAll && history.size > FirstShown }
         rows(
             title = R.string.transactions_done,
             transactions = if (showAll) history else history.take(FirstShown),
             baseData = baseData,
+            onShowLess = onShowLess,
         )
         if (history.isEmpty()) {
             item {
@@ -251,6 +254,7 @@ private fun CategoryContent(
                 )
             }
         }
+        onShowLess?.let { showLess(it) }
         if (!canChange) return@LazyColumn
         item {
             ButtonsRow {
@@ -305,9 +309,14 @@ private fun Tools(state: TransactionsState, canSetCategories: Boolean, onPeriodC
     }
 }
 
-private fun LazyListScope.rows(title: Int, transactions: List<Transaction>, baseData: AppBaseData) {
+private fun LazyListScope.rows(
+    title: Int,
+    transactions: List<Transaction>,
+    baseData: AppBaseData,
+    onShowLess: (() -> Unit)?,
+) {
     if (transactions.isEmpty()) return
-    item { MenuSection(stringResource(title), spaceAbove = 8.dp) }
+    item { FoldableSection(stringResource(title), onShowLess) }
     items(items = transactions, key = { it.id.toString() }) {
         TransactionRow(transaction = it, baseData = baseData)
     }

@@ -196,7 +196,7 @@ class HomeViewModel @Inject constructor(
                 HomeEvent.BalanceClick -> onBalanceClick()
                 HomeEvent.HiddenBalanceClick -> onHiddenBalanceClick()
                 HomeEvent.HiddenIncomeClick -> onHiddenIncomeClick()
-                HomeEvent.ShowAll -> showAll = true
+                is HomeEvent.SetShowAll -> showAll = event.showAll
                 is HomeEvent.SkipAllPlanned -> skipAllPlanned(event.transactions)
                 is HomeEvent.SetPeriod -> setPeriod(event.period)
                 HomeEvent.SelectNextMonth -> onSelectNextMonth()

@@ -591,6 +591,7 @@
     <string name="close">Close</string>
     <string name="latest_transactions">Latest transactions</string>
     <string name="all_transactions">All transactions</string>
+    <string name="show_less">See less</string>
     <string name="home_left_in">Left over in %1$s</string>
     <string name="home_left">Left over</string>
     <string name="home_over_in">Overspent in %1$s</string>

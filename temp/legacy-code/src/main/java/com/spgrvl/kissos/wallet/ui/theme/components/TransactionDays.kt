@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
@@ -13,6 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.spgrvl.kissos.base.legacy.Transaction
 import com.spgrvl.kissos.base.legacy.TransactionHistoryItem
@@ -69,6 +71,24 @@ fun AmountSection(text: String, amount: Double, currency: String, modifier: Modi
     }
 }
 
+/** A section's title and, while all of it shows, a way back to its first rows that's there without scrolling down. */
+@Composable
+fun FoldableSection(text: String, onShowLess: (() -> Unit)?, modifier: Modifier = Modifier, spaceAbove: Dp = 8.dp) {
+    if (onShowLess == null) {
+        MenuSection(text, modifier, spaceAbove)
+        return
+    }
+    Row(modifier.fillMaxWidth().padding(end = 12.dp)) {
+        MenuSection(text, Modifier.weight(1f).alignByBaseline(), spaceAbove)
+        TextButton(modifier = Modifier.alignByBaseline().testTag("show_less"), onClick = onShowLess) {
+            Text(
+                text = stringResource(R.string.show_less),
+                style = UI.typo.nB2.style(color = UI.colors.primary, fontWeight = FontWeight.Bold)
+            )
+        }
+    }
+}
+
 /** Each of the [days] with its transactions under it. */
 fun LazyListScope.transactionDays(days: List<TransactionDay>, baseData: AppBaseData, accountId: UUID? = null) {
     days.forEach { day ->
@@ -88,6 +108,7 @@ fun LazyListScope.transactionDays(days: List<TransactionDay>, baseData: AppBaseD
 /**
  * The ones to pay or receive, the late ones first.
  * @param shown how many, before a button for all of them
+ * @param onShowLess if all of them show and it can go back to fewer
  */
 @Suppress("LongParameterList")
 fun LazyListScope.waitingTransactions(
@@ -97,10 +118,11 @@ fun LazyListScope.waitingTransactions(
     onSkipAll: () -> Unit,
     shown: Int = Int.MAX_VALUE,
     onShowAll: () -> Unit = {},
+    onShowLess: (() -> Unit)? = null,
 ) {
     val waiting = overdue + upcoming
     if (waiting.isEmpty()) return
-    item { MenuSection(stringResource(R.string.transactions_waiting), spaceAbove = 8.dp) }
+    item { FoldableSection(stringResource(R.string.transactions_waiting), onShowLess) }
     items(items = waiting.take(shown), key = { it.id.toString() }) {
         TransactionRow(transaction = it, baseData = baseData)
     }
@@ -115,6 +137,12 @@ fun LazyListScope.waitingTransactions(
             )
         }
     }
+    onShowLess?.let { showLess(it) }
+}
+
+/** At the end of a list that shows all of it. */
+fun LazyListScope.showLess(onClick: () -> Unit) {
+    item { ListButton(text = stringResource(R.string.show_less), onClick = onClick) }
 }
 
 /** Under a list, for more of it or for all of it at once. */
