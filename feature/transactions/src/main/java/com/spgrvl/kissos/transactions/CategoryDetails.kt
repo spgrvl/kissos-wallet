@@ -71,6 +71,7 @@ import com.spgrvl.kissos.wallet.ui.theme.components.QuietButton
 import com.spgrvl.kissos.wallet.ui.theme.components.TransactionRow
 import com.spgrvl.kissos.wallet.ui.theme.components.monthInSentence
 import com.spgrvl.kissos.wallet.ui.theme.components.periodText
+import com.spgrvl.kissos.wallet.ui.theme.components.showLess
 import com.spgrvl.kissos.wallet.ui.theme.components.waitingTransactions
 import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModal
 import com.spgrvl.kissos.wallet.ui.theme.modal.ChoosePeriodModalData
@@ -251,6 +252,7 @@ private fun CategoryContent(
                 )
             }
         }
+        if (showAll && history.size > FirstShown) showLess { showAll = false }
         if (!canChange) return@LazyColumn
         item {
             ButtonsRow {

@@ -13,6 +13,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 import javax.inject.Inject
@@ -44,6 +45,15 @@ data class BankApp(
 /** An email app's notifications, read only when they're from the card's sender, and since [readFrom] (epoch millis). */
 @Suppress("DataClassTypedIDs")
 data class EmailSource(val emailApp: String, val cardId: String, val readFrom: Long)
+
+/** That a notification with an amount wasn't recognised: only its app and time (epoch millis), nothing it said. */
+@Serializable
+data class UnreadNotification(
+    @SerialName("packageName")
+    val packageName: String,
+    @SerialName("postedAt")
+    val postedAt: Long,
+)
 
 /**
  * Bank notification settings. Backups keep only [apps] (BackupDataUseCase reads its key directly), and restore
@@ -91,6 +101,53 @@ class BankNotificationPrefs @Inject constructor(
     /** Whether to keep the notifications no parser understood, for a week, so the user can report them. */
     val keepUnparsed: Flow<Boolean> = dataStore.data.map { it[KEEP_UNPARSED] ?: false }.distinctUntilChanged()
 
+    /** The notifications with an amount that weren't recognised [since] then, until the user clears them. */
+    fun unread(since: Instant): Flow<List<UnreadNotification>> = dataStore.data
+        .map { prefs ->
+            val apps = decode(prefs[APPS]).map { it.packageName }
+            decodeUnread(prefs[UNREAD]).filter { it.postedAt >= since.toEpochMilli() && it.packageName in apps }
+        }
+        .distinctUntilChanged()
+
+    /** Unless it's there already or was cleared, e.g. read again from the notifications still shown. */
+    suspend fun addUnread(packageName: String, postedAt: Instant) {
+        dataStore.edit { prefs ->
+            val added = UnreadNotification(packageName, postedAt.toEpochMilli())
+            val unread = decodeUnread(prefs[UNREAD])
+            if (added.postedAt > (prefs[UNREAD_CLEARED_AT] ?: 0) && added !in unread) {
+                prefs[UNREAD] = json.encodeToString(unread + added)
+            }
+        }
+    }
+
+    suspend fun clearUnread(now: Instant) {
+        dataStore.edit {
+            it.remove(UNREAD)
+            it[UNREAD_CLEARED_AT] = now.toEpochMilli()
+        }
+    }
+
+    suspend fun deleteUnreadBefore(before: Instant) {
+        dataStore.edit { prefs ->
+            val kept = decodeUnread(prefs[UNREAD]).filter { it.postedAt >= before.toEpochMilli() }
+            if (kept.isEmpty()) prefs.remove(UNREAD) else prefs[UNREAD] = json.encodeToString(kept)
+        }
+    }
+
+    /**
+     * Whether to remind the user of the interest announced [at] this time, and that they were: once, though a bank's
+     * two apps both announce it and a notification can be read again.
+     */
+    suspend fun remindOfInterest(at: Instant): Boolean {
+        var remind = false
+        dataStore.edit { prefs ->
+            val last = prefs[INTEREST_AT]
+            remind = last == null || at.toEpochMilli() > last + SAME_INTEREST.toMillis()
+            if (remind) prefs[INTEREST_AT] = at.toEpochMilli()
+        }
+        return remind
+    }
+
     /** Whether the payments that Curve and its card both announced before Kissos merged them were merged. */
     val curveMerged: Flow<Boolean> = dataStore.data.map { it[CURVE_MERGED] ?: false }.distinctUntilChanged()
 
@@ -126,7 +183,17 @@ class BankNotificationPrefs @Inject constructor(
         emptyList()
     }
 
+    private fun decodeUnread(value: String?): List<UnreadNotification> = try {
+        value?.let { json.decodeFromString<List<UnreadNotification>>(it) }.orEmpty()
+    } catch (e: SerializationException) {
+        emptyList()
+    }
+
     private companion object {
+        val SAME_INTEREST: Duration = Duration.ofDays(1)
+        val UNREAD = stringPreferencesKey("bank_notifications_unread")
+        val UNREAD_CLEARED_AT = longPreferencesKey("bank_notifications_unread_cleared_at")
+        val INTEREST_AT = longPreferencesKey("bank_notifications_interest_at")
         val ENABLED = booleanPreferencesKey("bank_notifications_enabled")
         val APPS = stringPreferencesKey("bank_notifications_apps")
         val KEEP_UNPARSED = booleanPreferencesKey("bank_notifications_keep_unparsed")

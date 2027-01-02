@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -85,36 +84,9 @@ fun LazyListScope.transactionDays(days: List<TransactionDay>, baseData: AppBaseD
     }
 }
 
-/**
- * The ones to pay or receive, the late ones first.
- * @param shown how many, before a button for all of them
- */
-@Suppress("LongParameterList")
-fun LazyListScope.waitingTransactions(
-    overdue: List<Transaction>,
-    upcoming: List<Transaction>,
-    baseData: AppBaseData,
-    onSkipAll: () -> Unit,
-    shown: Int = Int.MAX_VALUE,
-    onShowAll: () -> Unit = {},
-) {
-    val waiting = overdue + upcoming
-    if (waiting.isEmpty()) return
-    item { MenuSection(stringResource(R.string.transactions_waiting), spaceAbove = 8.dp) }
-    items(items = waiting.take(shown), key = { it.id.toString() }) {
-        TransactionRow(transaction = it, baseData = baseData)
-    }
-    if (waiting.size > shown) {
-        item { ListButton(text = stringResource(R.string.balance_all_waiting), onClick = onShowAll) }
-    } else if (overdue.size > 1) {
-        item {
-            ListButton(
-                text = stringResource(R.string.skip_all),
-                onClick = onSkipAll,
-                modifier = Modifier.testTag("skip_all"),
-            )
-        }
-    }
+/** At the end of a list that shows all of it. */
+fun LazyListScope.showLess(onClick: () -> Unit) {
+    item { ListButton(text = stringResource(R.string.show_less), onClick = onClick) }
 }
 
 /** Under a list, for more of it or for all of it at once. */

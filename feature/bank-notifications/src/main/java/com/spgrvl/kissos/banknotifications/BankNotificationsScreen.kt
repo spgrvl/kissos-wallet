@@ -1,21 +1,40 @@
 package com.spgrvl.kissos.banknotifications
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.spgrvl.kissos.base.legacy.Theme
+import com.spgrvl.kissos.design.l0_system.UI
+import com.spgrvl.kissos.design.l0_system.style
 import com.spgrvl.kissos.legacy.KissosWalletPreview
 import com.spgrvl.kissos.navigation.BankCardScreen
 import com.spgrvl.kissos.navigation.BankCardSetupScreen
@@ -23,6 +42,7 @@ import com.spgrvl.kissos.navigation.DetectedPaymentsHistoryScreen
 import com.spgrvl.kissos.navigation.DetectedPaymentsScreen
 import com.spgrvl.kissos.navigation.MissingBankCardScreen
 import com.spgrvl.kissos.navigation.Navigation
+import com.spgrvl.kissos.navigation.UnrecognisedNotificationsScreen
 import com.spgrvl.kissos.navigation.navigation
 import com.spgrvl.kissos.navigation.screenScopedViewModel
 import com.spgrvl.kissos.ui.R
@@ -33,6 +53,7 @@ import com.spgrvl.kissos.wallet.ui.theme.components.MenuSection
 import com.spgrvl.kissos.wallet.ui.theme.components.MenuSwitchRow
 import com.spgrvl.kissos.wallet.ui.theme.components.PageText
 import com.spgrvl.kissos.wallet.ui.theme.components.SheetWindow
+import com.spgrvl.kissos.wallet.ui.theme.components.secondaryTextColor
 import com.spgrvl.kissos.wallet.ui.theme.modal.PrimaryButton
 import com.spgrvl.kissos.wallet.ui.theme.modal.SheetText
 import com.spgrvl.kissos.wallet.ui.theme.modal.SheetTitle
@@ -124,6 +145,15 @@ private fun LazyListScope.yourCards(
         }
         if (state.mayBeRestricted) item { RestrictedSettings() }
     }
+    if (state.enabled && state.unreadCount > 0) {
+        item {
+            UnreadCard(
+                count = state.unreadCount,
+                onClick = { nav.navigateTo(UnrecognisedNotificationsScreen) },
+                onClose = { onEvent(BankNotificationsEvent.ClearUnread) },
+            )
+        }
+    }
     item { MenuSection(stringResource(R.string.your_cards)) }
     items(items = state.cards, key = { it.id }) { card ->
         MenuRow(
@@ -132,6 +162,47 @@ private fun LazyListScope.yourCards(
             description = cardSummary(card),
             onClick = { nav.navigateTo(BankCardScreen(card.id)) },
         )
+    }
+}
+
+/** That some notifications weren't recognised, until the user looks at them or closes it. */
+@Composable
+private fun UnreadCard(count: Int, onClick: () -> Unit, onClose: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(UI.colors.primaryTint)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            modifier = Modifier.size(24.dp),
+            painter = painterResource(R.drawable.ic_vue_messages_msg_search),
+            contentDescription = null,
+            tint = UI.colors.pureInverse,
+        )
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = pluralStringResource(R.plurals.unread_notifications, count, count),
+                style = UI.typo.nB2.style(fontWeight = FontWeight.Bold)
+            )
+            Text(
+                text = pluralStringResource(R.plurals.unread_notifications_maybe, count),
+                style = UI.typo.nB2.style(color = secondaryTextColor, fontWeight = FontWeight.Normal)
+                    .copy(fontSize = 14.sp)
+            )
+        }
+        IconButton(onClick = onClose) {
+            Icon(
+                painter = painterResource(R.drawable.ic_dismiss),
+                contentDescription = stringResource(R.string.close),
+                tint = UI.colors.pureInverse,
+            )
+        }
     }
 }
 

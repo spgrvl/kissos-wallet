@@ -66,12 +66,14 @@ class DetectedPaymentsTest {
         coEvery { findAllBetween(any(), any()) } returns emptyList()
     }
     private val timeProvider = mockk<TimeProvider> { every { utcNow() } returns now }
-    private val payments = DetectedPayments(dao, prefs, accountRepository, transactionRepository, timeProvider)
+    private val titles = PaymentTitles { "Account charge" }
+    private val payments =
+        DetectedPayments(dao, prefs, accountRepository, transactionRepository, timeProvider, titles)
 
     private fun payment(
         amount: Double = 3.20,
         currency: String = "EUR",
-        payee: String = "Φαρμακείο Δοκιμή",
+        payee: String? = "Φαρμακείο Δοκιμή",
         hint: String? = "❤️",
         postedAt: Instant = now,
         kind: DetectedPaymentKind = DetectedPaymentKind.PAYMENT,
@@ -101,6 +103,14 @@ class DetectedPaymentsTest {
             postedAt = postedAt,
             kind = DetectedPaymentKind.ACCOUNT_DEBIT,
         )
+
+    private fun charge(sourcePackage: String, postedAt: Instant = now) = payment(
+        payee = null,
+        hint = null,
+        postedAt = postedAt,
+        kind = DetectedPaymentKind.ACCOUNT_DEBIT,
+        sourcePackage = sourcePackage,
+    )
 
     private fun curve(amount: Double = 3.20, postedAt: Instant = now) = payment(
         amount = amount,
@@ -532,5 +542,52 @@ class DetectedPaymentsTest {
         dao.findPayment(payment.id).shouldBeInstanceOf<DetectedPaymentEntity>().status shouldBe
             DetectedPaymentStatus.NEW
         payments.origin(transactionId) shouldBe null
+    }
+
+    @Test
+    fun `a charge from the bank's two apps is one, and two from the same app are two`() = runTest {
+        // when
+        val first = payments.receive(charge(SupportedBankApps.NBG))
+        val other = payments.receive(charge(SupportedBankApps.NEXT, now.plusSeconds(120)))
+        val second = payments.receive(charge(SupportedBankApps.NBG, now.plusSeconds(240)))
+
+        // then
+        payments.draft(first!!).title shouldBe "Account charge"
+        other.shouldBeNull()
+        second?.status shouldBe DetectedPaymentStatus.NEW
+    }
+
+    @Test
+    fun `a charge for a card payment of the bank's other app is the same payment`() = runTest {
+        // given
+        val paid = payments.receive(payment(sourcePackage = SupportedBankApps.NEXT))!!
+
+        // when: both apps announce the charge
+        val charges = listOf(charge(SupportedBankApps.NEXT, now.plusSeconds(60)), charge(SupportedBankApps.NBG))
+        charges.forEach { payments.receive(it).shouldBeNull() }
+
+        // then
+        charges.forEach { dao.findPayment(it.id)?.matchedPaymentId shouldBe paid.id }
+    }
+
+    @Test
+    fun `a card payment stands for the charges that came just before it`() = runTest {
+        // given
+        val charges = listOf(charge(SupportedBankApps.NEXT), charge(SupportedBankApps.NBG))
+        charges.forEach { payments.receive(it) }
+
+        // when
+        val paid = payments.receive(payment(sourcePackage = SupportedBankApps.NEXT, postedAt = now.plusSeconds(5)))
+
+        // then
+        paid?.status shouldBe DetectedPaymentStatus.NEW
+        charges.forEach { dao.findPayment(it.id)?.matchedPaymentId shouldBe paid?.id }
+    }
+
+    @Test
+    fun `a charge isn't the same as another bank's payment`() = runTest {
+        payments.receive(payment())
+
+        payments.receive(charge(SupportedBankApps.NBG, now.plusSeconds(5)))?.status shouldBe DetectedPaymentStatus.NEW
     }
 }

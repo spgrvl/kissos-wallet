@@ -293,15 +293,14 @@
     <string name="bank_notifications_not_supported_description">Το Kissos δεν μπορεί ακόμα να διαβάσει τις πληρωμές αυτής της εφαρμογής. Αφού πληρώσεις, άνοιξε το «Δεν βρίσκω την κάρτα μου» για να μας στείλεις την ειδοποίησή της.</string>
     <string name="bank_notifications_no_account">Ρωτά πού να τις βάλει</string>
     <string name="bank_notifications_add_automatically">Αυτόματη προσθήκη</string>
-    <string name="bank_notifications_add_automatically_description">Προσθέτει τις πληρωμές της αμέσως, με δυνατότητα αναίρεσης, αντί να ρωτά πρώτα. Για πληρωμές που ίσως υπάρχουν ήδη στο Kissos ή είναι σε άλλο νόμισμα, ρωτά πάντα.</string>
+    <string name="bank_notifications_add_automatically_description">Προσθέτει τις πληρωμές της αμέσως, με δυνατότητα αναίρεσης, αντί να ρωτά πρώτα. Για χρεώσεις χωρίς κατάστημα ή πληρωμές που ίσως υπάρχουν ήδη στο Kissos ή είναι σε άλλο νόμισμα, ρωτά πάντα.</string>
     <string name="bank_notifications_adds_automatically">Αυτόματη προσθήκη</string>
-    <string name="bank_notifications_unrecognised">Μη αναγνωρισμένες ειδοποιήσεις</string>
+    <string name="bank_notifications_unrecognised">Δεν αναγνωρίστηκαν</string>
     <string name="bank_notifications_unrecognised_description">Για να υποστηριχτεί νέα τράπεζα ή μορφή, το Kissos μπορεί να κρατά τις ειδοποιήσεις των εφαρμογών σου που δεν αναγνώρισε, μόνο σε αυτό το κινητό, για 7 ημέρες. Δεν στέλνεται τίποτα αυτόματα: εσύ διαλέγεις ποιες θα μας στείλεις με email.</string>
     <string name="bank_notifications_keep_unrecognised">Διατήρηση για 7 ημέρες</string>
     <string name="bank_notifications_report_subject">Kissos: Μη υποστηριζόμενη ειδοποίηση τράπεζας</string>
     <string name="bank_notifications_report_body">Έλεγξε την ειδοποίηση πριν τη στείλεις και σβήσε ό,τι δεν θέλεις να μοιραστείς, π.χ. ένα υπόλοιπο ή ένα όνομα.\n\nΕφαρμογή: %1$s (%2$s)\n\n%3$s\n\nKissos %4$s · Android %5$s</string>
     <string name="bank_notifications_report_no_email">Δεν βρέθηκε εφαρμογή email. Η ειδοποίηση αντιγράφηκε για να τη στείλεις στο %1$s.</string>
-    <string name="bank_notifications_unrecognised_tap">Πάτησε μία εγγραφή για να μας τη στείλεις με email, ώστε το Kissos να μάθει να τη διαβάζει αυτόματα.</string>
     <string name="bank_notifications_report_title">Να μας τη στείλεις με email;</string>
     <string name="bank_notifications_report_confirm">Θα ανοίξει το email σου με αυτή την ειδοποίηση. Πριν το στείλεις, σβήσε ό,τι δεν θέλεις να δούμε, π.χ. ένα υπόλοιπο ή ένα όνομα.</string>
     <string name="open_email">Άνοιξε το email</string>
@@ -589,6 +588,7 @@
     <string name="close">Κλείσιμο</string>
     <string name="latest_transactions">Τελευταίες κινήσεις</string>
     <string name="all_transactions">Όλες οι κινήσεις</string>
+    <string name="show_less">Δες λιγότερα</string>
     <string name="home_left_in">Τον %1$s σου έμειναν</string>
     <string name="home_left">Σου έμειναν</string>
     <string name="home_over_in">Τον %1$s ξόδεψες παραπάνω</string>
@@ -670,6 +670,22 @@
     <string name="icon_games">Παιχνίδια</string>
     <string name="all_icons">Όλα</string>
     <string name="transactions_waiting">Περιμένουν</string>
+    <plurals name="waiting_payments">
+        <item quantity="one">%d πληρωμή</item>
+        <item quantity="other">%d πληρωμές</item>
+    </plurals>
+    <plurals name="waiting_income">
+        <item quantity="one">%d έσοδο</item>
+        <item quantity="other">%d έσοδα</item>
+    </plurals>
+    <plurals name="due_in_days">
+        <item quantity="one">Σε %d μέρα</item>
+        <item quantity="other">Σε %d μέρες</item>
+    </plurals>
+    <plurals name="days_late">
+        <item quantity="one">Άργησε %d μέρα</item>
+        <item quantity="other">Άργησε %d μέρες</item>
+    </plurals>
     <string name="transactions_done">Κινήσεις</string>
     <string name="no_transactions_in_category">Δεν υπάρχουν κινήσεις σε αυτή την κατηγορία για αυτό το διάστημα.</string>
     <string name="part_of_spending">%1$s%% από όσα ξόδεψες συνολικά</string>
@@ -1234,5 +1250,31 @@
     <plurals name="widget_more_accounts">
         <item quantity="one">και άλλος %1$d λογαριασμός</item>
         <item quantity="other">και άλλοι %1$d λογαριασμοί</item>
+    </plurals>
+    <string name="unread_description">Έγραφαν ποσό, αλλά το Kissos δεν κατάλαβε αν ήταν πληρωμές.</string>
+    <string name="unread_last">%1$d, η τελευταία %2$s</string>
+    <string name="today_at">σήμερα στις %1$s</string>
+    <string name="yesterday_at">χθες στις %1$s</string>
+    <string name="unread_missing">Λείπει κάποιο έξοδο;</string>
+    <string name="unread_add">Πρόσθεσέ το</string>
+    <string name="unread_clear">Δεν λείπει τίποτα, καθάρισέ τες</string>
+    <string name="unread_help">Βοήθησέ μας να τις διαβάζει</string>
+    <string name="unread_keep">Κράτα τις επόμενες για 7 μέρες</string>
+    <string name="unread_keep_description">Μόνο στο κινητό σου. Εσύ διαλέγεις αν θα μας στείλεις κάποια.</string>
+    <string name="unread_send">Στείλε τη με email</string>
+    <string name="account_charge">Χρέωση λογαριασμού</string>
+    <string name="bank_interest">Τόκοι</string>
+    <string name="bank_interest_title">Μπήκαν τόκοι στο %1$s</string>
+    <string name="bank_interest_text">Η τράπεζα δεν γράφει το ποσό. Θέλεις να το προσθέσεις;</string>
+    <string name="bank_interest_write">Γράψε το ποσό</string>
+    <string name="bank_interest_no">Όχι</string>
+    <string name="bank_interest_where">Δες το ποσό στην εφαρμογή %1$s</string>
+    <plurals name="unread_notifications">
+        <item quantity="one">%d ειδοποίηση δεν αναγνωρίστηκε</item>
+        <item quantity="other">%d ειδοποιήσεις δεν αναγνωρίστηκαν</item>
+    </plurals>
+    <plurals name="unread_notifications_maybe">
+        <item quantity="one">Έγραφε ποσό, ίσως ήταν πληρωμή</item>
+        <item quantity="other">Έγραφαν ποσό, ίσως ήταν πληρωμές</item>
     </plurals>
 </resources>

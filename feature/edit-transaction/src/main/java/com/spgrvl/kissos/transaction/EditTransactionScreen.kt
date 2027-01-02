@@ -57,4 +57,4 @@ fun BoxWithConstraintsScope.EditTransactionScreen(screen: EditTransactionScreen)
 /** A new expense or income that the user types: the others come filled in, or need more than one page has. */
 private val EditTransactionScreen.fitsOnePage: Boolean
     get() = initialTransactionId == null && type != TransactionType.TRANSFER &&
-        !scanReceipt && receiptQrText == null && detectedPaymentId == null
+        !scanReceipt && receiptQrText == null && detectedPaymentId == null && interestFrom == null

@@ -147,6 +147,7 @@ class RootViewModel @Inject constructor(
                 ?: scanReceiptScreen(intent)
                 ?: detectedPaymentScreen(intent)
                 ?: widgetPage(intent)
+                ?: interestScreen(intent)
                 ?: addTransactionScreen(intent)
             )?.let(nav::navigateTo)
     }
@@ -181,6 +182,16 @@ class RootViewModel @Inject constructor(
                     detectedPaymentId = it,
                 )
             }
+
+    /** Kissos's notification that a bank paid interest. */
+    private fun interestScreen(intent: Intent): EditTransactionScreen? =
+        intent.getStringExtra(BankNotificationIntents.EXTRA_INTEREST_FROM)?.let {
+            EditTransactionScreen(
+                initialTransactionId = null,
+                type = TransactionType.INCOME,
+                interestFrom = it,
+            )
+        }
 
     /** A receipt's link, opened from the phone's camera app or a QR scanner. */
     private fun scannedReceiptScreen(intent: Intent): EditTransactionScreen? =

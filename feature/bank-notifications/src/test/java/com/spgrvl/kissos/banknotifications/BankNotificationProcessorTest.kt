@@ -1,5 +1,8 @@
 package com.spgrvl.kissos.banknotifications
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
 import com.spgrvl.kissos.banknotifications.parse.NotificationText
 import com.spgrvl.kissos.base.time.TimeProvider
 import com.spgrvl.kissos.data.db.dao.fake.FakeBankNotificationDao
@@ -19,17 +22,21 @@ import com.spgrvl.kissos.domain.banknotification.DetectedPayments
 import com.spgrvl.kissos.domain.banknotification.EmailApps
 import com.spgrvl.kissos.domain.banknotification.EmailCards
 import com.spgrvl.kissos.domain.banknotification.PaymentDraft
+import com.spgrvl.kissos.domain.banknotification.SupportedBankApps
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.junit.Test
 import java.time.Instant
 import java.util.UUID
@@ -97,6 +104,71 @@ class BankNotificationProcessorTest {
     }
 
     @Test
+    fun `a one-time code is never kept`() = runBlocking<Unit> {
+        // given
+        val app = App(autoAdd = false, keepUnrecognised = true)
+
+        // when
+        app.magentaText("Ο κωδικός για την αγορά €20,00 είναι 481920")
+        app.magentaText("Κίνηση ποσού €41,20 στην κάρτα σου")
+
+        // then
+        app.dao.observeUnparsed().first().map { it.text } shouldBe listOf("Κίνηση ποσού €41,20 στην κάρτα σου")
+    }
+
+    @Test
+    fun `the same charge from the bank's two apps asks once, even if they add by themselves`() = runBlocking<Unit> {
+        // given
+        val app = App(autoAdd = true)
+
+        // when
+        app.nbgCharge()
+        app.nextCharge(secondsLater = 60)
+
+        // then
+        app.saved.size shouldBe 0
+        app.asked.single().title shouldBe "Account charge"
+        app.asked.single().canAddDirectly shouldBe true
+        app.dao.countPayments(DetectedPaymentStatus.NEW) shouldBe 1
+    }
+
+    @Test
+    fun `interest reminds once, and isn't counted as unrecognised`() = runBlocking<Unit> {
+        // given
+        val app = App(autoAdd = false)
+
+        // when
+        app.process(SupportedBankApps.NBG, "Μόλις πιστώθηκαν οι τόκοι σας!", "Δείτε το νέο υπόλοιπο")
+        app.process(SupportedBankApps.NEXT, "Ka-ching! Μόλις μπήκαν οι τόκοι σου", "Ρίξε μια ματιά")
+
+        // then
+        verify(exactly = 1) { app.notifier.showInterest(any(), any()) }
+        app.unread() shouldBe 0
+    }
+
+    @Test
+    fun `an unrecognised amount is counted once, until it's cleared`() = runBlocking<Unit> {
+        // given
+        val app = App(autoAdd = false)
+
+        // when
+        repeat(2) { app.magentaText("Νέα συναλλαγή 12,50 EUR στο TEST SHOP") }
+        app.magentaText("Καλημέρα!")
+        app.process("com.example.bank", "Bank", "Νέα συναλλαγή 12,50 EUR")
+
+        // then: and its text isn't kept
+        app.unread() shouldBe 1
+        app.dao.observeUnparsed().first().size shouldBe 0
+
+        // when: cleared, and read again from the notifications still shown
+        app.prefs.clearUnread(now)
+        app.magentaText("Νέα συναλλαγή 12,50 EUR στο TEST SHOP")
+
+        // then
+        app.unread() shouldBe 0
+    }
+
+    @Test
     fun `a payment by email goes to the card's account`() = runBlocking<Unit> {
         // given
         val app = App(autoAdd = false)
@@ -123,17 +195,31 @@ class BankNotificationProcessorTest {
             includeInBalance = true,
             orderNum = 0.0,
         )
-        private val prefs = mockk<BankNotificationPrefs> {
+        private val store = MutableStateFlow(emptyPreferences())
+        val prefs = BankNotificationPrefs(
+            object : DataStore<Preferences> {
+                private val lock = Mutex()
+                override val data = store
+                override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences =
+                    lock.withLock { transform(store.value).also { store.value = it } }
+            }
+        )
+
+        init {
             val id = account.id.value.toString()
-            every { apps } returns flowOf(
-                listOf(
-                    BankApp(CURVE, id.takeIf { curveAccount }, autoAdd, 0),
-                    BankApp(MAGENTA, id, autoAdd, 0),
-                    BankApp(EmailCards.UP_HELLAS, id, autoAdd, 0, EmailApps.GMAIL),
-                )
+            val picked = listOf(
+                BankApp(CURVE, id.takeIf { curveAccount }, autoAdd, 0),
+                BankApp(MAGENTA, id, autoAdd, 0),
+                BankApp(EmailCards.UP_HELLAS, id, autoAdd, 0, EmailApps.GMAIL),
+                BankApp(SupportedBankApps.NBG, id, autoAdd, 0),
+                BankApp(SupportedBankApps.NEXT, id, autoAdd, 0),
             )
-            every { keepUnparsed } returns flowOf(keepUnrecognised)
+            runBlocking {
+                prefs.updateApps { picked }
+                prefs.setKeepUnparsed(keepUnrecognised)
+            }
         }
+
         private val accounts = mockk<AccountRepository> { coEvery { findById(any()) } returns account }
 
         /** Slow enough for the two to overlap. */
@@ -145,8 +231,8 @@ class BankNotificationProcessorTest {
             }
         }
         private val time = mockk<TimeProvider> { every { utcNow() } returns now }
-        private val payments = DetectedPayments(dao, prefs, accounts, transactions, time)
-        private val notifier = mockk<DetectedPaymentNotifier>(relaxed = true) {
+        private val payments = DetectedPayments(dao, prefs, accounts, transactions, time) { "Account charge" }
+        val notifier = mockk<DetectedPaymentNotifier>(relaxed = true) {
             every { showDetected(any()) } answers { asked += firstArg<PaymentDraft>() }
         }
         private val processor = BankNotificationProcessor(
@@ -174,6 +260,21 @@ class BankNotificationProcessorTest {
             now.plusSeconds(secondsLater),
             NotificationText("Magenta Pay", text, null),
         )
+
+        suspend fun nbgCharge(): Unit =
+            process(SupportedBankApps.NBG, "Ο λογαριασμός σας χρεώθηκε", "Χρεωθήκατε €4,20 στο λογαριασμό *1234")
+
+        suspend fun nextCharge(secondsLater: Long): Unit = process(
+            SupportedBankApps.NEXT,
+            "Μόλις χρεώθηκες €4,20!",
+            "Έγινε χρέωση €4,20 στον λογαριασμό σου *1234.",
+            secondsLater,
+        )
+
+        suspend fun process(source: String, title: String, text: String, secondsLater: Long = 0): Unit =
+            processor.process(source, source, now.plusSeconds(secondsLater), NotificationText(title, text, null))
+
+        suspend fun unread(): Int = prefs.unread(now).first().size
 
         suspend fun upHellas(text: String): Unit = processor.process(
             EmailCards.UP_HELLAS,

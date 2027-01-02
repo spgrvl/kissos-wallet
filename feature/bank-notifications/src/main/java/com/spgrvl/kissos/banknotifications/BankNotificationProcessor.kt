@@ -1,7 +1,10 @@
 package com.spgrvl.kissos.banknotifications
 
 import com.spgrvl.kissos.banknotifications.parse.BankNotificationParsers
+import com.spgrvl.kissos.banknotifications.parse.InterestNotification
+import com.spgrvl.kissos.banknotifications.parse.MaybePayment
 import com.spgrvl.kissos.banknotifications.parse.NotificationText
+import com.spgrvl.kissos.banknotifications.parse.OneTimeCode
 import com.spgrvl.kissos.banknotifications.parse.PaymentKind
 import com.spgrvl.kissos.base.time.TimeProvider
 import com.spgrvl.kissos.data.db.dao.write.BankNotificationDao
@@ -34,7 +37,11 @@ class BankNotificationProcessor @Inject constructor(
     suspend fun process(source: String, notificationKey: String, postedAt: Instant, text: NotificationText) {
         val parsed = BankNotificationParsers.parse(source, text)
         if (parsed == null) {
-            keepIfAsked(source, postedAt, text)
+            if (InterestNotification.matches(source, text)) {
+                if (prefs.remindOfInterest(postedAt)) notifier.showInterest(source, postedAt)
+            } else {
+                unread(source, postedAt, text)
+            }
             return
         }
         val detected = DetectedPaymentEntity(
@@ -58,7 +65,9 @@ class BankNotificationProcessor @Inject constructor(
         )
         announcing.withLock {
             val payment = payments.receive(detected) ?: return
-            val autoAdd = prefs.apps.first().find { it.packageName == source }?.autoAdd == true
+            // A charge without a name may be anything, so the user always looks at it
+            val autoAdd = parsed.payee != null &&
+                prefs.apps.first().find { it.packageName == source }?.autoAdd == true
             val added = autoAdd && payments.add(payment.id)
             val draft = payments.draft(payment)
             if (added) notifier.showAdded(draft) else notifier.showDetected(draft)
@@ -81,12 +90,22 @@ class BankNotificationProcessor @Inject constructor(
         val now = timeProvider.utcNow()
         dao.deleteHandledBefore(now - KEEP_HANDLED)
         dao.deleteUnparsedBefore(now - KEEP_UNPARSED)
+        prefs.deleteUnreadBefore(now - KEEP_UNPARSED)
         dao.deleteOrphanOrigins()
     }
 
-    private suspend fun keepIfAsked(source: String, postedAt: Instant, text: NotificationText) {
+    /** Counts it if it may be a payment, for the user to check; its text is only kept if they asked for that. */
+    private suspend fun unread(source: String, postedAt: Instant, text: NotificationText) {
         // Emails are never kept, whatever they say
         if (EmailCards.isEmailCard(source)) return
+        if (source in BankNotificationParsers.supportedPackages && MaybePayment.matches(text)) {
+            prefs.addUnread(source, postedAt)
+        }
+        keepIfAsked(source, postedAt, text)
+    }
+
+    private suspend fun keepIfAsked(source: String, postedAt: Instant, text: NotificationText) {
+        if (OneTimeCode.matches(text)) return
         val body = text.lines.joinToString("\n")
         if (body.isEmpty() || !prefs.keepUnparsed.first() || dao.hasUnparsed(source, postedAt, body)) return
         dao.insertUnparsed(

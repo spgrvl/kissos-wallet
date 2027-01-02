@@ -31,6 +31,15 @@ class IconNamesTest {
     }
 
     @Test
+    fun `every picture stays in the release build`() {
+        val keep = Regex("@drawable/([a-z_]+)\\*").findAll(resources.resolve("raw/keep.xml").readText())
+            .map { it.groupValues[1] }.toList()
+        greek.flatMap { it.icons }.map { if (it.icon.startsWith("ic_")) it.icon else "ic_custom_${it.icon}" }
+            .filter { icon -> keep.none { icon.startsWith(it) } }
+            .shouldBeEmpty()
+    }
+
+    @Test
     fun `a search finds an icon without accents, by another word or by its group`() {
         greek.search("καφες").names() shouldContainAll listOf("Καφές", "Ζεστός καφές")
         greek.search("σούπερ μάρκετ").names() shouldContainAll listOf("Μπακάλικο", "Καρότσι")
