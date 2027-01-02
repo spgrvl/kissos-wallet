@@ -191,7 +191,7 @@ private fun UnreadCard(count: Int, onClick: () -> Unit, onClose: () -> Unit) {
                 style = UI.typo.nB2.style(fontWeight = FontWeight.Bold)
             )
             Text(
-                text = stringResource(R.string.unread_notifications_maybe),
+                text = pluralStringResource(R.plurals.unread_notifications_maybe, count),
                 style = UI.typo.nB2.style(color = secondaryTextColor, fontWeight = FontWeight.Normal)
                     .copy(fontSize = 14.sp)
             )

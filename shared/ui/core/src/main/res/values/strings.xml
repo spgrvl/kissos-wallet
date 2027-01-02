@@ -1255,7 +1255,6 @@
         <item quantity="one">and %1$d more account</item>
         <item quantity="other">and %1$d more accounts</item>
     </plurals>
-    <string name="unread_notifications_maybe">They had an amount, so they may be payments</string>
     <string name="unread_description">They had an amount, but Kissos couldn\'t tell if they were payments.</string>
     <string name="unread_last">%1$d, the last one %2$s</string>
     <string name="today_at">today at %1$s</string>
@@ -1277,5 +1276,9 @@
     <plurals name="unread_notifications">
         <item quantity="one">%d notification wasn\'t recognised</item>
         <item quantity="other">%d notifications weren\'t recognised</item>
+    </plurals>
+    <plurals name="unread_notifications_maybe">
+        <item quantity="one">It had an amount, so it may be a payment</item>
+        <item quantity="other">They had an amount, so they may be payments</item>
     </plurals>
 </resources>

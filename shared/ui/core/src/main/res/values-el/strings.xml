@@ -1251,7 +1251,6 @@
         <item quantity="one">και άλλος %1$d λογαριασμός</item>
         <item quantity="other">και άλλοι %1$d λογαριασμοί</item>
     </plurals>
-    <string name="unread_notifications_maybe">Έγραφαν ποσό, ίσως ήταν πληρωμές</string>
     <string name="unread_description">Έγραφαν ποσό, αλλά το Kissos δεν κατάλαβε αν ήταν πληρωμές.</string>
     <string name="unread_last">%1$d, η τελευταία %2$s</string>
     <string name="today_at">σήμερα στις %1$s</string>
@@ -1273,5 +1272,9 @@
     <plurals name="unread_notifications">
         <item quantity="one">%d ειδοποίηση δεν αναγνωρίστηκε</item>
         <item quantity="other">%d ειδοποιήσεις δεν αναγνωρίστηκαν</item>
+    </plurals>
+    <plurals name="unread_notifications_maybe">
+        <item quantity="one">Έγραφε ποσό, ίσως ήταν πληρωμή</item>
+        <item quantity="other">Έγραφαν ποσό, ίσως ήταν πληρωμές</item>
     </plurals>
 </resources>
