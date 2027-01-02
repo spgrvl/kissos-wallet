@@ -1,0 +1,6 @@
+• Pick its bank's logo for each card
+• Close a long list with "See less"
+• What's waiting has its own card, with the total and how many days are left
+• Piraeus Bank: your transfers are recognised from its notifications
+• National Bank of Greece and Next: Kissos finds the charges on your account and reminds you to add the interest
+• See how many bank notifications weren't recognised, so you don't miss an expense
