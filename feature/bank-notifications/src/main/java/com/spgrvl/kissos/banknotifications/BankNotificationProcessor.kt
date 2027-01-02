@@ -4,6 +4,7 @@ import com.spgrvl.kissos.banknotifications.parse.BankNotificationParsers
 import com.spgrvl.kissos.banknotifications.parse.InterestNotification
 import com.spgrvl.kissos.banknotifications.parse.MaybePayment
 import com.spgrvl.kissos.banknotifications.parse.NotificationText
+import com.spgrvl.kissos.banknotifications.parse.OneTimeCode
 import com.spgrvl.kissos.banknotifications.parse.PaymentKind
 import com.spgrvl.kissos.base.time.TimeProvider
 import com.spgrvl.kissos.data.db.dao.write.BankNotificationDao
@@ -104,6 +105,7 @@ class BankNotificationProcessor @Inject constructor(
     }
 
     private suspend fun keepIfAsked(source: String, postedAt: Instant, text: NotificationText) {
+        if (OneTimeCode.matches(text)) return
         val body = text.lines.joinToString("\n")
         if (body.isEmpty() || !prefs.keepUnparsed.first() || dao.hasUnparsed(source, postedAt, body)) return
         dao.insertUnparsed(

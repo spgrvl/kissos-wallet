@@ -30,13 +30,17 @@ object MaybePayment {
         ).joinToString("|"),
         RegexOption.IGNORE_CASE,
     )
-    private val ACCENTS = Regex("\\p{Mn}+")
 
     fun matches(notification: NotificationText): Boolean {
-        val text = plain((listOfNotNull(notification.title) + notification.lines).joinToString("\n"))
+        val text = notification.plain()
         return AMOUNT.containsMatchIn(text.replace(BALANCE, " ")) && !OTHER.containsMatchIn(text)
     }
-
-    private fun plain(text: String): String =
-        Normalizer.normalize(text, Normalizer.Form.NFD).replace(ACCENTS, "").lowercase()
 }
+
+private val ACCENTS = Regex("\\p{Mn}+")
+
+/** All its text, without accents and in lower case. */
+internal fun NotificationText.plain(): String =
+    Normalizer.normalize((listOfNotNull(title) + lines).joinToString("\n"), Normalizer.Form.NFD)
+        .replace(ACCENTS, "")
+        .lowercase()

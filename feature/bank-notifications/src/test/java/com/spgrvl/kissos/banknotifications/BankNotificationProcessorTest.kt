@@ -104,6 +104,19 @@ class BankNotificationProcessorTest {
     }
 
     @Test
+    fun `a one-time code is never kept`() = runBlocking<Unit> {
+        // given
+        val app = App(autoAdd = false, keepUnrecognised = true)
+
+        // when
+        app.magentaText("Ο κωδικός για την αγορά €20,00 είναι 481920")
+        app.magentaText("Κίνηση ποσού €41,20 στην κάρτα σου")
+
+        // then
+        app.dao.observeUnparsed().first().map { it.text } shouldBe listOf("Κίνηση ποσού €41,20 στην κάρτα σου")
+    }
+
+    @Test
     fun `the same charge from the bank's two apps asks once, even if they add by themselves`() = runBlocking<Unit> {
         // given
         val app = App(autoAdd = true)
