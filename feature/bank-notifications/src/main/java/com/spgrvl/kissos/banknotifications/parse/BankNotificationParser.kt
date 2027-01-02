@@ -35,7 +35,7 @@ data class DetectedPayment(
     /** ISO 4217, e.g. EUR. */
     val currency: String,
     val direction: PaymentDirection,
-    /** Who was paid, as the bank names them, e.g. "Test Pharmacy". */
+    /** Who was paid, as the bank names them, e.g. "Test Pharmacy"; null if it doesn't say. */
     val payee: String?,
     /** The bank's own category for the payment, if it shows one, e.g. Revolut's "❤️" for health. */
     val categoryHint: String?,
@@ -60,6 +60,7 @@ object BankNotificationParsers {
         VivaParser,
         CurveParser,
         NextParser,
+        NbgParser,
         PiraeusParser,
         UpHellasParser,
     )

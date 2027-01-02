@@ -9,12 +9,19 @@ import com.spgrvl.kissos.domain.banknotification.SupportedBankApps
  * Πληρώσατε €12,50 από την κάρτα *1234 σε TEST BAKERY
  * ```
  *
- * The card number is never kept.
+ * and what it takes from the account without saying who was paid, titled "Μόλις χρεώθηκες €12,50!":
+ *
+ * ```
+ * Έγινε χρέωση €12,50 στον λογαριασμό σου *1234.
+ * ```
+ *
+ * The card and account numbers are never kept.
  */
 object NextParser : BankNotificationParser {
     override val packages: Set<String> = setOf(SupportedBankApps.NEXT)
 
     private val PAID = Regex("^Πληρώσατε (${AmountText.PATTERN})(?: από την κάρτα \\S+)? σε (.+?)\\.?$")
+    private val CHARGED = Regex("^Έγινε χρέωση (${AmountText.PATTERN}) στον? λογαριασμό σου(?: .*)?$")
 
     override fun parse(notification: NotificationText): DetectedPayment? =
         notification.lines.firstNotNullOfOrNull { line ->
@@ -29,6 +36,6 @@ object NextParser : BankNotificationParser {
                         kind = PaymentKind.PAYMENT,
                     )
                 }
-            }
+            } ?: CHARGED.matchEntire(line)?.let { accountCharge(it.groupValues[1]) }
         }
 }

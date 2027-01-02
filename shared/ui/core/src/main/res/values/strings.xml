@@ -293,15 +293,14 @@
     <string name="bank_notifications_not_supported_description">Kissos can\'t read this app\'s payments yet. After you pay, open “I can’t find my card” to send us its notification.</string>
     <string name="bank_notifications_no_account">Asks where to add them</string>
     <string name="bank_notifications_add_automatically">Add automatically</string>
-    <string name="bank_notifications_add_automatically_description">Adds its payments right away, with Undo, instead of asking first. Payments that may already be in Kissos, or are in another currency, are always asked about.</string>
+    <string name="bank_notifications_add_automatically_description">Adds its payments right away, with Undo, instead of asking first. Charges that don\'t name a shop, and payments that may already be in Kissos, or are in another currency, are always asked about.</string>
     <string name="bank_notifications_adds_automatically">Adds automatically</string>
-    <string name="bank_notifications_unrecognised">Unrecognised notifications</string>
+    <string name="bank_notifications_unrecognised">Not recognised</string>
     <string name="bank_notifications_unrecognised_description">To support a new bank or format, Kissos can keep the notifications of your chosen apps that it didn\'t recognise, on this phone only, for 7 days. Nothing is sent automatically: you choose which ones to email us.</string>
     <string name="bank_notifications_keep_unrecognised">Keep them for 7 days</string>
     <string name="bank_notifications_report_subject">Kissos: Unsupported bank notification</string>
     <string name="bank_notifications_report_body">Please check the notification below before sending, and remove anything you\'d rather not share, e.g. a balance or a name.\n\nApp: %1$s (%2$s)\n\n%3$s\n\nKissos %4$s · Android %5$s</string>
     <string name="bank_notifications_report_no_email">No email app found. The notification was copied, so you can send it to %1$s.</string>
-    <string name="bank_notifications_unrecognised_tap">Tap an entry to send it to us by email, so Kissos can learn to read it automatically.</string>
     <string name="bank_notifications_report_title">Send it to us by email?</string>
     <string name="bank_notifications_report_confirm">Your email will open with this notification. Before you send it, delete anything you don\'t want us to see, e.g. a balance or a name.</string>
     <string name="open_email">Open email</string>
@@ -1255,5 +1254,31 @@
     <plurals name="widget_more_accounts">
         <item quantity="one">and %1$d more account</item>
         <item quantity="other">and %1$d more accounts</item>
+    </plurals>
+    <string name="unread_description">They had an amount, but Kissos couldn\'t tell if they were payments.</string>
+    <string name="unread_last">%1$d, the last one %2$s</string>
+    <string name="today_at">today at %1$s</string>
+    <string name="yesterday_at">yesterday at %1$s</string>
+    <string name="unread_missing">Is an expense missing?</string>
+    <string name="unread_add">Add it</string>
+    <string name="unread_clear">Nothing is missing, clear them</string>
+    <string name="unread_help">Help us read them</string>
+    <string name="unread_keep">Keep the next ones for 7 days</string>
+    <string name="unread_keep_description">Only on your phone. You choose whether to send us one.</string>
+    <string name="unread_send">Send it by email</string>
+    <string name="account_charge">Account charge</string>
+    <string name="bank_interest">Interest</string>
+    <string name="bank_interest_title">Interest paid in %1$s</string>
+    <string name="bank_interest_text">The bank doesn\'t say how much. Do you want to add it?</string>
+    <string name="bank_interest_write">Write the amount</string>
+    <string name="bank_interest_no">No</string>
+    <string name="bank_interest_where">See the amount in the %1$s app</string>
+    <plurals name="unread_notifications">
+        <item quantity="one">%d notification wasn\'t recognised</item>
+        <item quantity="other">%d notifications weren\'t recognised</item>
+    </plurals>
+    <plurals name="unread_notifications_maybe">
+        <item quantity="one">It had an amount, so it may be a payment</item>
+        <item quantity="other">They had an amount, so they may be payments</item>
     </plurals>
 </resources>

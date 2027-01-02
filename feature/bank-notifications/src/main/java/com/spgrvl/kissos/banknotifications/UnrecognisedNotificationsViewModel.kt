@@ -6,9 +6,12 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.viewModelScope
 import com.spgrvl.kissos.base.threading.DispatchersProvider
+import com.spgrvl.kissos.base.time.TimeProvider
 import com.spgrvl.kissos.data.db.dao.write.BankNotificationDao
 import com.spgrvl.kissos.data.db.entity.UnparsedNotificationEntity
+import com.spgrvl.kissos.domain.banknotification.BankNotificationPrefs
 import com.spgrvl.kissos.domain.banknotification.SupportedBankApps
 import com.spgrvl.kissos.legacy.utils.forSearch
 import com.spgrvl.kissos.legacy.utils.matchesSearch
@@ -22,6 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -33,9 +37,19 @@ import javax.inject.Inject
 data class UnrecognisedNotificationsState(
     val loading: Boolean,
     val query: String,
+    /** What wasn't recognised and may be a payment, per app. */
+    val unread: ImmutableList<UnreadUi>,
+    /** Whether the next ones are kept. */
+    val keep: Boolean,
+    /** Whether they're too many to look through. */
+    val canSearch: Boolean,
     /** The ones that match the search, the latest first. */
     val notifications: ImmutableList<UnparsedUi>,
 )
+
+/** How many notifications of an app weren't recognised, and when the last one came. */
+@Immutable
+data class UnreadUi(val app: String, val count: Int, val last: Instant)
 
 @Immutable
 @Suppress("DataClassTypedIDs")
@@ -49,8 +63,12 @@ data class UnparsedUi(
     val searchable: String,
 )
 
+@Suppress("DataClassTypedIDs")
 sealed interface UnrecognisedNotificationsEvent {
     data class Search(val query: String) : UnrecognisedNotificationsEvent
+    data class SetKeep(val keep: Boolean) : UnrecognisedNotificationsEvent
+    data class Delete(val id: UUID) : UnrecognisedNotificationsEvent
+    data object ClearUnread : UnrecognisedNotificationsEvent
 }
 
 @Stable
@@ -58,15 +76,35 @@ sealed interface UnrecognisedNotificationsEvent {
 class UnrecognisedNotificationsViewModel @Inject constructor(
     @ApplicationContext
     private val context: Context,
-    dao: BankNotificationDao,
+    private val dao: BankNotificationDao,
+    private val prefs: BankNotificationPrefs,
+    private val timeProvider: TimeProvider,
     dispatchers: DispatchersProvider,
 ) : ComposeViewModel<UnrecognisedNotificationsState, UnrecognisedNotificationsEvent>() {
     private val query = MutableStateFlow("")
 
-    private val state = combine(dao.observeUnparsed().map(::toUi), query) { notifications, query ->
+    private val unread = prefs.unread(timeProvider.utcNow() - BankNotificationProcessor.KEEP_UNPARSED).map { all ->
+        all.groupBy { it.packageName }
+            .map { (app, ofApp) ->
+                val last = Instant.ofEpochMilli(ofApp.maxOf { it.postedAt })
+                UnreadUi(SupportedBankApps.label(context, app), ofApp.size, last)
+            }
+            .sortedByDescending { it.last }
+            .toImmutableList()
+    }
+
+    private val state = combine(
+        dao.observeUnparsed().map(::toUi),
+        query,
+        unread,
+        prefs.keepUnparsed,
+    ) { notifications, query, unread, keep ->
         UnrecognisedNotificationsState(
             loading = false,
             query = query,
+            unread = unread,
+            keep = keep,
+            canSearch = notifications.size > SEARCH_FROM,
             notifications = notifications.filter { matchesSearch(it.searchable, query) }.toImmutableList(),
         )
     }.flowOn(dispatchers.io)
@@ -75,7 +113,14 @@ class UnrecognisedNotificationsViewModel @Inject constructor(
     override fun uiState(): UnrecognisedNotificationsState {
         val query by query.collectAsState()
         val state by state.collectAsState(
-            UnrecognisedNotificationsState(loading = true, query = query, notifications = persistentListOf())
+            UnrecognisedNotificationsState(
+                loading = true,
+                query = query,
+                unread = persistentListOf(),
+                keep = false,
+                canSearch = false,
+                notifications = persistentListOf(),
+            )
         )
         return state
     }
@@ -83,6 +128,13 @@ class UnrecognisedNotificationsViewModel @Inject constructor(
     override fun onEvent(event: UnrecognisedNotificationsEvent) {
         when (event) {
             is UnrecognisedNotificationsEvent.Search -> query.value = event.query
+            is UnrecognisedNotificationsEvent.SetKeep -> viewModelScope.launch {
+                prefs.setKeepUnparsed(event.keep)
+                if (!event.keep) dao.deleteAllUnparsed()
+            }
+            is UnrecognisedNotificationsEvent.Delete -> viewModelScope.launch { dao.deleteUnparsed(event.id) }
+            UnrecognisedNotificationsEvent.ClearUnread ->
+                viewModelScope.launch { prefs.clearUnread(timeProvider.utcNow()) }
         }
     }
 
@@ -103,6 +155,10 @@ class UnrecognisedNotificationsViewModel @Inject constructor(
                 searchable = "$app $time $text".forSearch(),
             )
         }
+    }
+
+    private companion object {
+        const val SEARCH_FROM = 5
     }
 
     private fun time(postedAt: Instant): String =

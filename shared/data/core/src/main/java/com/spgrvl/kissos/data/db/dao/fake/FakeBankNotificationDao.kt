@@ -77,19 +77,20 @@ class FakeBankNotificationDao : BankNotificationDao {
     }
 
     override suspend fun findUnmatchedPayment(
-        sourcePackage: String,
+        paymentPackages: List<String>,
+        debitPackage: String,
         direction: String,
         currency: String,
         amount: Double,
         from: Instant,
         to: Instant,
     ): DetectedPaymentEntity? {
-        val matched = payments.value.values.filter { it.sourcePackage == sourcePackage }
+        val matched = payments.value.values.filter { it.sourcePackage == debitPackage }
             .mapNotNull { it.matchedPaymentId }
             .toSet()
         return payments.value.values
             .filter {
-                it.sourcePackage == sourcePackage && it.kind == DetectedPaymentKind.PAYMENT &&
+                it.sourcePackage in paymentPackages && it.kind == DetectedPaymentKind.PAYMENT &&
                     it.direction == direction && it.currency == currency && abs(it.amount - amount) < HALF_CENT &&
                     !it.postedAt.isBefore(from) && !it.postedAt.isAfter(to) && it.id !in matched
             }
@@ -170,6 +171,10 @@ class FakeBankNotificationDao : BankNotificationDao {
 
     override suspend fun deleteUnparsedBefore(before: Instant) {
         unparsed.value = unparsed.value.filterNot { it.postedAt.isBefore(before) }
+    }
+
+    override suspend fun deleteUnparsed(id: UUID) {
+        unparsed.value = unparsed.value.filterNot { it.id == id }
     }
 
     override suspend fun deleteAllUnparsed() {

@@ -70,6 +70,7 @@ class DetectedPayments @Inject constructor(
     private val accountRepository: AccountRepository,
     private val transactionRepository: TransactionRepository,
     private val timeProvider: TimeProvider,
+    private val titles: PaymentTitles,
 ) {
     /** One change at a time, so two apps announcing the same purchase together never both add it. */
     private val changing = Mutex()
@@ -94,14 +95,15 @@ class DetectedPayments @Inject constructor(
             ?.categoryId
         return PaymentDraft(
             payment = payment,
-            title = payee?.title ?: payeeName,
+            title = payee?.title ?: payeeName ?: titles.accountCharge().takeIf { payment.isUnnamedCharge() },
             categoryId = (payee?.categoryId ?: hintCategory)?.let(::CategoryId),
             account = account,
             sameAs = if (payment.status == DetectedPaymentStatus.NEW) samePurchase(payment) else null,
         )
     }
 
-    private suspend fun accountOf(packageName: String): Account? =
+    /** The account the user picked for the app's payments. */
+    suspend fun accountOf(packageName: String): Account? =
         prefs.apps.first().find { it.packageName == packageName }
             ?.account
             ?.let { accountRepository.findById(AccountId(it)) }
@@ -113,16 +115,17 @@ class DetectedPayments @Inject constructor(
             ?: payment.payee
 
     /**
-     * For an account debit: the payment the bank announced before it that it's the same as, i.e. from the same app,
-     * of the same amount, at most [DEBIT_DELAY] before, and not matched to another debit yet. Each payment matches one
-     * debit, so two equal payments in a week match their two debits.
+     * For an account debit: the payment the bank announced before it that it's the same as, i.e. from the same bank,
+     * of the same amount, at most [DEBIT_DELAY] before, and not matched to another debit of the same app yet. Each
+     * payment matches one debit, so two equal payments in a week match their two debits.
      */
     suspend fun matchingPayment(debit: DetectedPaymentEntity): DetectedPaymentEntity? =
         if (debit.kind != DetectedPaymentKind.ACCOUNT_DEBIT) {
             null
         } else {
             dao.findUnmatchedPayment(
-                sourcePackage = debit.sourcePackage,
+                paymentPackages = SupportedBankApps.ofSameBank(debit.sourcePackage).toList(),
+                debitPackage = debit.sourcePackage,
                 direction = debit.direction,
                 currency = debit.currency,
                 amount = debit.amount,
@@ -139,7 +142,8 @@ class DetectedPayments @Inject constructor(
      */
     suspend fun receive(detected: DetectedPaymentEntity): DetectedPaymentEntity? = changing.withLock {
         // An account debit for a card payment detected before is the same payment: kept as matched, quietly
-        val earlier = matchingPayment(detected)
+        // So is a charge that the bank's other app just announced
+        val earlier = matchingPayment(detected) ?: chargeInOtherApp(detected)
         if (earlier != null) {
             dao.insertPayment(
                 detected.copy(status = DetectedPaymentStatus.MATCHED, matchedPaymentId = earlier.id)
@@ -149,8 +153,41 @@ class DetectedPayments @Inject constructor(
         if (dao.insertPayment(detected) == ALREADY_KEPT) return@withLock null
         // As it was saved: its times lose some precision
         val saved = dao.findPayment(detected.id) ?: detected
+        absorbCharge(saved)
         mergeCurve(saved).takeIf { it.status == DetectedPaymentStatus.NEW }
     }
+
+    /** The same charge, announced by the bank's other app about now. */
+    private suspend fun chargeInOtherApp(charge: DetectedPaymentEntity): DetectedPaymentEntity? =
+        if (charge.isUnnamedCharge()) {
+            chargesAround(charge).firstOrNull { other ->
+                other.sourcePackage != charge.sourcePackage && other.status != DetectedPaymentStatus.MATCHED &&
+                    dao.findMatchedTo(other.id).none { it.sourcePackage == charge.sourcePackage }
+            }
+        } else {
+            null
+        }
+
+    /** A card payment says more than the charge for it, which can come just before: only the payment waits. */
+    private suspend fun absorbCharge(payment: DetectedPaymentEntity) {
+        if (payment.kind != DetectedPaymentKind.PAYMENT) return
+        val charge = chargesAround(payment).firstOrNull { it.isWaiting() } ?: return
+        (dao.findMatchedTo(charge.id) + charge).forEach { dao.match(it.id, payment.id, null) }
+    }
+
+    /** The unnamed charges of the same bank and amount, the nearest in time first. */
+    private suspend fun chargesAround(payment: DetectedPaymentEntity): List<DetectedPaymentEntity> =
+        dao.findSimilarPayments(
+            currency = payment.currency,
+            direction = payment.direction,
+            amount = payment.amount,
+            from = payment.postedAt - SAME_MOMENT,
+            to = payment.postedAt + SAME_MOMENT,
+        )
+            .filter {
+                it.isUnnamedCharge() && it.sourcePackage in SupportedBankApps.ofSameBank(payment.sourcePackage)
+            }
+            .sortedBy { Duration.between(it.postedAt, payment.postedAt).abs() }
 
     /**
      * Merges the waiting payments that Curve and the card it charged both announced, e.g. before Kissos knew how to.
@@ -391,6 +428,10 @@ class DetectedPayments @Inject constructor(
     }
 
     private fun DetectedPaymentEntity.isWaiting(): Boolean = status == DetectedPaymentStatus.NEW
+
+    /** Money taken from the account, without who it went to. */
+    private fun DetectedPaymentEntity.isUnnamedCharge(): Boolean =
+        kind == DetectedPaymentKind.ACCOUNT_DEBIT && payee == null
 
     private fun DetectedPaymentEntity.isFromCurve(): Boolean = sourcePackage == SupportedBankApps.CURVE
 
